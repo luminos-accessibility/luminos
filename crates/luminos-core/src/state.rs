@@ -5,63 +5,7 @@
 //! runtime state container that wraps [`AppSettings`] with transient
 //! runtime fields.
 
-use serde::{Deserialize, Serialize};
-
-/// Screen magnification display mode.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub enum MagnificationMode {
-    /// Entire screen is magnified; overlay covers full display.
-    FullScreen,
-    /// Magnified view docked to a screen edge.
-    Docked,
-    /// Magnifying glass lens follows cursor.
-    Lens,
-}
-
-/// Which element the magnification viewport tracks.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub enum TrackingMode {
-    /// Viewport follows the mouse cursor.
-    Cursor,
-    /// Viewport follows the keyboard focus element.
-    Focus,
-    /// Viewport follows the text insertion caret.
-    TextCaret,
-}
-
-/// Color filter applied to the magnified view.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub enum ColorFilterType {
-    /// No color filter (passthrough).
-    None,
-    /// Full color inversion.
-    Invert,
-    /// Inversion that preserves image hues (inverts lightness only).
-    SmartInvert,
-    /// Converts to grayscale.
-    Grayscale,
-    /// High-contrast black/white with configurable threshold.
-    HighContrast,
-    /// User-defined 4x4 color transformation matrix.
-    Custom,
-}
-
-/// TTS pipeline runtime status.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub enum TtsStatus {
-    /// No speech in progress, ready for new requests.
-    Idle,
-    /// Loading a voice model.
-    Loading,
-    /// Currently synthesizing and playing speech.
-    Speaking,
-    /// Speech finished synthesizing, audio buffer draining.
-    Draining,
-    /// An error occurred in the TTS pipeline.
-    Error,
-}
-
-use luminos_platform::traits::types::ScreenRect;
+pub use luminos_types::{ColorFilterType, MagnificationMode, ScreenRect, TrackingMode, TtsStatus};
 
 use crate::config::schema::AppSettings;
 
