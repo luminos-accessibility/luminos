@@ -1,13 +1,13 @@
 # xcap needs the Wayland and PipeWire libraries even for X11
 
-| Field               | Value                                                                              |
-| ------------------- | ---------------------------------------------------------------------------------- |
-| Fix belongs in      | xcap                                                                               |
-| Affects             | xcap 0.9.4, the version we use, up to 0.11.0, the newest; Linux                    |
-| Who is hurt         | Everyone who builds Luminos, and later every package, which gets more dependencies |
-| Upstream            | Open: xcap#35, since 2023-01-13                                                    |
-| Evidence            | Seen in our CI; read in the dependency tree                                        |
-| Drop the workaround | When xcap can be built for X11 alone, or another capture library replaces it       |
+| Field               | Value                                                                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fix belongs in      | xcap                                                                                                                                        |
+| Affects             | xcap 0.9.4, the version we use, up to 0.10.2; 0.11.0 of 2026-12-22 still needs PipeWire, but no longer the Wayland and GBM libraries; Linux |
+| Who is hurt         | Everyone who builds Luminos, and later every package, which gets more dependencies                                                          |
+| Upstream            | Open, in part: xcap#35, since 2023-01-13                                                                                                    |
+| Evidence            | Seen in our CI; read in the dependency tree                                                                                                 |
+| Drop the workaround | When xcap can be built for X11 alone, or another capture library replaces it                                                                |
 
 ## What goes wrong
 
@@ -27,8 +27,10 @@ runs, so its build needs none.
 ## Our workaround
 
 `.github/workflows/ci.yml` installs `libwayland-dev`, `libgbm-dev` and
-`libpipewire-0.3-dev` in the jobs that build the crate, and the README lists them for
-contributors. No test guards this; a job without them fails to build.
+`libpipewire-0.3-dev` in every job that builds the crate, and the README lists them for
+contributors. Until 2026-12-23 `test-rust-unit` and `coverage` lacked `libwayland-dev` and
+passed only because `wayland-sys` came from the build cache. No test guards this; a job
+without them fails to build.
 
 ## References
 
