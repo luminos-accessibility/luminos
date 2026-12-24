@@ -14,7 +14,7 @@ rust-version.workspace = true
 # `custom-protocol` is on by default so a plain `cargo run -p luminos-app`
 # serves the embedded `frontendDist` and the control panel works out of the box
 # (without it Tauri falls back to `build.devUrl` -> "Could not connect to
-# localhost:1420"). The hot-reload dev workflow (`cargo tauri dev`) must instead
+# localhost:1420"). The hot-reload dev workflow (`tauri dev`) must instead
 # build with `--no-default-features --features tauri` so it serves the live Vite
 # dev server. See the `custom-protocol` feature note below and CLAUDE.md.
 default = ["tauri", "custom-protocol"]

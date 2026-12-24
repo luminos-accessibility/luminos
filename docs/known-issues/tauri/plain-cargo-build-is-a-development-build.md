@@ -26,7 +26,7 @@ command reaches the engine.
 
 `custom-protocol` is a default feature of `crates/luminos-app/Cargo.toml`. The one build
 that must not have it is the one with hot reload:
-`cargo tauri dev --no-default-features --features tauri`.
+`ui/node_modules/.bin/tauri dev --features tauri -- --no-default-features`.
 
 Guarded by the end-to-end suite, `e2e/tests/ipc.e2e.ts`, which has no development server
 and needs a page that answers. The suite names the feature itself, so it would not
