@@ -27,6 +27,10 @@ pub enum AppError {
     #[error("no compositor detected; transparency unavailable")]
     NoCompositor,
 
+    /// Another Luminos runs for this user, but it did not show its control panel.
+    #[error("Luminos already runs, but does not answer; end it and start again")]
+    AlreadyRunning,
+
     /// The Tauri overlay window could not be bridged to the platform
     /// `WindowManager` (XID extraction or X server connection failed). Raised
     /// by `overlay_bridge`; non-fatal (logged, the overlay still renders).

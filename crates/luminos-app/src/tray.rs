@@ -14,6 +14,8 @@
 //! existing `ExitRequested`/`Exit` teardown (thread join + GPU drop) runs
 //! exactly once.
 
+use std::time::Duration;
+
 use tauri::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use tauri::tray::{TrayIcon, TrayIconBuilder};
 use tauri::{AppHandle, Manager, Wry};
@@ -24,6 +26,10 @@ use crate::app_error::AppError;
 pub(crate) const MENU_ID_TOGGLE: &str = "toggle";
 /// Menu item id for the Quit action.
 pub(crate) const MENU_ID_QUIT: &str = "quit";
+
+/// How long to ask the window manager to bring the control panel to the front.
+#[cfg(target_os = "linux")]
+const ACTIVATION_PATIENCE: Duration = Duration::from_secs(1);
 
 /// Window label of the control panel (the overlay must NEVER be hidden by the
 /// tray — hiding it kills magnification).
@@ -147,34 +153,87 @@ pub(crate) fn toggle_control_panel(app: &AppHandle) {
         return;
     };
 
-    match window.is_visible() {
-        Ok(true) => {
-            if let Err(e) = window.hide() {
-                log::warn!("tray toggle: hide failed: '{e}'");
-            } else {
-                log::info!("tray=hide control-panel");
-            }
+    // A minimized window counts as visible, but the user does not see it. When a query
+    // fails, show the panel, so that the user is never left without one.
+    let is_shown = window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false);
+    if is_shown {
+        match window.hide() {
+            Ok(()) => log::info!("tray=hide control-panel"),
+            Err(e) => log::warn!("tray toggle: hide failed: '{e}'"),
         }
-        Ok(false) => show_and_focus(&window),
-        Err(e) => {
-            // Visibility query failed; default to showing so the user is never
-            // stuck with an unreachable panel.
-            log::warn!("tray toggle: is_visible failed: '{e}'; showing panel");
-            show_and_focus(&window);
-        }
+        return;
+    }
+    // The menu runs on the main thread, which has to be free to show the window.
+    let app = app.clone();
+    let shown = std::thread::Builder::new()
+        .name("luminos-show-panel".to_string())
+        .spawn(move || bring_panel_to_front(&app));
+    if let Err(e) = shown {
+        log::warn!("tray toggle: cannot start a thread: '{e}'");
     }
 }
 
-/// Shows the control panel and gives it focus, logging any non-fatal failure.
-fn show_and_focus(window: &tauri::WebviewWindow) {
-    if let Err(e) = window.show() {
-        log::warn!("tray toggle: show failed: '{e}'");
-        return;
+/// Shows the control panel in front of everything else and gives it the keyboard,
+/// whether it was hidden, minimized, covered or on another desktop. Only for something
+/// the user has just asked for.
+///
+/// Waits for the main thread and for the window manager, so it must not run on the main
+/// thread. Returns `false` when the application is ending and shows nothing any more.
+pub(crate) fn bring_panel_to_front(app: &AppHandle) -> bool {
+    let Some(window) = app.get_webview_window(CONTROL_PANEL_LABEL) else {
+        log::warn!("control-panel window '{CONTROL_PANEL_LABEL}' not found");
+        return false;
+    };
+    if let Err(e) = show(&window) {
+        log::warn!("cannot show the control panel: '{e}'");
+        return false;
     }
+    activate(&window);
+    log::info!("panel=shown");
+    true
+}
+
+/// Shows the window if it is hidden or minimized. Only then: the main thread fulfils a
+/// request some time later, and it must not undo what the user does next.
+///
+/// Fails when the main loop has ended, which then answers no question.
+fn show(window: &tauri::WebviewWindow) -> tauri::Result<()> {
+    if window.is_minimized()? {
+        window.unminimize()?;
+    }
+    if !window.is_visible()? {
+        window.show()?;
+    }
+    Ok(())
+}
+
+/// Has the window manager bring the window to the front. Tauri's `set_focus` does not do
+/// it on X11: it ignores a window that is minimized or was shown just now, and a window
+/// manager refuses its request for a window that is covered.
+#[cfg(target_os = "linux")]
+fn activate(window: &tauri::WebviewWindow) {
+    use luminos_platform::linux_x11::activate_window;
+
+    let xid = match crate::overlay_bridge::extract_xid(window) {
+        Ok(xid) => xid,
+        Err(e) => {
+            log::warn!("cannot bring the control panel to the front: '{e}'");
+            return;
+        }
+    };
+    match activate_window(xid, ACTIVATION_PATIENCE) {
+        Ok(true) => {}
+        Ok(false) => log::info!("the window manager did not bring the control panel to the front"),
+        Err(e) => log::warn!("cannot bring the control panel to the front: '{e}'"),
+    }
+}
+
+/// Has the window manager bring the window to the front.
+#[cfg(not(target_os = "linux"))]
+fn activate(window: &tauri::WebviewWindow) {
     if let Err(e) = window.set_focus() {
-        log::warn!("tray toggle: set_focus failed: '{e}'");
+        log::warn!("cannot bring the control panel to the front: '{e}'");
     }
-    log::info!("tray=show control-panel");
 }
 
 /// Whether a session D-Bus is reachable (`$DBUS_SESSION_BUS_ADDRESS` set).

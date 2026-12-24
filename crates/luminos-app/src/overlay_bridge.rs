@@ -22,16 +22,16 @@ use luminos_platform::traits::ScreenRect;
 
 use crate::app_error::AppError;
 
-/// Extracts the overlay window's X11 window id via `raw_window_handle`.
+/// Extracts a window's X11 window id via `raw_window_handle`.
 ///
 /// # Errors
 ///
 /// Returns [`AppError::Bridge`] if the window handle cannot be obtained or the
 /// handle is not an X11 (`Xlib`/`Xcb`) handle (e.g. on a non-X11 backend).
-pub(crate) fn extract_overlay_xid(window: &WebviewWindow) -> Result<u32, AppError> {
+pub(crate) fn extract_xid(window: &WebviewWindow) -> Result<u32, AppError> {
     let handle = window
         .window_handle()
-        .map_err(|e| AppError::Bridge(format!("overlay window_handle() failed: {e}")))?;
+        .map_err(|e| AppError::Bridge(format!("window_handle() failed: {e}")))?;
 
     match handle.as_raw() {
         // `Xlib.window` is `c_ulong`; truncating to the 32-bit X11 resource id
@@ -40,8 +40,8 @@ pub(crate) fn extract_overlay_xid(window: &WebviewWindow) -> Result<u32, AppErro
         RawWindowHandle::Xlib(xlib) => Ok(xlib.window as u32),
         RawWindowHandle::Xcb(xcb) => Ok(xcb.window.get()),
         other => Err(AppError::Bridge(format!(
-            "overlay handle is not an X11 handle (got {other:?}); \
-             the x11rb WindowManager backend requires X11"
+            "the window handle is not an X11 handle (got {other:?}); \
+             the x11rb backend requires X11"
         ))),
     }
 }
@@ -61,7 +61,7 @@ pub(crate) fn build_window_manager(
     window: &WebviewWindow,
     display_bounds: ScreenRect,
 ) -> Result<X11WindowManager, AppError> {
-    let xid = extract_overlay_xid(window)?;
+    let xid = extract_xid(window)?;
     log::info!("overlay_xid={xid} (extracted from overlay raw-window-handle)");
 
     let manager = X11WindowManager::new(xid, display_bounds)

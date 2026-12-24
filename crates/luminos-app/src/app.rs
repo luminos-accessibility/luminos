@@ -31,6 +31,8 @@ use crate::handle::LuminosHandle;
 use crate::notifier::AppNotifier;
 use crate::overlay_gpu::OverlayGpu;
 use crate::settings::Settings;
+#[cfg(unix)]
+use crate::single_instance::{Instance, Start};
 
 /// Window label of the overlay (the control panel is `control-panel`, declared
 /// in `tauri.conf.json`).
@@ -45,17 +47,29 @@ const FALLBACK_SIZE: (u32, u32) = (1920, 1080);
 /// Builds the Tauri app, opens both windows, and runs the single event loop.
 ///
 /// When the loop ends, tao ends the process, so whatever has to happen at the end is in
-/// the loop's `Exit` arm.
+/// the loop's `Exit` arm. Returns `Ok` only when another Luminos already runs and has
+/// shown its control panel.
 ///
 /// # Errors
 ///
-/// Returns [`AppError`] if Tauri cannot be built.
+/// Returns [`AppError`] if Tauri cannot be built, or if another Luminos runs and does
+/// not answer.
 pub fn run() -> Result<(), AppError> {
     // Install an async-signal-safe SIGTERM/SIGINT handler. It only sets an
     // atomic; the cadence thread polls it and asks the loop to exit cleanly.
     // (We deliberately do NOT block these signals: that would break GTK window
     // realization, which relies on GLib's own signal handling.)
     crate::signal::install_termination_handler();
+
+    #[cfg(unix)]
+    let instance = match crate::single_instance::claim() {
+        Start::First(instance) => instance,
+        Start::Second => {
+            log::info!("second_start: showed the control panel of the running Luminos");
+            return Ok(());
+        }
+        Start::NoAnswer => return Err(AppError::AlreadyRunning),
+    };
 
     // Shared dirty flag: the notifier sets it, the run loop drains it.
     let dirty = Arc::new(AtomicBool::new(true));
@@ -106,6 +120,11 @@ pub fn run() -> Result<(), AppError> {
 
             setup_overlay_window(app)?;
 
+            #[cfg(unix)]
+            if let Some(instance) = instance {
+                answer_later_starts(app.handle(), instance);
+            }
+
             // Create the system tray (Linux only so far). The returned icon is
             // STASHED on the handle so it outlives `setup` (dropping a
             // `TrayIcon` removes it). On no SNI host it degrades to `None`
@@ -135,6 +154,19 @@ fn probe_managed_state(app: &tauri::AppHandle) {
     };
     let zoom = handle.app_state.load().settings.magnification.zoom_level;
     log::info!("managed_state_ok: zoom='{zoom}'");
+}
+
+/// Shows the control panel whenever Luminos is started again.
+#[cfg(unix)]
+fn answer_later_starts(app: &tauri::AppHandle, instance: Instance) {
+    let app_handle = app.clone();
+    match instance.answer(move || crate::tray::bring_panel_to_front(&app_handle)) {
+        // Held until the process ends.
+        Ok(lock) => {
+            app.manage(lock);
+        }
+        Err(e) => log::warn!("cannot answer later starts: '{e}'"),
+    }
 }
 
 /// Opens the transparent, click-through overlay window sized to the primary

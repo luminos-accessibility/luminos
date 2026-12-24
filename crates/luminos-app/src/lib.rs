@@ -30,6 +30,8 @@ pub mod platform_env;
 pub mod settings;
 #[cfg(feature = "tauri")]
 pub mod signal;
+#[cfg(all(feature = "tauri", unix))]
+mod single_instance;
 #[cfg(feature = "tauri")]
 pub mod tauri_commands;
 #[cfg(feature = "tauri")]
