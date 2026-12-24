@@ -31,7 +31,7 @@ In our CI this started pnpm 11.5.2, which stopped at `pnpm@10.33.4` in
 
 The jobs in `.github/workflows/ci.yml` run `corepack prepare pnpm@10.33.4 --activate`
 after `corepack enable`, which makes that version the default. The version is written in
-three places there and in both `package.json` files, and they must agree.
+four places there and in both `package.json` files, and they must agree.
 
 No test guards this; the job fails at its first pnpm command.
 

@@ -48,7 +48,7 @@ export interface FrameTimingSummary {
  * command (e.g. `{ level }` / `{ mode }`), matching the Rust param names.
  */
 async function invokeInWebview<T>(command: string, args?: Record<string, unknown>): Promise<T> {
-  return browser.execute(
+  const result = await browser.execute(
     (cmd: string, cmdArgs: Record<string, unknown> | undefined) => {
       const internals = (
         window as unknown as {
@@ -65,6 +65,9 @@ async function invokeInWebview<T>(command: string, args?: Record<string, unknown
     command,
     args,
   );
+  // WebdriverIO types the result for elements, which it wraps. A command returns
+  // plain data, which passes unchanged.
+  return result as T;
 }
 
 /** Reads the engine's current settings, which the zoom and mode tests assert on. */

@@ -1,0 +1,13 @@
+# Versions must be at least two weeks old (SEC-07 in docs/BRD.md); in minutes.
+minimumReleaseAge: 20160
+
+# Advisories without a repair that we can use. `webdriverio` parses HTML with
+# `cheerio`, which brings `domutils` 3 and `parse5` 7; the repaired versions are new
+# major versions that `cheerio` does not take yet. The tests only ever parse our own
+# control panel, and nothing of this is part of Luminos. Look again with every upgrade
+# of `webdriverio`.
+auditConfig:
+  ignoreGhsas:
+    - GHSA-42h4-gpjh-8xhf # domutils
+    - GHSA-67qx-9g9r-35qr # domutils
+    - GHSA-wp8c-jm64-5g84 # parse5

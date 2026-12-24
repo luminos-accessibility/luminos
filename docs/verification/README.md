@@ -41,7 +41,7 @@ adapter, `xdotool` or Xvfb. A green job does not prove that they ran.
 - **A green job can hide a flaky test**, because the `ci` profile tries a failed one again.
   `render_pipeline_stale_frame_recovery` needed a second try on 2026-12-23: its surface was
   `Outdated`.
-- CI does not run the UI tests, their linters, or ten X11 tests in `luminos-core`.
+- CI does not run ten X11 tests in `luminos-core`.
 
 ## Open: 19 application tests that CI ignores
 

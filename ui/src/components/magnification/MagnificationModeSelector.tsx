@@ -35,7 +35,8 @@ export const MagnificationModeSelector = (): JSX.Element => {
       await setMagnificationMode(next);
     } catch (error) {
       setStoreMode(previousMode);
-      const message = error instanceof Error ? error.message : 'Failed to change magnification mode';
+      const message =
+        error instanceof Error ? error.message : 'Failed to change magnification mode';
       toast.error(message);
     }
   };

@@ -70,7 +70,7 @@ export const config: WebdriverIO.Config = {
   runner: 'local',
   hostname: '127.0.0.1',
   port: 4444,
-  // WDIO 9 loads `.ts` config + specs via `tsx` automatically (no ts-node /
+  // WDIO loads `.ts` config + specs via `tsx` automatically (no ts-node /
   // autoCompileOpts needed).
   specs: ['./tests/**/*.e2e.ts'],
   maxInstances: 1,

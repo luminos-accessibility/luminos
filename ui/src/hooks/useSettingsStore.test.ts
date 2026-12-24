@@ -57,7 +57,11 @@ describe('useSettingsStore', () => {
   test('settings_store_apply_engine_update_replaces_settings', () => {
     const replacement = {
       ...DEFAULT_SETTINGS,
-      magnification: { ...DEFAULT_SETTINGS.magnification, zoom_level: 12.0, mode: 'Docked' as const },
+      magnification: {
+        ...DEFAULT_SETTINGS.magnification,
+        zoom_level: 12.0,
+        mode: 'Docked' as const,
+      },
     };
     useSettingsStore.getState().applyEngineUpdate(replacement);
     const state = useSettingsStore.getState();

@@ -29,7 +29,14 @@ describe('enums.schema', () => {
   });
 
   test('color_filter_type_schema_accepts_all_variants', () => {
-    for (const variant of ['None', 'Invert', 'SmartInvert', 'Grayscale', 'HighContrast', 'Custom']) {
+    for (const variant of [
+      'None',
+      'Invert',
+      'SmartInvert',
+      'Grayscale',
+      'HighContrast',
+      'Custom',
+    ]) {
       expect(colorFilterTypeSchema.safeParse(variant).success).toBe(true);
     }
   });

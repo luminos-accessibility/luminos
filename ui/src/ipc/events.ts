@@ -30,9 +30,7 @@ export const onZoomChanged = (callback: (level: number) => void): Promise<Unlist
  * @param callback - Invoked with the new {@link MagnificationMode}.
  * @returns A promise resolving to the unsubscribe function.
  */
-export const onModeChanged = (
-  callback: (mode: MagnificationMode) => void
-): Promise<UnlistenFn> =>
+export const onModeChanged = (callback: (mode: MagnificationMode) => void): Promise<UnlistenFn> =>
   events.modeChanged.listen((event) => {
     callback(event.payload);
   });

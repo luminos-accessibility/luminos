@@ -2,7 +2,7 @@
 
 | Field  | Value                                                                                                                                                                                       |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Status | Started. ST-1 is built; ST-13 and the rest of ST-11 come now; everything else waits for E8 (P-10). P-01 to P-09 are proposals until their stories begin                                     |
+| Status | Started. ST-1 is built and ST-11 is done; ST-13 comes now; everything else waits for E8 (P-10). P-01 to P-09 are proposals until their stories begin                                        |
 | Owner  | Renato Oliveira                                                                                                                                                                             |
 | Scope  | BRD §9.5 (US-5.1 to US-5.4), the repairs of US-2.1, US-3.1, US-3.2 and US-4.1 to US-4.3, plus every global requirement for what E5 delivers, and the measurements the BRD asks for (R4, R5) |
 | Inputs | [BRD.md](../BRD.md), [TECH_STACK.md](../TECH_STACK.md), [rendering](../design/rendering.md), [platform back ends](../design/platform-backends.md)                                           |
@@ -24,8 +24,9 @@ What exists:
 - the `set_magnification_mode` command, and a mode selector in the control panel;
 - `HotkeyAction::CycleMode`, without a shortcut and without an effect.
 
-What is broken, found on 2026-12-23 by running the shipped crates. A fifth defect, a zoom
-level that hardly changed the picture (US-2.1), is repaired by ST-1:
+What is broken, found on 2026-12-23 by running the shipped crates. Two more are
+repaired: a zoom level that hardly changed the picture (US-2.1, ST-1), and dependencies with
+known holes (SEC-07, ST-11):
 
 - **Shortcuts and tracking stop when another window is in use** (US-3.1, US-3.2). The
   input monitor asks the root window for ordinary XInput2 events, which X gives to the
@@ -35,9 +36,6 @@ level that hardly changed the picture (US-2.1), is repaired by ST-1:
   on and off about ten times a second (A11Y-07.3).
 - **Settings are lost at exit** (US-4.2). The engine can save them, but the control
   panel never asks it to.
-- **npm packages have known vulnerabilities**, and no job in CI looks for them
-  ([TECH_STACK.md](../TECH_STACK.md#73-state-on-2026-12-23)). The Rust side was repaired
-  on 2026-12-23.
 
 What is missing:
 
@@ -68,6 +66,7 @@ What is missing:
 | P-11 | Decided by the owner on 2026-12-23. The renderer tells the shader which rectangle of the captured frame to show, down to fractions of a pixel. It repairs the zoom, moves the view smoothly at high zoom, and serves Wayland, where the capture is the whole monitor. Rejected: a texture of exactly the frame's size, which repairs only the zoom.                                    |
 | P-12 | Decided by the owner on 2026-12-23. The view slides in proportion to the pointer, as GNOME's magnifier does by default and KWin's can, so that the real pointer always lies on what it points at. The still central area, the panning at the edges and the easing are gone. The pointer stays small until E6 can enlarge it.                                                           |
 | P-13 | Decided by the owner on 2026-12-23. X11 displays scaled to 150% or 200% are repaired with our own capture in ST-3, not in ST-1, because `xcap` itself refuses the regions. Until then they do not work, and the documents say so.                                                                                                                                                      |
+| P-14 | Decided by the owner on 2026-12-23. CI fails on a high or critical advisory in `ui/` or `e2e/`, build and test tools included (D-44).                                                                                                                                                                                                                                                  |
 
 ## 3. Design
 
@@ -210,9 +209,8 @@ the keyboard-only pass.
 Done on 2026-12-23: the unused `sherpa-rs`, `atspi` and `ashpd` are gone from our
 manifests, the rest has repaired versions, and `cargo deny`, `cargo audit`, Clippy and all of CI pass.
 
-Open: upgrade the npm packages that TECH_STACK.md §7.3 names, whose repaired versions are
-all older than two weeks; format five files in `ui/`; and let CI run the checks of `ui/` and an
-audit of the npm packages. Done when those pass too.
+The npm packages followed, with WebdriverIO 9 to 10 among them, and CI got the job `test-ui`,
+which runs the checks of `ui/` and fails on high and critical advisories (P-14).
 
 **ST-12 Failing safely** (A11Y-01.4, A11Y-02.3, A11Y-04.2, US-4.3.1, NFR-08)
 
@@ -245,7 +243,7 @@ test that changes the zoom level, restarts the application and finds it again.
 
 ## 5. Order and status
 
-**Now:** ST-13, with the npm part of ST-11 beside it. ST-1 is built.
+**Now:** ST-13. ST-1 and ST-11 are done.
 
 **Then E8,** in a plan of its own. US-8.1.1 asks for everything that E2 to E4 deliver, so
 that plan takes over what they still lack on Wayland:
@@ -275,7 +273,7 @@ helps S1, so it is started first if S1 needs it.
 | ST-8  | ST-7             | After E8                                              |
 | ST-9  | —                | After E8                                              |
 | ST-10 | ST-3, ST-6, ST-7 | After E8                                              |
-| ST-11 | —                | In progress: Rust done, npm open                      |
+| ST-11 | —                | Done on 2026-12-23                                    |
 | ST-12 | ST-1             | After E8                                              |
 | ST-13 | —                | Not started                                           |
 

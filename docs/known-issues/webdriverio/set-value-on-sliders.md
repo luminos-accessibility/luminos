@@ -1,13 +1,13 @@
 # WebdriverIO's setValue does not work on a slider
 
-| Field               | Value                                                                 |
-| ------------------- | --------------------------------------------------------------------- |
-| Fix belongs in      | WebdriverIO                                                           |
-| Affects             | WebdriverIO 9.27.1, the version we use, and the rest of 9.x           |
-| Who is hurt         | Our end-to-end tests                                                  |
-| Upstream            | Fixed, newer version: 10.0.0 of 2026-10-05                            |
-| Evidence            | Seen in our CI in June 2026; read in the source of both versions      |
-| Drop the workaround | When we use WebdriverIO 10 and the slider test passes with `setValue` |
+| Field               | Value                                                                                         |
+| ------------------- | --------------------------------------------------------------------------------------------- |
+| Fix belongs in      | WebdriverIO                                                                                   |
+| Affects             | WebdriverIO 9.x. We use 10.2.0 since 2026-12-23, but have not tried it without the workaround |
+| Who is hurt         | Our end-to-end tests                                                                          |
+| Upstream            | Fixed, newer version: 10.0.0 of 2026-10-05                                                    |
+| Evidence            | Seen in our CI in June 2026; read in the source of both versions                              |
+| Drop the workaround | When the slider test passes in CI with `setValue`                                             |
 
 ## What goes wrong
 

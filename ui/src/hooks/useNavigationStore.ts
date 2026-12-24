@@ -6,7 +6,13 @@ import { create } from 'zustand';
  * them. A lightweight in-store selector avoids a router dependency for a single
  * active page.
  */
-export const PAGE_IDS = ['magnification', 'display', 'speech', 'keybindings', 'diagnostics'] as const;
+export const PAGE_IDS = [
+  'magnification',
+  'display',
+  'speech',
+  'keybindings',
+  'diagnostics',
+] as const;
 export type PageId = (typeof PAGE_IDS)[number];
 
 /** Pages that are built. The others render as disabled sidebar entries. */

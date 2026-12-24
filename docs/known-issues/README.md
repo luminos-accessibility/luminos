@@ -62,6 +62,12 @@ Upstream states were checked on 2026-12-23. We have reported none of these ourse
 | ------------------------------------------------------------------------- | ----- | -------- | -------------------- |
 | [setValue does not work on a slider](webdriverio/set-value-on-sliders.md) | Tests | All      | Fixed, newer version |
 
+### cheerio, which WebdriverIO brings in
+
+| Issue                                                                               | Area         | Platform | State                |
+| ----------------------------------------------------------------------------------- | ------------ | -------- | -------------------- |
+| [cheerio brings in HTML parsers with known holes](cheerio/outdated-html-parsers.md) | Supply chain | All      | Fixed, newer version |
+
 ### corepack, which provides pnpm
 
 | Issue                                                                                   | Area  | Platform | State        |

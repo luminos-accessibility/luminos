@@ -5,9 +5,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project status
 
 E1 to E4 are built: a full-screen magnifier for Linux X11 with pointer tracking,
-global shortcuts, a control panel, a settings file and a tray icon. ST-1 of
-`docs/plans/epic-05-implementation-plan.md` repaired the zoom level. Next come ST-13, with
-the open npm part of ST-11 beside it, and then E8, Wayland, whose plan does not exist yet. The rest of E5, the lens and docked modes, follows
+global shortcuts, a control panel, a settings file and a tray icon. ST-1 and
+ST-11 of `docs/plans/epic-05-implementation-plan.md` repaired the zoom level and the
+dependencies. Next come ST-13, and then E8, Wayland, whose plan does not exist yet. The rest of E5, the lens and docked modes, follows
 E8. Nothing has been released: there are no
 tags and no packages, and 1.0.0 follows E9 (`VERSIONING.md`).
 
@@ -97,12 +97,13 @@ cargo-deny, cargo-audit, and the system libraries listed in the README.
   `cargo nextest run <name>`. CI adds `--profile ci` (retries, longer timeouts).
 - App tests: `cargo nextest run -p luminos-app --features "tauri custom-protocol ci_platform_tests" --test-threads 1`
 - UI: `pnpm --dir ui lint`, `typecheck`, `format:check` and `test`; one test:
-  `pnpm --dir ui exec vitest run <file> -t <name>`. CI runs only the type
-  check, as part of the build, so run the others yourself after any change in `ui/`.
+  `pnpm --dir ui exec vitest run <file> -t <name>`. Upgrade packages with
+  `pnpm update`; `pnpm-workspace.yaml` refuses versions younger than two weeks.
 - Documents: `node tools/check-docs.ts` checks that every identifier and relative link
   in the documents, and every requirement ID in the code, exists. Its own tests:
   `node --test tools/*.test.ts`.
-- Licences and advisories: `cargo deny check licenses advisories` and `cargo audit`
+- Licences and advisories: `cargo deny check licenses advisories`, `cargo audit`, and
+  `pnpm audit --audit-level high` in `ui/` and `e2e/`
 - Coverage: `cargo llvm-cov --workspace --exclude luminos-app --lcov --output-path lcov.info`
 
 After changing a `#[tauri::command]`, an event or a type either uses, regenerate the
@@ -130,7 +131,7 @@ WebKitWebDriver. It runs in CI's `test-e2e` job, whose steps are the reference f
 running it by hand; anywhere else, `pnpm --dir e2e typecheck` is the least to run.
 
 CI (`.github/workflows/ci.yml`) runs on every push: `lint`, then `test-rust-unit`,
-`security`, `coverage`, `test-platform`, `test-gpu`, `test-app` and `test-e2e`. When
+`security`, `coverage`, `test-platform`, `test-gpu`, `test-app`, `test-e2e` and `test-ui`. When
 you change it, change this section too.
 
 ## Architecture
