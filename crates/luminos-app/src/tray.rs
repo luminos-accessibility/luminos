@@ -109,17 +109,16 @@ fn build_menu(app: &tauri::App) -> Result<Menu<Wry>, AppError> {
     let toggle = MenuItem::with_id(app, MENU_ID_TOGGLE, "Show/Hide Panel", true, None::<&str>)
         .map_err(AppError::Tauri)?;
     let separator = PredefinedMenuItem::separator(app).map_err(AppError::Tauri)?;
-    let quit = PredefinedMenuItem::quit(app, Some("Quit Luminos")).map_err(AppError::Tauri)?;
+    // Not `PredefinedMenuItem::quit`: muda leaves that one out of the menu on Linux.
+    let quit = MenuItem::with_id(app, MENU_ID_QUIT, "Quit Luminos", true, None::<&str>)
+        .map_err(AppError::Tauri)?;
     Menu::with_items(app, &[&toggle, &separator, &quit]).map_err(AppError::Tauri)
 }
 
 /// Routes a tray menu event to its action.
 ///
 /// Closures registered on the tray are `Send + Sync + 'static`, so they reach
-/// app state through the `AppHandle` (never a borrow). The predefined Quit item
-/// already calls `app.exit(0)` internally, so only the custom toggle id is
-/// handled here; the explicit `MENU_ID_QUIT` arm is retained for the case where
-/// a non-predefined quit item is wired.
+/// app state through the `AppHandle` (never a borrow).
 //
 // `needless_pass_by_value`: the `MenuEvent` is taken by value to match Tauri's
 // `on_menu_event` closure signature `Fn(&AppHandle<R>, MenuEvent)`; it cannot be
