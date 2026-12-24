@@ -1,5 +1,5 @@
 import { existsSync, globSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, matchesGlob, relative, resolve } from 'node:path';
 
 /** A reference that names nothing: an unknown identifier or a broken relative link. */
 export interface Problem {
@@ -8,8 +8,18 @@ export interface Problem {
   readonly message: string;
 }
 
-/** The documents that may define identifiers. */
-const DEFINING_DOCUMENTS = ['docs/BRD.md', 'docs/TECH_STACK.md', 'docs/plans/*.md'];
+/** A file and its content. */
+export interface Source {
+  readonly file: string;
+  readonly text: string;
+}
+
+/** Where each kind of identifier is defined, and nowhere else. */
+const DEFINING_DOCUMENTS = [
+  { files: 'docs/BRD.md', ids: /^(?:(?:A11Y|SEC|NFR|OQ|BO|US)-|[RGE]\d)/ },
+  { files: 'docs/TECH_STACK.md', ids: /^(?:D-|S\d)/ },
+  { files: 'docs/plans/*.md', ids: /^(?:P|ST)-/ },
+] as const;
 
 /** The documents whose identifiers and links are checked. */
 const CHECKED_DOCUMENTS = ['*.md', 'docs/**/*.md'];
@@ -18,8 +28,11 @@ const CHECKED_DOCUMENTS = ['*.md', 'docs/**/*.md'];
 const CHECKED_SOURCES = [
   'crates/**/*.{rs,toml,wgsl,json}',
   'ui/src/**/*.{ts,tsx,css}',
+  'ui/*.{ts,js}',
+  'e2e/*.ts',
   'e2e/{support,tests}/**/*.ts',
   '.github/workflows/*.yml',
+  '*.toml',
 ];
 
 const HEADING_DEFINITION = /^#{2,4} (?:\d+\.\d+ )?((?:A11Y|SEC)-\d\d|E\d+) /;
@@ -32,26 +45,46 @@ const DOCUMENT_REFERENCE =
 const SOURCE_REFERENCE = /(?<![\w/.-])((?:A11Y|SEC|NFR)-\d+|US-\d+\.\d+)(?:\.(\d+))?(?![\w-])/g;
 const LINK = /\]\(([^)\s]+)\)/g;
 
-/** Collects every identifier defined in the given texts, with the count of numbered items below it. */
-export const collectDefinitions = (texts: readonly string[]): ReadonlyMap<string, number> => {
+/**
+ * Collects the identifiers that the documents define, each with the count of numbered items below
+ * it, and reports those that are defined twice.
+ */
+export const collectDefinitions = (
+  documents: readonly Source[]
+): {
+  readonly definitions: ReadonlyMap<string, number>;
+  readonly duplicates: readonly Problem[];
+} => {
   const definitions = new Map<string, number>();
-  for (const text of texts) {
+  const definedIn = new Map<string, string>();
+  const duplicates: Problem[] = [];
+  for (const { file, text } of documents) {
+    const own = DEFINING_DOCUMENTS.find(({ files }) => matchesGlob(file, files))?.ids;
     let current: string | undefined;
-    for (const line of text.split('\n')) {
+    text.split('\n').forEach((line, index) => {
       const id = (HEADING_DEFINITION.exec(line) ??
         TABLE_DEFINITION.exec(line) ??
         STORY_DEFINITION.exec(line))?.[1];
-      if (id !== undefined) {
+      if (id !== undefined && own?.test(id)) {
+        const first = definedIn.get(id);
+        if (first !== undefined) {
+          duplicates.push({
+            file,
+            line: index + 1,
+            message: `${id} is already defined in ${first}`,
+          });
+        }
         current = id;
+        definedIn.set(id, first ?? file);
         definitions.set(id, 0);
       } else if (line.startsWith('#')) {
         current = undefined;
       } else if (current !== undefined && NUMBERED_ITEM.test(line)) {
         definitions.set(current, (definitions.get(current) ?? 0) + 1);
       }
-    }
+    });
   }
-  return definitions;
+  return { definitions, duplicates };
 };
 
 /** Finds the identifiers in a text that are not defined, or whose numbered item does not exist. */
@@ -131,8 +164,11 @@ export const checkRepository = (root: string): readonly Problem[] => {
     ]
       .map((file) => relative(root, resolve(root, file)))
       .toSorted();
-  const definitions = collectDefinitions(list(DEFINING_DOCUMENTS).map(read));
+  const { definitions, duplicates } = collectDefinitions(
+    list(DEFINING_DOCUMENTS.map(({ files }) => files)).map((file) => ({ file, text: read(file) }))
+  );
   return [
+    ...duplicates,
     ...list(CHECKED_DOCUMENTS).flatMap((file) => [
       ...findUnknownIds(file, read(file), definitions),
       ...findBrokenLinks(root, file, read(file)),

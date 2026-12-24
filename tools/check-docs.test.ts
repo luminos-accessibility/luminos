@@ -30,7 +30,10 @@ const PLAN = `| P-01 | decision |
 `;
 
 describe('identifiers', () => {
-  const definitions = collectDefinitions([BRD, PLAN]);
+  const { definitions, duplicates } = collectDefinitions([
+    { file: 'docs/BRD.md', text: BRD },
+    { file: 'docs/plans/one.md', text: PLAN },
+  ]);
   const unknownIn = (text: string): readonly string[] =>
     findUnknownIds('doc.md', text, definitions).map(({ message }) =>
       message.replace('unknown identifier ', '')
@@ -50,6 +53,30 @@ describe('identifiers', () => {
         ['ST-1', 0],
       ]
     );
+  });
+
+  it('takes a definition only from the document it belongs to', () => {
+    const elsewhere = collectDefinitions([
+      { file: 'docs/BRD.md', text: BRD },
+      { file: 'docs/plans/one.md', text: '| NFR-01 | how it is checked |\n' },
+    ]);
+    assert.deepEqual(elsewhere.duplicates, []);
+    assert.equal(elsewhere.definitions.has('ST-1'), false);
+  });
+
+  it('reports an identifier that is defined twice', () => {
+    assert.deepEqual(duplicates, []);
+    const twice = collectDefinitions([
+      { file: 'docs/plans/one.md', text: PLAN },
+      { file: 'docs/plans/two.md', text: 'x\n**ST-1 Another**\n' },
+    ]);
+    assert.deepEqual(twice.duplicates, [
+      {
+        file: 'docs/plans/two.md',
+        line: 2,
+        message: 'ST-1 is already defined in docs/plans/one.md',
+      },
+    ]);
   });
 
   it('accepts defined identifiers and items', () => {
