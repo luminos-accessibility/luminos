@@ -1,0 +1,254 @@
+# Epic 5 implementation plan: lens and docked modes
+
+| Field  | Value                                                                                                                                                                     |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status | Not started. Decisions P-01 to P-09 are proposals until ST-1 begins                                                                                                       |
+| Owner  | Renato Oliveira                                                                                                                                                           |
+| Scope  | BRD §9.5 (US-5.1 to US-5.4), the repairs of US-2.1, US-3.1 and US-3.2, plus every global requirement for what E5 delivers, and the measurements the BRD asks for (R4, R5) |
+| Inputs | [BRD.md](../BRD.md), [TECH_STACK.md](../TECH_STACK.md), [rendering](../design/rendering.md), [platform back ends](../design/platform-backends.md)                         |
+
+## 1. Context
+
+E1 to E4 built the full-screen magnifier on Linux X11 with its control panel. E5
+first repairs two defects that keep it from being usable, then removes the flicker
+and adds the lens and the docked strip.
+
+What exists:
+
+- the types `MagnificationMode` (flat; used in state, settings and IPC) and
+  `OverlayMode` (carries lens size and shape, dock edge and size; used by the
+  `WindowManager` trait);
+- settings fields for the dock edge and size and the lens size and shape, saved
+  to `config.toml` but not used;
+- the `set_magnification_mode` command, and a mode selector in the control panel;
+- `HotkeyAction::CycleMode`, without a shortcut and without an effect.
+
+What is broken, found on 2026-12-23 by running the shipped crates:
+
+- **The zoom level hardly changes the picture** (US-2.1). The source texture is
+  allocated 1.5 times larger than the captured frame, in `texture.rs`, but both
+  shaders stretch the whole texture over the screen instead of the part the frame
+  fills. With a new renderer at 1080p, every zoom level is drawn at about 1.33x in the
+  top-left corner. The shader tests use textures of exactly the frame's size, so they
+  pass.
+- **Shortcuts and tracking stop when another window is in use** (US-3.1, US-3.2). The
+  input monitor asks the root window for ordinary XInput2 events, which X gives to the
+  focused window, or the one under the pointer, first. The tests pass because their X
+  server has no focused window.
+- **A shortcut repeats while it is held**, so holding Ctrl+Alt+8 turns magnification
+  on and off about ten times a second (A11Y-07.3).
+- **Settings are lost at exit** (US-4.2). The engine can save them, but the control
+  panel never asks it to.
+- **Dependencies have known vulnerabilities.** `cargo deny` and `cargo audit` fail with
+  the advisories of 2026-12-23, so CI stops at `lint`
+  ([TECH_STACK.md](../TECH_STACK.md#73-state-on-2026-12-23)).
+
+What is missing:
+
+- **The modes.** `X11WindowManager::set_overlay_mode` accepts full-screen only.
+  The control panel already offers Lens and Docked, and choosing them changes
+  nothing on the screen (A11Y-04.2).
+- **A steady picture.** For every captured frame the overlay is unmapped and
+  mapped again to keep it out of the capture, which flickers, and each of those
+  steps opens a new X11 connection.
+- **Numbers.** Frame time, start-up time and memory were never measured on real
+  hardware ([verification](../verification/README.md)).
+
+## 2. Decisions
+
+| ID   | Decision                                                                                                                                                                                                                                                                                                                                |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P-01 | State, settings and IPC keep the flat `MagnificationMode` with its parameters beside it. The engine derives an `OverlayMode` from the settings in one pure function, and only the renderer and the `WindowManager` see it. The parameters of the modes that are not active are kept (US-5.3.1).                                         |
+| P-02 | Every story is a vertical slice: engine, command, control panel, shortcut and tests together, so that each ends with something a user can do.                                                                                                                                                                                           |
+| P-03 | The repairs come first (ST-1, ST-2), then the capture without flicker (ST-3). A lens or a strip with the desktop in view shows the flicker far more than the full screen does, and US-5.4 blocks the release.                                                                                                                           |
+| P-04 | In docked mode the source region is taken from the screen without the strip, so the overlay cannot appear in its own capture and needs no exclusion there.                                                                                                                                                                              |
+| P-05 | Docked mode resizes the overlay window to the strip. Lens mode keeps the overlay over the whole screen, transparent outside the lens, and draws the lens and a high-contrast border in the shader.                                                                                                                                      |
+| P-06 | The control panel offers a mode only once it works. ST-4 takes Lens and Docked out of the selector; ST-5 and ST-7 bring them back.                                                                                                                                                                                                      |
+| P-07 | Three new commands: `set_dock_edge(edge, size_percent)`, `set_lens_size(width, height)` and `set_lens_shape(shape)`. Values outside the valid range are limited to it by the engine (SEC-04).                                                                                                                                           |
+| P-08 | The strip reserves its space with `_NET_WM_STRUT_PARTIAL` and `_NET_WM_STRUT`. Where the window manager does not list them in `_NET_SUPPORTED`, the strip stays on top without reserving space and the control panel says so (US-5.1.3).                                                                                                |
+| P-09 | The pointer is followed through raw XInput2 motion events, and shortcuts are passive key grabs. A grab reaches Luminos whatever has the focus, fails visibly when another program holds the combination, and means that Luminos never sees any other keystroke (A11Y-03.2, SEC-01). Key repeat is ignored for every action but zooming. |
+
+## 3. Design
+
+### 3.1 Capture without flicker (S1)
+
+The spike compares, on Xfce, a tiling window manager and an older KDE Plasma:
+
+1. **capturing around the overlay**, by taking the content below it from the
+   window manager's composited windows (XComposite) instead of the root window;
+2. **an overlay the capture does not see**, by drawing in the composite overlay
+   window or by other means the X server offers;
+3. **the present approach made cheaper**, as the fallback: one lasting
+   connection, and hiding the overlay only when the capture region overlaps it.
+
+It ends with a report in `docs/spikes/S1.md` that names the way chosen, the
+capture time of each on real hardware, and what fails where. Whatever is chosen
+uses one lasting X11 connection, bound to the display that is being captured.
+
+### 3.2 From settings to picture
+
+One pure function turns the settings and the display into an `OverlayMode`; a
+second turns that and the tracked point into a source region, a destination
+rectangle and a shape. The renderer and the window manager only follow them. Both
+functions are tested without a display, with property tests for the invariants:
+the source region stays on the screen, never overlaps the strip, and contains the
+tracked point.
+
+### 3.3 Lens
+
+The lens centre is the pointer. At the edges of the screen the lens may leave the
+screen in part, but its source region does not, so what is under the pointer
+stays visible (US-5.2.3). The ellipse is a mask in the fragment shader with a soft
+edge of one pixel; the rectangle uses the same path without the mask.
+
+### 3.4 Control panel
+
+Each mode's settings are a group that is present only while the mode is active. A
+change of mode by shortcut arrives as the existing `mode_changed` event, moves no
+focus, and is announced politely (A11Y-01.3).
+
+## 4. Stories
+
+**ST-1 A zoom level that means something** (US-2.1)
+
+Draw only the part of the texture that the frame fills. A test renders a pattern
+through the real renderer at 1.5x, 2x, 5x, 10x and 20x, with the texture larger than
+the frame, and measures the size of the result. The same at 150% and 200% display
+scaling, where the back end reports the screen too small today (R10).
+
+A person confirms it on a real X11 desktop, and looks at the pointer first: X11 draws it
+at its real place, which in full-screen mode is probably not where the magnified
+content under it appears. If so, the overlay has to draw the pointer itself, and this
+story grows (US-3.1, A11Y-07.1).
+
+**ST-2 Input that arrives** (US-3.1, US-3.2, A11Y-03.2, A11Y-07.3)
+
+P-09. Digits are bound to the physical key and = and - to whichever key carries the
+character, so that French and German layouts work; the X server keeps Ctrl+Alt with the
+keypad's plus and minus for itself, so the keypad gets other keys, recorded in
+[keymap.md](../design/keymap.md). The pointer stays inside the view even when it is
+faster than the easing (A11Y-07.1).
+
+Tests under Xvfb with a focused window that takes motion and key events, with a held
+shortcut, and with other layouts. By hand on two desktops that still have an X11
+session, such as Xfce and a tiling window manager, with Orca running.
+
+**ST-3 A steady overlay** (US-5.4, A11Y-07.3, NFR-01; R3)
+
+Spike S1, then the implementation it recommends, and one lasting connection in
+the capture. Test: a run under Xvfb records no unmap of the overlay while frames
+are captured, and a captured frame never contains the overlay's marker colour.
+On real hardware: a person looks for flicker in full-screen mode.
+
+**ST-4 Modes in the engine** (US-5.3, A11Y-04.2)
+
+The functions of §3.2, their use in the render loop, and the unfinished modes
+removed from the selector (P-06). No visible change in full-screen mode.
+
+**ST-5 A docked strip** (US-5.1, US-5.3)
+
+Docked at the bottom edge at a fixed size, chosen in the control panel. A shortcut
+switches between full-screen and docked; its default is chosen against the
+conflicts in [keymap.md](../design/keymap.md) and recorded there.
+
+**ST-6 Every edge, any size, reserved space** (US-5.1, NFR-07, NFR-09)
+
+Four edges, 10% to 90%, space reserved and given back (P-08), also after a crash.
+Tests under Xvfb read the window properties; by hand on Xfce, a tiling window manager
+and an older KDE Plasma.
+
+**ST-7 A rectangular lens** (US-5.2, US-5.3, NFR-01)
+
+The lens, its size in the control panel, and the full cycle of three modes.
+
+**ST-8 An elliptical lens** (US-5.2)
+
+The mask of §3.3 and the shape in the control panel. It can ship later than the
+other stories without holding them back.
+
+**ST-9 Paying E4's debts** (US-4.2, US-4.3, NFR-06, NFR-09, A11Y-01.3)
+
+- Settings are saved by the engine shortly after a change, whoever made it, and at
+  exit. A file without a newer field keeps the user's other settings, and values read
+  from it are limited to their range (SEC-05). The control panel says when a damaged
+  file was replaced.
+- The control panel gets the choice to stay in the tray (US-4.3.2).
+- The input thread waits for X11 events without a way to interrupt it, so it is
+  abandoned at exit. Poll with a stop flag, and join it.
+- Failures to set window properties are reported as
+  `WindowError::PropertyFailed`, and surface errors as a type instead of text.
+- The decision to send `zoom_changed` and `mode_changed` becomes a pure, tested
+  function, and an event says whether the panel itself caused the change, so the
+  panel does not react to its own echo.
+- `raw_window_handle()` and `raw_display_handle()` leave the `WindowManager`
+  trait, as its X11 back end always returns nothing for them.
+- One constant for the control panel's window label, and no menu branch that
+  cannot be reached.
+- The overlay catches no click anywhere, not even in its top-left pixel or while it
+  starts (A11Y-02.1; [known issue](../known-issues/tao/click-through-keeps-one-pixel.md)).
+- The notice that magnification is limited on Wayland appears in the control panel.
+  Today it is only in the log (US-4.3.3, A11Y-04.2).
+
+**ST-10 Measured on real hardware** (NFR-01, NFR-02, NFR-03; R4, R5)
+
+A repeatable way to measure frame times, start-up time and memory, run on an
+integrated GPU at 1.5x, 5x, 10x and 20x in all three modes, at 1080p and 4K. The
+results, met or not, go to `docs/verification/E5.md`, with the pass with Orca and
+the keyboard-only pass.
+
+**ST-11 Dependencies without known holes** (SEC-07)
+
+Remove `sherpa-rs`, which nothing uses and which brings six of the findings (D-34),
+upgrade the rest as TECH_STACK.md §7.3 lists, and drop the ignored advisories that were
+withdrawn. CI then also runs the checks of `ui/` and an audit of the npm packages
+(US-1.1.2). The same change repairs what a newer Clippy reports in two test files, and
+formats five files in `ui/`. Done when `cargo deny`, `cargo audit` and CI pass.
+
+**ST-12 Failing safely** (A11Y-01.4, A11Y-02.3, A11Y-04.2, A11Y-06.2, US-4.3.1, NFR-08)
+
+- Without a compositor the overlay is opaque: it must not cover the screen with black.
+  After a failed capture the view is taken away instead of freezing.
+- No GPU, no compositor, a failed capture and a slow view are reported in the control
+  panel, with what the user can do.
+- Without a tray, closing the control panel quits even if it should stay in the tray.
+- The view follows without easing when the desktop asks for reduced motion, and the
+  control panel has a layout for 400% zoom.
+
+## 5. Order and status
+
+ST-11 comes first, as CI checks nothing else until it is done. ST-1 and ST-2 follow and
+are independent of each other, and so are ST-3 and ST-4. ST-5 to ST-8 build on ST-4, in order. ST-9 fits
+anywhere. ST-10 comes last, but its measuring tool helps S1, so it is started first
+if S1 needs it.
+
+| Story | Depends on       | Status      |
+| ----- | ---------------- | ----------- |
+| ST-1  | —                | Not started |
+| ST-2  | —                | Not started |
+| ST-3  | —                | Not started |
+| ST-4  | —                | Not started |
+| ST-5  | ST-4             | Not started |
+| ST-6  | ST-5             | Not started |
+| ST-7  | ST-4             | Not started |
+| ST-8  | ST-7             | Not started |
+| ST-9  | —                | Not started |
+| ST-10 | ST-3, ST-6, ST-7 | Not started |
+| ST-11 | —                | Not started |
+| ST-12 | ST-1             | Not started |
+
+## 6. Verification
+
+| Requirement            | How                                                                                            |
+| ---------------------- | ---------------------------------------------------------------------------------------------- |
+| US-2.1, US-3.1, US-3.2 | ST-1 and ST-2                                                                                  |
+| US-4.2, NFR-06         | Unit tests of saving and reading; an end-to-end test that restarts the app                     |
+| US-5.1                 | Unit tests of the geometry; Xvfb tests of position, size and struts; by hand on three desktops |
+| US-5.2                 | Unit and property tests of the regions; shader tests with software rendering; by hand          |
+| US-5.3                 | Unit tests of the cycle; an Xvfb test that sends the shortcut; component tests in the panel    |
+| US-5.4                 | ST-3's test, and a look at a real screen                                                       |
+| A11Y-01                | axe checks and keyboard tests for each new control; a pass with Orca                           |
+| A11Y-02                | The input-passthrough tests, extended to the strip and the lens                                |
+| NFR-01 to NFR-03       | ST-10                                                                                          |
+
+Out of scope: several monitors (E16), other tracking targets (E7) and a split view
+(E16).
