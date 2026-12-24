@@ -53,6 +53,16 @@ jobs:
       - name: Check formatting
         run: cargo fmt --all -- --check
 
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Check identifiers and links in the documents
+        run: |
+          node --test tools/*.test.ts
+          node tools/check-docs.ts
+
       # `luminos-app` is linted in the `test-app` job instead: its
       # `--all-targets` clippy needs a built `ui/dist` (for `generate_context!`)
       # and the heavy webview/GPU graph, which that job already provisions.
