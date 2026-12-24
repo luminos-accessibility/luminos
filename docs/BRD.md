@@ -60,6 +60,42 @@ platform, and is free. Linux and OpenBSD users have the least to choose from, wh
 why Luminos starts there. The evidence, with its sources and dates, is in
 [research/market-and-users.md](research/market-and-users.md).
 
+### 2.1 Why we don't wait for the existing tools
+
+The free tools that people with low vision depend on here live on whatever time
+volunteers have left. KMag, KDE's magnifier, shows what that means:
+
+- **Docked mode**, a magnified strip along a screen edge, was
+  [written in August 2005](https://invent.kde.org/accessibility/kmag/-/commit/1884b51a07f4a7a4d28bb325e4664e0bdc8802b6)
+  for KDE 3.5 and never reached KDE 4. A
+  [request to bring it back](https://bugs.kde.org/show_bug.cgi?id=252711) has been open
+  since September 2010, and the
+  [report that KMag covers what its users need to see](https://bugs.kde.org/show_bug.cgi?id=108068)
+  since June 2005.
+- **On Wayland** KMag has shown an empty window
+  [since at least June 2021](https://bugs.kde.org/show_bug.cgi?id=438912). Plasma dropped
+  X11 on 14 October 2026. What KMag got, one day later, was
+  [an error message](https://invent.kde.org/accessibility/kmag/-/merge_requests/25).
+- **A fix is there.** The owner of Luminos offered KDE a
+  [merge request](https://invent.kde.org/accessibility/kmag/-/merge_requests/22) with
+  both, docked mode and Wayland, in June 2026. It had no review for six months. Asked
+  again on 23 December 2026, a KDE developer offered to help with the small fixes and had
+  "no motivation nor time for the biggest stuff".
+
+Meanwhile, part of that community wants to forbid the tools that let few people do much
+work. In September 2026 a campaign called for a ban on AI-generated code in KDE. KDE has
+adopted neither that ban nor the milder guidelines that started the dispute
+([report of 23 September 2026](https://www.linuxcompatible.org/story/kdes-dont-be-lazy-ai-draft-sparks-ban-call)).
+The Linux kernel shows another way: it has rules for such code instead of a ban. A person
+must understand it, answer for it and
+[be open about its origin](https://docs.kernel.org/process/generated-content.html) (read
+on 2026-12-23).
+
+We think that a ban gets the priorities wrong. Those who can work without a magnifier
+would decide on principle, and those who can't would go on waiting. Assistive technology
+has too few developers to turn down help because of the tool that wrote it. Luminos judges
+a change by whether it works, is tested, and is understood by the person who submits it.
+
 ## 3. Goals
 
 | ID  | Goal                                                                                                                                      |
