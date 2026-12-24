@@ -369,7 +369,7 @@ for `lint`.
 | `test-app`       | UI build, Clippy and unit tests of `luminos-app`, comparison of the IPC bindings         |
 | `test-e2e`       | The end-to-end tests                                                                     |
 
-The last run, on 2026-06-30, passed in all eight. What CI does not do:
+The last run checked, on 2026-12-23 for commit `5f50e81`, passed in all eight. What CI does not do:
 
 - run ESLint, the format check and the unit tests of `ui/`, or the type check of `e2e/`;
 - run the ten X11 tests of `luminos-core`;
@@ -412,16 +412,18 @@ All eight are about crates without a maintainer, not about a known hole.
 **The Rust side is clean.** `cargo deny` and `cargo audit` pass with that day's advisory
 database. Before, `cargo audit` reported 16 vulnerabilities in 8 crates. What repaired them:
 
-- the unused `sherpa-rs`, `atspi` and `ashpd` are gone until their epics;
+- the unused `sherpa-rs`, `atspi` and `ashpd` are gone from our manifests until their
+  epics (xcap still brings an `ashpd` of its own);
 - `serde_json`, `tokio` and `xcap` have new pins (§11.1);
 - the lock file has repaired versions of `quick-xml`, `cookie`, `url` and
   `crossbeam-epoch`, chosen one by one, because a plain `cargo update` also takes
   versions younger than two weeks.
 
 Warnings remain that stop neither check: `tao` 0.35.3 and `glib` 0.18 are unsound in
-places (RUSTSEC-2026-0717, RUSTSEC-2024-0429) and wait for a newer Tauri; `chrono` has no
-maintainer; and `owned_ttf_parser` 0.25.1 was withdrawn by its author, while 0.25.3 of 2026-12-11
+places (RUSTSEC-2026-0717, RUSTSEC-2024-0429) and wait for a newer Tauri; `chrono`, which is in
+the lock file but in no build of ours, has no maintainer (RUSTSEC-2026-0543); and `owned_ttf_parser` 0.25.1 was withdrawn by its author, while 0.25.3 of 2026-12-11
 is too young for our rule and does not compile with the `ab_glyph` we have.
+Together with `ab_glyph` 0.2.33 it does, and both are old enough from 2026-12-26.
 
 **The npm side is not** (ST-11). There the OSV database lists 18 affected package versions in `ui/` and 21 in
 `e2e/`, most of them indirect. The direct ones, all in `ui/`:

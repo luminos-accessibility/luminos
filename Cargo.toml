@@ -25,8 +25,8 @@ rust-version = "1.92"
 # All external dependencies are pinned to EXACT versions (=x.y.z) as a
 # supply-chain hardening measure: every version was the newest release that was
 # (a) at least two weeks old and (b) free of any open RUSTSEC advisory or yank
-# at the time of pinning (2026-06-03; serde_json, tokio and xcap 2026-12-23). Do not
-# loosen these to caret ranges.
+# at the time of pinning (2026-06-03). serde_json, tokio and xcap were moved to
+# repaired versions on 2026-12-23. Do not loosen these to caret ranges.
 [workspace.dependencies]
 # Serialization
 serde = { version = "=1.0.228", features = ["derive"] }

@@ -30,13 +30,17 @@ adapter, `xdotool` or Xvfb. A green job does not prove that they ran.
 
 - **All eight jobs passed** on commit `5f50e81` ([run](https://github.com/luminos-accessibility/luminos/actions/runs/51480780001)). Two more jobs
   are placeholders and switched off.
-- The run before that was on 2026-06-30. In between, new advisories, new Clippy lints and
-  a package that Ubuntu 26.04 renamed had broken CI without a change of ours. CI takes the
+- The last green run before that was on 2026-06-30. Two runs on 2026-12-23 failed first, one
+  on new Clippy lints and one on a package that Ubuntu 26.04 renamed, and new advisories
+  would have stopped CI too. None of that came from a change of ours: CI takes the
   newest Rust, the newest runner image and that day's advisories, so this can happen again
   at any time.
 - The history was rewritten on 2026-12-23 without changing a file. GitHub lists older runs
   under the old hashes; `140081c` was `7de4023`.
 - App Shell Tests pass since the 19 tests below are ignored.
+- **A green job can hide a flaky test**, because the `ci` profile tries a failed one again.
+  `render_pipeline_stale_frame_recovery` needed a second try on 2026-12-23: its surface was
+  `Outdated`.
 - CI does not run the UI tests, their linters, or ten X11 tests in `luminos-core`.
 
 ## Open: 19 application tests that CI ignores

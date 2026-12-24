@@ -207,8 +207,8 @@ the keyboard-only pass.
 
 **ST-11 Dependencies without known holes** (SEC-07, US-1.1.2)
 
-Done on 2026-12-23: the unused `sherpa-rs`, `atspi` and `ashpd` are gone, the rest has
-repaired versions, and `cargo deny`, `cargo audit`, Clippy and all of CI pass.
+Done on 2026-12-23: the unused `sherpa-rs`, `atspi` and `ashpd` are gone from our
+manifests, the rest has repaired versions, and `cargo deny`, `cargo audit`, Clippy and all of CI pass.
 
 Open: upgrade the npm packages that TECH_STACK.md §7.3 names, of which Vite is old enough
 from 2026-12-30; format five files in `ui/`; and let CI run the checks of `ui/` and an
@@ -232,7 +232,7 @@ purpose, and with a session bus but no tray. The layout is checked by hand at 40
 
 ## 5. Order and status
 
-ST-11 comes first: its open part is short, and Vite is one of the findings. ST-1 and ST-2 follow and
+ST-11 comes first, but ST-1 and ST-2 need not wait for its npm part. ST-1 and ST-2 follow and
 are independent of each other, and so are ST-3 and ST-4. ST-5 to ST-8 build on ST-4, in
 order. ST-9 fits anywhere. ST-10 comes last, but its measuring tool helps S1, so it is
 started first if S1 needs it.

@@ -45,11 +45,11 @@ ignore = [
     # proc-macro-error unmaintained — transitive via tauri->tao
     { id = "RUSTSEC-2024-0370", reason = "transitive via tauri->tao->proc-macro-error" },
     # unic-* crates unmaintained — transitive via tauri
-    { id = "RUSTSEC-2025-0075", reason = "transitive via tauri->unic-ucd-ident" },
-    { id = "RUSTSEC-2025-0080", reason = "transitive via tauri->unic-char-property" },
-    { id = "RUSTSEC-2025-0081", reason = "transitive via tauri->unic-char-range" },
-    { id = "RUSTSEC-2025-0098", reason = "transitive via tauri->unic-common" },
-    { id = "RUSTSEC-2025-0100", reason = "transitive via tauri->unic-ucd-version" },
+    { id = "RUSTSEC-2025-0075", reason = "unic-char-range, transitive via tauri-utils->urlpattern" },
+    { id = "RUSTSEC-2025-0080", reason = "unic-common, transitive via tauri-utils->urlpattern" },
+    { id = "RUSTSEC-2025-0081", reason = "unic-char-property, transitive via tauri-utils->urlpattern" },
+    { id = "RUSTSEC-2025-0098", reason = "unic-ucd-version, transitive via tauri-utils->urlpattern" },
+    { id = "RUSTSEC-2025-0100", reason = "unic-ucd-ident, transitive via tauri-utils->urlpattern" },
 ]
 
 [bans]
