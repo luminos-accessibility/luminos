@@ -123,10 +123,9 @@ $RECYCLE.BIN/
 *~
 
 # -----------------------------------------------------------------------------
-# Claude Code / agent harness
+# Claude Code: local settings, worktrees and memories are not part of the project
 # -----------------------------------------------------------------------------
-# Harness-managed git worktrees live here
-.claude/worktrees/
+.claude/
 
 # -----------------------------------------------------------------------------
 # Miscellaneous
