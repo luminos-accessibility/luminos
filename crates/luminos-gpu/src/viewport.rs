@@ -1,302 +1,311 @@
-//! Viewport calculation for the magnification pipeline.
+//! Which part of the screen fills the magnified view.
 //!
-//! Pure arithmetic functions that determine which region of the screen
-//! to capture based on a tracking target (e.g., cursor position) and
-//! zoom level. These functions contain no GPU, I/O, or allocation
-//! operations, enabling sub-microsecond execution.
+//! Pure arithmetic without GPU, I/O or allocation, run once per frame.
 
 use luminos_types::{ScreenPoint, ScreenRect};
 
-/// Computes the source region of the screen to capture for magnification.
+/// Pixels captured around the visible part, so that scaling has real
+/// neighbours to mix at the edges of the view. The bicubic shader reaches two
+/// pixels far.
+const CAPTURE_MARGIN: f64 = 2.0;
+
+/// The pixels to capture for one frame, and the part of them to show.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SourceView {
+    /// Whole pixels to capture, in the coordinates of the virtual screen.
+    pub region: ScreenRect,
+    /// The part of `region` that fills the view.
+    pub visible: VisibleRect,
+}
+
+/// The part of a captured frame that fills the view, in pixels from the top
+/// left corner of the frame. Fractions let the view move by less than one
+/// source pixel, which is 20 pixels on the screen at 20x.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct VisibleRect {
+    /// Distance from the left edge of the frame.
+    pub x: f32,
+    /// Distance from the top edge of the frame.
+    pub y: f32,
+    /// Width of the visible part.
+    pub width: f32,
+    /// Height of the visible part.
+    pub height: f32,
+}
+
+/// Finds the part of the screen that fills the view at a zoom level.
 ///
-/// The source region is the unmagnified rectangle of screen content that,
-/// when scaled by `zoom_level`, fills the overlay viewport.
+/// The view slides over the screen in proportion to the pointer: at the left
+/// edge of the screen it shows the left edge, in the middle the middle. With a
+/// view as large as the screen, the pointer therefore always lies on the very
+/// pixel it points at, and what the user sees under it is what a click reaches
+/// (US-3.1). Every corner can be reached.
 ///
-/// The region is centered on `tracking_target` and clamped to `screen_bounds`
-/// to prevent capturing outside the display.
-///
-/// # Arguments
-///
-/// * `tracking_target` -- The point to center the magnified view on (cursor position).
-/// * `zoom_level` -- The magnification factor (1.5 to 20.0).
-/// * `viewport_size` -- The overlay viewport dimensions (width, height) in pixels.
-/// * `screen_bounds` -- The display bounds in physical pixel coordinates.
-///
-/// # Returns
-///
-/// A [`ScreenRect`] representing the region to capture. Returns a zero-size
-/// region at the tracking target if `zoom_level` is zero or negative.
+/// A zoom level below 1 or one that is not a finite number counts as 1.
 #[must_use]
-#[allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    clippy::cast_possible_wrap,
-    clippy::cast_sign_loss
-)]
-pub fn compute_source_region(
-    tracking_target: ScreenPoint,
+pub fn compute_source_view(
+    pointer: ScreenPoint,
     zoom_level: f32,
-    viewport_size: (u32, u32),
+    view_size: (u32, u32),
     screen_bounds: ScreenRect,
-) -> ScreenRect {
-    if zoom_level <= 0.0 {
-        return ScreenRect {
-            x: tracking_target.x,
-            y: tracking_target.y,
-            width: 0,
-            height: 0,
-        };
-    }
-
-    let source_width = (viewport_size.0 as f32 / zoom_level).ceil() as i32;
-    let source_height = (viewport_size.1 as f32 / zoom_level).ceil() as i32;
-
-    // Center the source region on the tracking target.
-    let mut x = tracking_target.x - source_width / 2;
-    let mut y = tracking_target.y - source_height / 2;
-
-    // Clamp to screen bounds (prevent capturing outside the display).
-    let max_x = screen_bounds.x + screen_bounds.width as i32 - source_width;
-    let max_y = screen_bounds.y + screen_bounds.height as i32 - source_height;
-
-    x = x.clamp(screen_bounds.x, max_x.max(screen_bounds.x));
-    y = y.clamp(screen_bounds.y, max_y.max(screen_bounds.y));
-
-    ScreenRect {
-        x,
-        y,
-        width: source_width.max(0) as u32,
-        height: source_height.max(0) as u32,
+) -> SourceView {
+    let zoom = if zoom_level.is_finite() {
+        f64::from(zoom_level).max(1.0)
+    } else {
+        1.0
+    };
+    let x = SourceSpan::new(
+        pointer.x,
+        zoom,
+        view_size.0,
+        screen_bounds.x,
+        screen_bounds.width,
+    );
+    let y = SourceSpan::new(
+        pointer.y,
+        zoom,
+        view_size.1,
+        screen_bounds.y,
+        screen_bounds.height,
+    );
+    SourceView {
+        region: ScreenRect {
+            x: x.start,
+            y: y.start,
+            width: x.length,
+            height: y.length,
+        },
+        visible: VisibleRect {
+            x: x.visible_start,
+            y: y.visible_start,
+            width: x.visible_length,
+            height: y.visible_length,
+        },
     }
 }
 
-/// Smoothly interpolates the viewport center toward the tracking target.
-///
-/// Uses linear interpolation with a configurable smoothing factor to
-/// prevent disorienting viewport jumps when the tracking target moves.
-///
-/// # Arguments
-///
-/// * `current` -- The current viewport center position.
-/// * `target` -- The desired viewport center (tracking target).
-/// * `smoothing_factor` -- Interpolation speed (0.0 = no movement, 1.0 = instant).
-///   Typical range: 0.1-0.3 for comfortable panning.
-#[must_use]
-#[allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
-pub fn smooth_viewport_position(
-    current: ScreenPoint,
-    target: ScreenPoint,
-    smoothing_factor: f32,
-) -> ScreenPoint {
-    let factor = smoothing_factor.clamp(0.0, 1.0);
-    ScreenPoint {
-        x: current.x + ((target.x - current.x) as f32 * factor) as i32,
-        y: current.y + ((target.y - current.y) as f32 * factor) as i32,
+/// One axis of a [`SourceView`].
+struct SourceSpan {
+    start: i32,
+    length: u32,
+    visible_start: f32,
+    visible_length: f32,
+}
+
+impl SourceSpan {
+    /// All values lie between 0 and the length of the screen, far inside the
+    /// range of the types they are converted to.
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    fn new(pointer: i32, zoom: f64, view: u32, screen_start: i32, screen_length: u32) -> Self {
+        let screen = f64::from(screen_length);
+        let visible = (f64::from(view) / zoom).min(screen);
+
+        // 0 with the pointer on the first pixel, 1 on the last one.
+        let last_pixel = (screen - 1.0).max(1.0);
+        let along = (f64::from(pointer) - f64::from(screen_start)) / last_pixel;
+        let offset = along.clamp(0.0, 1.0) * (screen - visible);
+
+        let first = (offset.floor() - CAPTURE_MARGIN).max(0.0);
+        let end = ((offset + visible).ceil() + CAPTURE_MARGIN).min(screen);
+        Self {
+            start: screen_start + first as i32,
+            length: (end - first) as u32,
+            visible_start: (offset - first) as f32,
+            visible_length: visible as f32,
+        }
     }
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
+#[allow(
+    clippy::unwrap_used,
+    clippy::cast_possible_wrap,
+    clippy::cast_possible_truncation
+)]
 mod tests {
     use super::*;
 
-    // Standard 1080p screen bounds for tests.
-    fn screen_1080p() -> ScreenRect {
+    const ZOOM_LEVELS: [f32; 7] = [1.0, 1.5, 2.0, 3.375, 5.0, 10.0, 20.0];
+
+    fn screen(x: i32, y: i32, width: u32, height: u32) -> ScreenRect {
         ScreenRect {
-            x: 0,
-            y: 0,
-            width: 1920,
-            height: 1080,
+            x,
+            y,
+            width,
+            height,
         }
     }
 
-    // --- compute_source_region: zoom level dimension tests ---
-
-    #[test]
-    fn viewport_source_region_2x_zoom() {
-        let result = compute_source_region(
-            ScreenPoint { x: 960, y: 540 },
-            2.0,
-            (1920, 1080),
-            screen_1080p(),
-        );
-        assert_eq!(result.width, 960);
-        assert_eq!(result.height, 540);
+    /// The source position, on the virtual screen, that the view shows at the
+    /// centre of the output pixel `output`.
+    fn shown_at(view: &SourceView, view_size: (u32, u32), output: (i32, i32)) -> (f64, f64) {
+        let part = |output: i32, size: u32, start: i32, visible_start: f32, length: f32| {
+            let along = (f64::from(output) + 0.5) / f64::from(size);
+            f64::from(start) + f64::from(visible_start) + along * f64::from(length)
+        };
+        let VisibleRect {
+            x,
+            y,
+            width,
+            height,
+        } = view.visible;
+        (
+            part(output.0, view_size.0, view.region.x, x, width),
+            part(output.1, view_size.1, view.region.y, y, height),
+        )
     }
 
     #[test]
-    fn viewport_source_region_5x_zoom() {
-        let result = compute_source_region(
-            ScreenPoint { x: 960, y: 540 },
-            5.0,
-            (1920, 1080),
-            screen_1080p(),
-        );
-        assert_eq!(result.width, 384);
-        assert_eq!(result.height, 216);
+    fn source_view_shows_under_the_pointer_the_pixel_it_points_at() {
+        for bounds in [screen(0, 0, 1920, 1080), screen(-2560, 300, 2560, 1440)] {
+            let size = (bounds.width, bounds.height);
+            for zoom in ZOOM_LEVELS {
+                for step in 0..size.0.max(size.1) as i32 {
+                    let local = (step.min(size.0 as i32 - 1), step.min(size.1 as i32 - 1));
+                    let pointer = ScreenPoint {
+                        x: bounds.x + local.0,
+                        y: bounds.y + local.1,
+                    };
+                    let view = compute_source_view(pointer, zoom, size, bounds);
+                    let (x, y) = shown_at(&view, size, local);
+                    assert_eq!(
+                        (x.floor() as i32, y.floor() as i32),
+                        (pointer.x, pointer.y),
+                        "at {zoom}x under the pointer at {pointer:?}"
+                    );
+                }
+            }
+        }
     }
 
     #[test]
-    fn viewport_source_region_10x_zoom() {
-        let result = compute_source_region(
-            ScreenPoint { x: 960, y: 540 },
-            10.0,
-            (1920, 1080),
-            screen_1080p(),
-        );
-        assert_eq!(result.width, 192);
-        assert_eq!(result.height, 108);
+    fn source_view_visible_size_follows_the_zoom_level() {
+        let bounds = screen(0, 0, 1920, 1080);
+        for zoom in ZOOM_LEVELS {
+            let view =
+                compute_source_view(ScreenPoint { x: 700, y: 400 }, zoom, (1920, 1080), bounds);
+            assert!(
+                (view.visible.width * zoom - 1920.0).abs() < 0.01,
+                "width at {zoom}x"
+            );
+            assert!(
+                (view.visible.height * zoom - 1080.0).abs() < 0.01,
+                "height at {zoom}x"
+            );
+        }
     }
 
     #[test]
-    fn viewport_source_region_20x_zoom() {
-        let result = compute_source_region(
-            ScreenPoint { x: 960, y: 540 },
-            20.0,
-            (1920, 1080),
-            screen_1080p(),
-        );
-        assert_eq!(result.width, 96);
-        assert_eq!(result.height, 54);
+    fn source_view_reaches_every_corner() {
+        let bounds = screen(1920, -200, 1280, 1024);
+        for zoom in ZOOM_LEVELS {
+            let first =
+                compute_source_view(ScreenPoint { x: 1920, y: -200 }, zoom, (1280, 1024), bounds);
+            assert_eq!((first.region.x, first.region.y), (1920, -200));
+            assert_eq!((first.visible.x, first.visible.y), (0.0, 0.0));
+
+            let last =
+                compute_source_view(ScreenPoint { x: 3199, y: 823 }, zoom, (1280, 1024), bounds);
+            assert_eq!(last.region.x + last.region.width as i32, 3200);
+            assert_eq!(last.region.y + last.region.height as i32, 824);
+            let right = f64::from(last.visible.x + last.visible.width);
+            assert!(
+                (right - f64::from(last.region.width)).abs() < 0.01,
+                "right edge at {zoom}x"
+            );
+        }
     }
 
     #[test]
-    fn viewport_source_region_1_5x_zoom() {
-        let result = compute_source_region(
-            ScreenPoint { x: 960, y: 540 },
-            1.5,
-            (1920, 1080),
-            screen_1080p(),
-        );
-        assert_eq!(result.width, 1280);
-        assert_eq!(result.height, 720);
+    fn source_view_region_stays_on_the_screen_and_holds_the_visible_part() {
+        let bounds = screen(100, 50, 1366, 768);
+        // The pointer may be on another monitor, far outside.
+        for x in [i32::MIN, -5000, 100, 101, 640, 1465, 9000, i32::MAX] {
+            for zoom in ZOOM_LEVELS {
+                let view = compute_source_view(ScreenPoint { x, y: x }, zoom, (1366, 768), bounds);
+                let ScreenRect {
+                    x: left,
+                    y: top,
+                    width,
+                    height,
+                } = view.region;
+                assert!(left >= 100 && top >= 50, "{view:?}");
+                assert!(
+                    left + width as i32 <= 1466 && top + height as i32 <= 818,
+                    "{view:?}"
+                );
+                assert!(view.visible.x >= 0.0 && view.visible.y >= 0.0, "{view:?}");
+                assert!(f64::from(view.visible.x + view.visible.width) <= f64::from(width) + 0.01);
+                assert!(
+                    f64::from(view.visible.y + view.visible.height) <= f64::from(height) + 0.01
+                );
+            }
+        }
     }
 
     #[test]
-    fn viewport_source_region_centered() {
-        let result = compute_source_region(
-            ScreenPoint { x: 960, y: 540 },
-            2.0,
-            (1920, 1080),
-            screen_1080p(),
-        );
-        // Source is 960x540, centered on (960, 540) -> top-left at (480, 270).
-        assert_eq!(result.x, 480);
-        assert_eq!(result.y, 270);
-    }
-
-    // --- compute_source_region: edge clamping tests ---
-
-    #[test]
-    fn viewport_source_region_clamp_left() {
-        let result = compute_source_region(
-            ScreenPoint { x: 0, y: 540 },
-            2.0,
-            (1920, 1080),
-            screen_1080p(),
-        );
-        assert_eq!(result.x, 0, "x should be clamped to screen left edge");
+    fn source_view_region_holds_the_neighbours_that_scaling_needs() {
+        let bounds = screen(0, 0, 1920, 1080);
+        for zoom in &ZOOM_LEVELS[1..] {
+            let pointer = ScreenPoint { x: 960, y: 540 };
+            let view = compute_source_view(pointer, *zoom, (1920, 1080), bounds);
+            let VisibleRect {
+                x,
+                y,
+                width,
+                height,
+            } = view.visible;
+            let right = f64::from(view.region.width) - f64::from(x + width);
+            let below = f64::from(view.region.height) - f64::from(y + height);
+            for margin in [f64::from(x), f64::from(y), right, below] {
+                assert!((1.99..3.01).contains(&margin), "{margin} pixels at {zoom}x");
+            }
+        }
     }
 
     #[test]
-    fn viewport_source_region_clamp_top() {
-        let result = compute_source_region(
-            ScreenPoint { x: 960, y: 0 },
-            2.0,
-            (1920, 1080),
-            screen_1080p(),
+    fn source_view_moves_by_fractions_of_a_pixel() {
+        let bounds = screen(0, 0, 1920, 1080);
+        let left_edge = |x| {
+            let view = compute_source_view(ScreenPoint { x, y: 0 }, 2.0, (1920, 1080), bounds);
+            f64::from(view.region.x) + f64::from(view.visible.x)
+        };
+        let step = left_edge(701) - left_edge(700);
+        assert!(
+            (step - 0.5).abs() < 0.01,
+            "one pixel of the pointer moved the view by {step}"
         );
-        assert_eq!(result.y, 0, "y should be clamped to screen top edge");
     }
 
     #[test]
-    fn viewport_source_region_clamp_right() {
-        let result = compute_source_region(
-            ScreenPoint { x: 1920, y: 540 },
-            2.0,
-            (1920, 1080),
-            screen_1080p(),
-        );
-        // Source is 960 wide, max x = 1920 - 960 = 960.
-        assert_eq!(result.x, 960, "x should be clamped to screen right edge");
+    fn source_view_never_moves_further_than_the_pointer() {
+        let bounds = screen(0, 0, 1920, 1080);
+        for zoom in ZOOM_LEVELS {
+            let top_left = |x| {
+                let view = compute_source_view(ScreenPoint { x, y: x }, zoom, (1920, 1080), bounds);
+                (
+                    f64::from(view.region.x) + f64::from(view.visible.x),
+                    f64::from(view.region.y) + f64::from(view.visible.y),
+                )
+            };
+            for x in 0..1919 {
+                let (from, to) = (top_left(x), top_left(x + 1));
+                for step in [to.0 - from.0, to.1 - from.1] {
+                    assert!(
+                        (-0.001..=1.001).contains(&step),
+                        "at {zoom}x from {x}: {step}"
+                    );
+                }
+            }
+        }
     }
 
     #[test]
-    fn viewport_source_region_clamp_bottom() {
-        let result = compute_source_region(
-            ScreenPoint { x: 960, y: 1080 },
-            2.0,
-            (1920, 1080),
-            screen_1080p(),
-        );
-        // Source is 540 tall, max y = 1080 - 540 = 540.
-        assert_eq!(result.y, 540, "y should be clamped to screen bottom edge");
-    }
-
-    #[test]
-    fn viewport_source_region_clamp_corner() {
-        let result = compute_source_region(
-            ScreenPoint { x: 0, y: 0 },
-            2.0,
-            (1920, 1080),
-            screen_1080p(),
-        );
-        assert_eq!(result.x, 0, "x should be clamped to 0");
-        assert_eq!(result.y, 0, "y should be clamped to 0");
-    }
-
-    #[test]
-    fn viewport_source_region_zero_zoom() {
-        let result = compute_source_region(
-            ScreenPoint { x: 960, y: 540 },
-            0.0,
-            (1920, 1080),
-            screen_1080p(),
-        );
-        assert_eq!(result.width, 0);
-        assert_eq!(result.height, 0);
-    }
-
-    // --- smooth_viewport_position tests ---
-
-    #[test]
-    fn smooth_viewport_factor_1_0() {
-        let result = smooth_viewport_position(
-            ScreenPoint { x: 0, y: 0 },
-            ScreenPoint { x: 100, y: 200 },
-            1.0,
-        );
-        assert_eq!(result, ScreenPoint { x: 100, y: 200 });
-    }
-
-    #[test]
-    fn smooth_viewport_factor_0_0() {
-        let result = smooth_viewport_position(
-            ScreenPoint { x: 100, y: 200 },
-            ScreenPoint { x: 300, y: 400 },
-            0.0,
-        );
-        assert_eq!(result, ScreenPoint { x: 100, y: 200 });
-    }
-
-    #[test]
-    fn smooth_viewport_factor_0_5() {
-        let result = smooth_viewport_position(
-            ScreenPoint { x: 0, y: 0 },
-            ScreenPoint { x: 100, y: 200 },
-            0.5,
-        );
-        assert_eq!(result, ScreenPoint { x: 50, y: 100 });
-    }
-
-    #[test]
-    fn smooth_viewport_clamp_factor() {
-        // Factor > 1.0 should be clamped to 1.0 (instant).
-        let result = smooth_viewport_position(
-            ScreenPoint { x: 0, y: 0 },
-            ScreenPoint { x: 100, y: 200 },
-            1.5,
-        );
-        assert_eq!(result, ScreenPoint { x: 100, y: 200 });
+    fn source_view_invalid_zoom_shows_the_whole_screen() {
+        let bounds = screen(0, 0, 800, 600);
+        for zoom in [0.0, -3.0, 0.5, f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+            let view = compute_source_view(ScreenPoint { x: 10, y: 10 }, zoom, (800, 600), bounds);
+            assert_eq!(view.region, bounds, "zoom {zoom}");
+        }
     }
 }

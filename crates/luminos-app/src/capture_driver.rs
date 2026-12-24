@@ -1,25 +1,12 @@
 //! Capture-side glue for the live magnification loop.
 //!
-//! [`CaptureDriver`] owns the X11 [`XcbCapture`] backend and the
-//! [`TrackingEngine`], driving them once per rendered frame. It is the seam
-//! between the lock-free [`AppState`] (read each frame) and the engine modules
-//! that produce a [`CaptureFrame`]:
-//!
-//! 1. [`TrackingEngine::update`] turns the latest `mouse_position` into a
-//!    smoothed viewport centre (dead zone + edge panning + interpolation).
-//! 2. [`compute_source_region`] turns that centre + zoom into the screen
-//!    rectangle to capture (already clamped to the display bounds).
-//! 3. [`ScreenCapture::capture_frame`] captures that region, with the overlay
-//!    window excluded (self-capture prevention, set once at startup).
-//!
-//! This module writes **no** new capture/magnify/track logic; it wires the
-//! existing, tested modules into the loop. `TrackingEngine` lives here (the
-//! render loop), NOT in the input pipeline — it is stateful and must advance
-//! exactly once per rendered frame.
+//! [`CaptureDriver`] owns the X11 [`XcbCapture`] backend and knows the display
+//! that is magnified. Once per rendered frame the loop asks it for the
+//! [`SourceView`] of the current pointer and zoom level, and then for the pixels
+//! of that view's region. The overlay window is excluded from the capture, set
+//! once at startup.
 
-use luminos_core::TrackingConfig;
-use luminos_gpu::InterpolationMethod;
-use luminos_gpu::viewport::compute_source_region;
+use luminos_gpu::{InterpolationMethod, SourceView, compute_source_view};
 use luminos_types::{CaptureFrame, InterpolationMode, ScreenPoint, ScreenRect};
 
 /// Maps the persisted [`InterpolationMode`] (settings) to the GPU
@@ -35,39 +22,18 @@ pub fn interpolation_method_for(mode: InterpolationMode) -> InterpolationMethod 
     }
 }
 
-/// Pure region computation for one frame: advance the tracking engine with the
-/// latest cursor position, then clamp to a capture rectangle.
-///
-/// Extracted as a free function so it can be unit-tested without X11/GPU. The
-/// result is identical to calling [`TrackingEngine::update`] followed by
-/// [`compute_source_region`] directly (the loop's behaviour).
-fn region_for(
-    tracking: &mut luminos_core::TrackingEngine,
-    mouse_position: ScreenPoint,
-    viewport_size: (u32, u32),
-    screen_bounds: ScreenRect,
-    zoom_level: f32,
-) -> ScreenRect {
-    let center = tracking.update(mouse_position, viewport_size, screen_bounds, zoom_level);
-    compute_source_region(center, zoom_level, viewport_size, screen_bounds)
-}
-
 /// Drives screen capture for the live magnification loop.
 ///
-/// Owns the X11 capture backend (with the overlay excluded once at
-/// construction) and the per-frame [`TrackingEngine`]. Constructed once at
-/// `RunEvent::Ready`; [`CaptureDriver::capture`] is called each redraw.
+/// Owns the X11 capture backend, with the overlay excluded once at
+/// construction. Constructed once at `RunEvent::Ready`.
 #[cfg(target_os = "linux")]
 pub struct CaptureDriver {
     /// X11 screen-capture backend. `capture_frame` is `&self` (per frame);
     /// only `set_excluded_windows` needs `&mut` (init only).
     capture: luminos_platform::linux_x11::XcbCapture,
-    /// Stateful viewport tracker, advanced once per rendered frame.
-    tracking: luminos_core::TrackingEngine,
     /// Magnified display id (passed to `capture_frame`).
     display_id: String,
-    /// Magnified display bounds, in display-global screen coordinates. The
-    /// reference for region clamping and edge panning.
+    /// Magnified display bounds, in display-global screen coordinates.
     screen_bounds: ScreenRect,
 }
 
@@ -116,7 +82,6 @@ impl CaptureDriver {
 
         Ok(Self {
             capture,
-            tracking: luminos_core::TrackingEngine::new(TrackingConfig::default()),
             display_id,
             screen_bounds,
         })
@@ -144,31 +109,24 @@ impl CaptureDriver {
         Ok(chosen.id.clone())
     }
 
-    /// Computes the capture region for the given state without capturing.
-    ///
-    /// Advances the tracking engine (mutating it) and returns the region that
-    /// [`Self::capture`] would request. Exposed for the loop and tests.
+    /// Finds what to capture and show for the given pointer and zoom level.
     #[must_use]
-    pub fn region_for_state(
-        &mut self,
+    pub fn source_view(
+        &self,
         mouse_position: ScreenPoint,
         viewport_size: (u32, u32),
         zoom_level: f32,
-    ) -> ScreenRect {
-        region_for(
-            &mut self.tracking,
+    ) -> SourceView {
+        compute_source_view(
             mouse_position,
+            zoom_level,
             viewport_size,
             self.screen_bounds,
-            zoom_level,
         )
     }
 
-    /// Captures one frame for a precomputed region (display-global). The
-    /// caller computes the region once via [`Self::region_for_state`] so the
-    /// tracking engine advances exactly once per rendered frame. `XcbCapture`
-    /// crops to the monitor origin internally. The overlay is excluded
-    /// (set once at construction).
+    /// Captures one region (display-global). `XcbCapture` crops to the monitor
+    /// origin internally and leaves the overlay out (set once at construction).
     ///
     /// # Errors
     ///
@@ -190,33 +148,8 @@ impl CaptureDriver {
 }
 
 #[cfg(test)]
-#[allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::cast_possible_wrap,
-    clippy::cast_possible_truncation
-)]
 mod tests {
     use super::*;
-    use luminos_core::{TrackingConfig, TrackingEngine};
-
-    fn screen_1080p() -> ScreenRect {
-        ScreenRect {
-            x: 0,
-            y: 0,
-            width: 1920,
-            height: 1080,
-        }
-    }
-
-    /// Instant-tracking engine so region maths is deterministic in tests.
-    fn generate_test_tracking_engine() -> TrackingEngine {
-        TrackingEngine::new(TrackingConfig {
-            smoothing_factor: 1.0,
-            dead_zone_percent: 0.0,
-            edge_margin_percent: 0.0,
-        })
-    }
 
     // ── Interpolation mapping ─────────────────────────────────────────
 
@@ -234,78 +167,6 @@ mod tests {
             interpolation_method_for(InterpolationMode::Bicubic),
             InterpolationMethod::Bicubic
         );
-    }
-
-    // ── Region from state == compute_source_region(center, ...) ──
-
-    #[test]
-    fn capture_driver_region_matches_compute_source_region_centered() {
-        let bounds = screen_1080p();
-        let viewport = (1920, 1080);
-        let zoom = 2.0;
-        let mouse = ScreenPoint { x: 960, y: 540 };
-
-        // First update snaps to the cursor; the region is centred on it.
-        let mut engine = generate_test_tracking_engine();
-        let region = region_for(&mut engine, mouse, viewport, bounds, zoom);
-
-        // Expected: compute the same center the engine would (first-frame snap)
-        // then the region directly.
-        let mut ref_engine = generate_test_tracking_engine();
-        let center = ref_engine.update(mouse, viewport, bounds, zoom);
-        let expected = compute_source_region(center, zoom, viewport, bounds);
-
-        assert_eq!(region, expected);
-        // Sanity: 2x of 1920x1080 = 960x540 centred on (960,540) → (480,270).
-        assert_eq!(region.width, 960);
-        assert_eq!(region.height, 540);
-        assert_eq!(region.x, 480);
-        assert_eq!(region.y, 270);
-    }
-
-    #[test]
-    fn capture_driver_region_clamped_to_bounds_at_edge() {
-        let bounds = screen_1080p();
-        let viewport = (1920, 1080);
-        let zoom = 4.0;
-        // Cursor at the top-left corner: region must clamp to (0,0).
-        let mouse = ScreenPoint { x: 0, y: 0 };
-
-        let mut engine = generate_test_tracking_engine();
-        let region = region_for(&mut engine, mouse, viewport, bounds, zoom);
-
-        assert_eq!(region.x, 0, "region x should clamp to the left edge");
-        assert_eq!(region.y, 0, "region y should clamp to the top edge");
-        assert!(
-            region.x + region.width as i32 <= bounds.width as i32,
-            "region must stay within display width"
-        );
-        assert!(
-            region.y + region.height as i32 <= bounds.height as i32,
-            "region must stay within display height"
-        );
-    }
-
-    #[test]
-    fn capture_driver_region_reflects_zoom_change_next_frame() {
-        // A higher zoom yields a smaller source region next frame.
-        let bounds = screen_1080p();
-        let viewport = (1920, 1080);
-        let mouse = ScreenPoint { x: 960, y: 540 };
-
-        let mut engine = generate_test_tracking_engine();
-        let region_2x = region_for(&mut engine, mouse, viewport, bounds, 2.0);
-        // Same engine, next frame, higher zoom.
-        let region_5x = region_for(&mut engine, mouse, viewport, bounds, 5.0);
-
-        assert!(
-            region_5x.width < region_2x.width,
-            "5x region width ({}) should be smaller than 2x ({})",
-            region_5x.width,
-            region_2x.width
-        );
-        assert_eq!(region_5x.width, 384, "5x of 1920 = 384");
-        assert_eq!(region_5x.height, 216, "5x of 1080 = 216");
     }
 }
 

@@ -130,9 +130,8 @@ async fn render_frame_offscreen(method: InterpolationMethod) -> Option<Renderer>
         "frame_timings should be empty after construction"
     );
 
-    // We can test handle_capture_failure and resize without a surface
+    // We can test handle_capture_failure without a surface
     renderer.handle_capture_failure();
-    renderer.resize(width, height);
 
     // Drop the render target to avoid unused variable warning
     let _ = render_target;
@@ -211,7 +210,7 @@ async fn renderer_new_frame_timings_empty() {
     );
 }
 
-// ── handle_capture_failure and resize ───────────────────────────────
+// ── handle_capture_failure ──────────────────────────────────────────
 
 #[tokio::test]
 async fn renderer_handle_capture_failure_allows_subsequent_render() {
@@ -234,51 +233,6 @@ async fn renderer_handle_capture_failure_allows_subsequent_render() {
     for _ in 0..5 {
         renderer.handle_capture_failure();
     }
-}
-
-#[tokio::test]
-async fn renderer_resize_updates_viewport() {
-    let Some((device, queue)) = generate_test_gpu_device().await else {
-        eprintln!("skipping test: no GPU adapter available");
-        return;
-    };
-
-    let mut renderer = Renderer::new(
-        device,
-        queue,
-        wgpu::TextureFormat::Rgba8UnormSrgb,
-        800,
-        600,
-        InterpolationMethod::Bilinear,
-    )
-    .unwrap();
-
-    // Resize should not panic
-    renderer.resize(1280, 720);
-}
-
-#[tokio::test]
-async fn renderer_resize_zero_ignored() {
-    let Some((device, queue)) = generate_test_gpu_device().await else {
-        eprintln!("skipping test: no GPU adapter available");
-        return;
-    };
-
-    let mut renderer = Renderer::new(
-        device,
-        queue,
-        wgpu::TextureFormat::Rgba8UnormSrgb,
-        800,
-        600,
-        InterpolationMethod::Bilinear,
-    )
-    .unwrap();
-
-    // Zero dimensions should be silently ignored
-    renderer.resize(0, 0);
-    renderer.resize(0, 100);
-    renderer.resize(100, 0);
-    // If the renderer panicked or broke, subsequent operations would fail
 }
 
 // ── Shader variant selection ────────────────────────────────────────
@@ -335,11 +289,22 @@ async fn renderer_both_shaders_create_pipelines() {
 mod platform_integration {
     use super::*;
 
+    use luminos_gpu::VisibleRect;
     use luminos_gpu::device::{create_gpu_device, create_wgpu_instance};
     use luminos_gpu::surface::configure_surface;
     use winit::event_loop::EventLoop;
     use winit::platform::x11::EventLoopBuilderExtX11;
     use winit::window::Window;
+
+    /// Shows the whole frame.
+    fn whole(frame: &CaptureFrame) -> VisibleRect {
+        VisibleRect {
+            x: 0.0,
+            y: 0.0,
+            width: frame.width as f32,
+            height: frame.height as f32,
+        }
+    }
 
     /// Creates a throwaway winit window to stand in as a real X11 surface target.
     ///
@@ -430,7 +395,7 @@ mod platform_integration {
         let frame = generate_test_capture_frame(width / 2, height / 2, [0, 0, 255, 255]);
 
         // Render the frame
-        let result = renderer.render_frame(&surface, &frame, false);
+        let result = renderer.render_frame(&surface, &frame, whole(&frame), false);
         assert!(
             result.is_ok(),
             "render_frame should succeed: {:?}",
@@ -465,14 +430,14 @@ mod platform_integration {
 
         // First render succeeds
         renderer
-            .render_frame(&surface, &frame, false)
+            .render_frame(&surface, &frame, whole(&frame), false)
             .expect("first render should succeed");
 
         // Simulate capture failure
         renderer.handle_capture_failure();
 
         // Render again with the same frame (simulating stale frame reuse)
-        let result = renderer.render_frame(&surface, &frame, false);
+        let result = renderer.render_frame(&surface, &frame, whole(&frame), false);
         assert!(
             result.is_ok(),
             "stale frame render should succeed: {:?}",
@@ -499,7 +464,7 @@ mod platform_integration {
         .expect("Bilinear Renderer::new should succeed");
 
         let frame = generate_test_capture_frame(64, 64, [0, 255, 0, 255]);
-        let result = renderer.render_frame(&surface, &frame, false);
+        let result = renderer.render_frame(&surface, &frame, whole(&frame), false);
         assert!(
             result.is_ok(),
             "bilinear render_frame should succeed: {:?}",
@@ -524,7 +489,7 @@ mod platform_integration {
         .expect("Bicubic Renderer::new should succeed");
 
         let frame = generate_test_capture_frame(64, 64, [0, 255, 0, 255]);
-        let result = renderer.render_frame(&surface, &frame, false);
+        let result = renderer.render_frame(&surface, &frame, whole(&frame), false);
         assert!(
             result.is_ok(),
             "bicubic render_frame should succeed: {:?}",
@@ -554,14 +519,12 @@ mod platform_integration {
 
         // First render at original dimensions
         renderer
-            .render_frame(&surface, &frame, false)
+            .render_frame(&surface, &frame, whole(&frame), false)
             .expect("first render should succeed");
 
         // Resize
         let new_width = 640;
         let new_height = 480;
-        renderer.resize(new_width, new_height);
-
         // Reconfigure surface with new dimensions
         configure_surface(
             &surface,
@@ -574,39 +537,10 @@ mod platform_integration {
         .expect("reconfigure_surface should succeed");
 
         // Render at new dimensions
-        let result = renderer.render_frame(&surface, &frame, false);
+        let result = renderer.render_frame(&surface, &frame, whole(&frame), false);
         assert!(
             result.is_ok(),
             "render after resize should succeed: {:?}",
-            result.err()
-        );
-    }
-
-    /// A resize to zero is ignored, so rendering goes on at the old size.
-    #[tokio::test]
-    async fn render_pipeline_resize_zero_dimensions_ignored() {
-        let (_wm, _instance, surface, _adapter, device, queue, format, width, height) =
-            create_gpu_pipeline().await;
-
-        let mut renderer = Renderer::new(
-            device,
-            queue,
-            format,
-            width,
-            height,
-            InterpolationMethod::Bilinear,
-        )
-        .expect("Renderer::new should succeed");
-
-        // Resize to zero should be silently ignored
-        renderer.resize(0, 0);
-
-        // Render should still work at original dimensions
-        let frame = generate_test_capture_frame(64, 64, [255, 255, 0, 255]);
-        let result = renderer.render_frame(&surface, &frame, false);
-        assert!(
-            result.is_ok(),
-            "render after zero-resize should succeed: {:?}",
             result.err()
         );
     }

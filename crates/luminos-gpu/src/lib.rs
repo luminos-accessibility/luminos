@@ -22,4 +22,4 @@ pub mod viewport;
 pub use frame_timings::{FrameTimingSummary, FrameTimings};
 pub use renderer::Renderer;
 pub use shaders::InterpolationMethod;
-pub use viewport::compute_source_region;
+pub use viewport::{SourceView, VisibleRect, compute_source_view};

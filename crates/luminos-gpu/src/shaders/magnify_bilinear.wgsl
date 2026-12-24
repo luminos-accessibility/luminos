@@ -11,11 +11,11 @@ struct VertexOutput {
 };
 
 struct MagnifyUniforms {
-    viewport_size: vec2f,
-    source_size: vec2f,
+    visible_origin: vec2f,
+    visible_size: vec2f,
+    frame_size: vec2f,
     is_bgra: f32,
     _pad: f32,
-    _pad2: vec2f,
 };
 
 @group(0) @binding(0) var source_tex: texture_2d<f32>;
@@ -34,7 +34,7 @@ struct MagnifyUniforms {
 //   index 2: pos (-1,  3), uv (0,-1)  -- far top (clipped)
 //
 // After clipping, the visible portion covers the full viewport with
-// UV coordinates [0,1] mapping correctly to the source texture.
+// UV coordinates [0,1], from the top left to the bottom right of the view.
 @vertex
 fn vs_main(@builtin(vertex_index) vertex_index: u32) -> VertexOutput {
     var out: VertexOutput;
@@ -48,10 +48,19 @@ fn vs_main(@builtin(vertex_index) vertex_index: u32) -> VertexOutput {
     return out;
 }
 
+// Turns a position in the frame into texture coordinates. The texture can be
+// larger than the frame, and what lies beyond the frame is old or empty, so the
+// position is kept half a texel inside, where the filter cannot reach out.
+fn frame_uv(position: vec2f) -> vec2f {
+    let inside = clamp(position, vec2f(0.5), uniforms.frame_size - 0.5);
+    return inside / vec2f(textureDimensions(source_tex));
+}
+
 @fragment
 fn fs_main(in: VertexOutput) -> @location(0) vec4f {
     // Sample the source texture with bilinear interpolation (hardware filtering).
-    var color = textureSampleLevel(source_tex, source_sampler, in.uv, 0.0);
+    let position = uniforms.visible_origin + in.uv * uniforms.visible_size;
+    var color = textureSampleLevel(source_tex, source_sampler, frame_uv(position), 0.0);
 
     // Channel swizzle for BGRA sources (Windows DXGI).
     if uniforms.is_bgra > 0.5 {

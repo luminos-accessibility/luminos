@@ -8,21 +8,25 @@ use crate::error::RenderError;
 
 /// GPU uniform buffer data for the magnification shader.
 ///
-/// This struct is uploaded to a wgpu uniform buffer every frame.
-/// All fields use 16-byte aligned layout per WebGPU uniform buffer
-/// requirements. Total size: 32 bytes (2 `vec2f` + 1 `f32` + 3 `f32` padding).
+/// This struct is uploaded to a wgpu uniform buffer every frame and matches the
+/// struct of the same name in both shaders, 32 bytes long.
+///
+/// All positions and sizes are in pixels of the captured frame. The texture may
+/// be larger than the frame; the shaders read its size themselves.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct MagnifyUniforms {
-    /// Output viewport dimensions (width, height) in pixels.
-    pub viewport_size: [f32; 2],
-    /// Source texture dimensions (width, height) in pixels.
-    pub source_size: [f32; 2],
+    /// Top left corner of the part of the frame that fills the view.
+    pub visible_origin: [f32; 2],
+    /// Size of the part of the frame that fills the view.
+    pub visible_size: [f32; 2],
+    /// Size of the frame. Nothing outside it is ever sampled.
+    pub frame_size: [f32; 2],
     /// Pixel format flag: 0.0 = RGBA (X11 via xcap, macOS), 1.0 = BGRA (Windows DXGI).
     pub is_bgra: f32,
-    /// Padding for 16-byte alignment. Do not use directly.
+    /// Fills the buffer up to a multiple of 16 bytes.
     #[allow(clippy::pub_underscore_fields)]
-    pub _pad: [f32; 3],
+    pub _pad: f32,
 }
 
 /// Selects the magnification interpolation algorithm.
@@ -247,10 +251,11 @@ mod tests {
     #[test]
     fn magnify_uniforms_bytemuck_cast() {
         let uniforms = MagnifyUniforms {
-            viewport_size: [1920.0, 1080.0],
-            source_size: [960.0, 540.0],
+            visible_origin: [2.0, 2.0],
+            visible_size: [960.0, 540.0],
+            frame_size: [964.0, 544.0],
             is_bgra: 0.0,
-            _pad: [0.0; 3],
+            _pad: 0.0,
         };
         let bytes = bytemuck::bytes_of(&uniforms);
         assert_eq!(bytes.len(), 32);
@@ -260,10 +265,11 @@ mod tests {
     #[allow(clippy::float_cmp, clippy::used_underscore_binding)]
     fn magnify_uniforms_default_values() {
         let uniforms = <MagnifyUniforms as bytemuck::Zeroable>::zeroed();
-        assert_eq!(uniforms.viewport_size, [0.0, 0.0]);
-        assert_eq!(uniforms.source_size, [0.0, 0.0]);
+        assert_eq!(uniforms.visible_origin, [0.0, 0.0]);
+        assert_eq!(uniforms.visible_size, [0.0, 0.0]);
+        assert_eq!(uniforms.frame_size, [0.0, 0.0]);
         assert!((uniforms.is_bgra - 0.0).abs() < f32::EPSILON);
-        assert_eq!(uniforms._pad, [0.0; 3]);
+        assert_eq!(uniforms._pad, 0.0);
     }
 
     #[test]

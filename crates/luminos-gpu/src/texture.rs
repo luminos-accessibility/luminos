@@ -164,7 +164,7 @@ impl SourceTextureManager {
     /// Returns the dimensions of the most recently uploaded frame.
     ///
     /// These are the actual frame dimensions, not the over-allocated
-    /// texture capacity. The shader uses these as `source_size` in
+    /// texture capacity. The shader uses these as `frame_size` in
     /// the `MagnifyUniforms` struct.
     #[must_use]
     pub fn current_dimensions(&self) -> (u32, u32) {

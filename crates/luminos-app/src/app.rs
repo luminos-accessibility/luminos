@@ -320,9 +320,7 @@ fn run_event_loop(
     app_state: Arc<ArcSwap<AppState>>,
 ) -> i32 {
     let mut overlay_gpu: Option<OverlayGpu> = None;
-    // Capture driver owns the X11 capture backend + the per-frame
-    // TrackingEngine. Tracking lives in the render loop, not the input
-    // pipeline, because it must advance exactly once per rendered frame.
+    // Capture driver owns the X11 capture backend.
     #[cfg(target_os = "linux")]
     let mut capture_driver: Option<crate::capture_driver::CaptureDriver> = None;
     let redraw_count = Arc::new(AtomicU64::new(0));
@@ -725,7 +723,7 @@ fn probe_self_capture(overlay_xid: Option<u64>) {
 ///
 /// Reads `AppState` lock-free (`ArcSwap`). If magnification is inactive,
 /// presents a transparent clear frame (`inactive_clear`). Otherwise captures
-/// the region around the tracked viewport at the current zoom and magnifies it
+/// the region that the pointer and the zoom level select and magnifies it
 /// (`magnify_present`); on capture failure it reuses the last frame
 /// (`capture_failed`) and never panics. Where no presentable adapter exists
 /// (e.g. Xvfb), the present is a no-op (`present_skipped`) and the render logic
@@ -759,9 +757,10 @@ fn present_if_ready(
     let zoom = state.settings.magnification.zoom_level;
     let mouse = state.mouse_position;
 
-    // Compute the region first (advances tracking) so its origin is observable
-    // even when the present itself fails under headless software GL.
-    let region = capture_driver.region_for_state(mouse, viewport, zoom);
+    // Log the region first, so that it is observable even when the present
+    // itself fails under headless software GL.
+    let view = capture_driver.source_view(mouse, viewport, zoom);
+    let region = view.region;
     log::debug!(
         "magnify_region zoom='{zoom}' mouse='{},{}' region='{}x{}@{},{}'",
         mouse.x,
@@ -778,7 +777,7 @@ fn present_if_ready(
             // still fail under headless Xvfb (EGL surfaceless), in which case
             // the error is logged here and the loop must not panic.
             log::debug!("magnify_capture frame='{}x{}'", frame.width, frame.height);
-            match gpu.render(&frame) {
+            match gpu.render(&frame, view.visible) {
                 Ok(()) => log::debug!("magnify_present zoom='{zoom}'"),
                 Err(e) => log::warn!("magnify_present_skipped: '{e}'"),
             }

@@ -17,9 +17,9 @@
 //! cloned `device`/`queue` of its own for surface (re)configuration and the
 //! inactive clear path.
 
-use luminos_gpu::Renderer;
 use luminos_gpu::device::{create_gpu_device, create_wgpu_instance};
 use luminos_gpu::surface::configure_surface;
+use luminos_gpu::{Renderer, VisibleRect};
 use luminos_types::{CaptureFrame, PixelFormat};
 
 use crate::app_error::AppError;
@@ -147,7 +147,7 @@ impl OverlayGpu {
         })
     }
 
-    /// Magnifies and presents one captured frame against the overlay surface.
+    /// Presents the visible part of one captured frame over the whole overlay.
     ///
     /// `is_bgra` is derived from `frame.format` (never assumed). Frame timings
     /// are recorded inside `Renderer::render_frame`. `Lost` / `Outdated`
@@ -157,15 +157,18 @@ impl OverlayGpu {
     ///
     /// Returns [`AppError::Gpu`] if the swapchain surface texture cannot be
     /// acquired (after a reconfigure retry).
-    pub fn render(&mut self, frame: &CaptureFrame) -> Result<(), AppError> {
+    pub fn render(&mut self, frame: &CaptureFrame, visible: VisibleRect) -> Result<(), AppError> {
         let is_bgra = is_bgra_format(frame.format);
-        match self.renderer.render_frame(&self.surface, frame, is_bgra) {
+        match self
+            .renderer
+            .render_frame(&self.surface, frame, visible, is_bgra)
+        {
             Ok(()) => Ok(()),
             Err(e) if is_recoverable_surface_error(&e) => {
                 // Reconfigure to the cached size and retry once (Lost/Outdated).
                 self.surface.configure(&self.device, &self.config);
                 self.renderer
-                    .render_frame(&self.surface, frame, is_bgra)
+                    .render_frame(&self.surface, frame, visible, is_bgra)
                     .map_err(|e| {
                         AppError::Gpu(format!("render_frame failed after reconfigure: {e}"))
                     })
@@ -234,14 +237,11 @@ impl OverlayGpu {
         Ok(())
     }
 
-    /// Reconfigures the surface and the renderer's viewport after a resize.
+    /// Reconfigures the surface after a resize.
     pub fn resize(&mut self, width: u32, height: u32) {
         self.config.width = width.max(1);
         self.config.height = height.max(1);
         self.surface.configure(&self.device, &self.config);
-        // Keep the renderer's viewport in lock-step so the magnify shader's
-        // uniforms match the surface dimensions.
-        self.renderer.resize(self.config.width, self.config.height);
         log::debug!("overlay surface resized to '{width}x{height}'");
     }
 }

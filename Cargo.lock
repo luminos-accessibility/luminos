@@ -3003,7 +3003,6 @@ dependencies = [
  "crossbeam-channel",
  "directories",
  "log",
- "luminos-gpu",
  "luminos-platform",
  "luminos-tts",
  "luminos-types",

@@ -11,7 +11,6 @@ pub mod hotkeys;
 pub mod pipeline;
 pub mod state;
 pub mod state_manager;
-pub mod tracking;
 
 pub use config::schema::AppSettings;
 pub use config::{ConfigError, ConfigManager, seed_initial_state};
@@ -23,4 +22,3 @@ pub use state::{
     AppState, ColorFilterType, MagnificationMode, ScreenPoint, TrackingMode, TtsStatus,
 };
 pub use state_manager::StateManager;
-pub use tracking::{TrackingConfig, TrackingEngine};

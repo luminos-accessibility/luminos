@@ -8,6 +8,7 @@ use crate::error::RenderError;
 use crate::frame_timings::FrameTimings;
 use crate::shaders::{InterpolationMethod, MagnifyUniforms};
 use crate::texture::SourceTextureManager;
+use crate::viewport::VisibleRect;
 
 use luminos_types::CaptureFrame;
 
@@ -44,10 +45,6 @@ pub struct Renderer {
     /// Surface format (stored for potential future reconfiguration).
     #[allow(dead_code)]
     surface_format: wgpu::TextureFormat,
-    /// Current viewport width.
-    viewport_width: u32,
-    /// Current viewport height.
-    viewport_height: u32,
 }
 
 impl Renderer {
@@ -104,8 +101,6 @@ impl Renderer {
             frame_timings: FrameTimings::new(),
             sampler,
             surface_format,
-            viewport_width,
-            viewport_height,
         })
     }
 
@@ -113,7 +108,8 @@ impl Renderer {
     ///
     /// Uploads the [`CaptureFrame`] to the GPU source texture, creates a
     /// per-frame bind group, encodes the magnification render pass, and
-    /// presents the result to the swap chain surface.
+    /// presents the result to the swap chain surface. The `visible` part of
+    /// the frame fills the surface.
     ///
     /// # Errors
     ///
@@ -123,12 +119,10 @@ impl Renderer {
         &mut self,
         surface: &wgpu::Surface<'_>,
         frame: &CaptureFrame,
+        visible: VisibleRect,
         is_bgra: bool,
     ) -> Result<(), RenderError> {
         let frame_start = std::time::Instant::now();
-
-        // Upload capture frame to GPU
-        self.source_texture_manager.upload(&self.queue, frame);
 
         // Acquire swap chain surface texture. wgpu 29 replaced the
         // `Result<SurfaceTexture, SurfaceError>` return with the
@@ -147,14 +141,37 @@ impl Renderer {
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
 
+        self.render_to_view(&output_view, frame, visible, is_bgra);
+        output.present();
+
+        // Record frame timing
+        self.frame_timings.record(frame_start.elapsed());
+
+        Ok(())
+    }
+
+    /// Uploads a frame and draws the visible part of it over the whole target.
+    ///
+    /// [`Self::render_frame`] draws on the window with it; tests draw on a
+    /// texture they can read back.
+    pub fn render_to_view(
+        &mut self,
+        target: &wgpu::TextureView,
+        frame: &CaptureFrame,
+        visible: VisibleRect,
+        is_bgra: bool,
+    ) {
+        self.source_texture_manager.upload(&self.queue, frame);
+
         // Update uniforms
         let (source_w, source_h) = self.source_texture_manager.current_dimensions();
         #[allow(clippy::cast_precision_loss)]
         let uniforms = MagnifyUniforms {
-            viewport_size: [self.viewport_width as f32, self.viewport_height as f32],
-            source_size: [source_w as f32, source_h as f32],
+            visible_origin: [visible.x, visible.y],
+            visible_size: [visible.width, visible.height],
+            frame_size: [source_w as f32, source_h as f32],
             is_bgra: if is_bgra { 1.0 } else { 0.0 },
-            _pad: [0.0; 3],
+            _pad: 0.0,
         };
         self.queue.write_buffer(
             &self.magnify_pipeline.uniform_buffer,
@@ -195,7 +212,7 @@ impl Renderer {
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("magnify_pass"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &output_view,
+                    view: target,
                     resolve_target: None,
                     ops: wgpu::Operations {
                         load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
@@ -214,14 +231,7 @@ impl Renderer {
             render_pass.draw(0..3, 0..1); // Full-screen triangle
         }
 
-        // Submit and present
         self.queue.submit(std::iter::once(encoder.finish()));
-        output.present();
-
-        // Record frame timing
-        self.frame_timings.record(frame_start.elapsed());
-
-        Ok(())
     }
 
     /// Handles a capture failure by recording the stale frame.
@@ -231,18 +241,6 @@ impl Renderer {
     /// [`CaptureFrame`] will reset the stale state automatically.
     pub fn handle_capture_failure(&mut self) {
         self.source_texture_manager.record_capture_failure();
-    }
-
-    /// Handles a window resize by updating the viewport dimensions.
-    ///
-    /// The caller is responsible for reconfiguring the wgpu surface
-    /// with the new dimensions before calling this method. Zero-width
-    /// or zero-height resizes are silently ignored.
-    pub fn resize(&mut self, new_width: u32, new_height: u32) {
-        if new_width > 0 && new_height > 0 {
-            self.viewport_width = new_width;
-            self.viewport_height = new_height;
-        }
     }
 
     /// Returns a reference to the frame timings for performance monitoring.

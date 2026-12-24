@@ -11,11 +11,11 @@ struct VertexOutput {
 };
 
 struct MagnifyUniforms {
-    viewport_size: vec2f,
-    source_size: vec2f,
+    visible_origin: vec2f,
+    visible_size: vec2f,
+    frame_size: vec2f,
     is_bgra: f32,
     _pad: f32,
-    _pad2: vec2f,
 };
 
 @group(0) @binding(0) var source_tex: texture_2d<f32>;
@@ -52,14 +52,22 @@ fn cubic_weight(x: f32) -> f32 {
     return 0.0;
 }
 
+// Turns a position in the frame into texture coordinates. The texture can be
+// larger than the frame, and what lies beyond the frame is old or empty, so the
+// position is kept half a texel inside, where the filter cannot reach out.
+fn frame_uv(position: vec2f) -> vec2f {
+    let inside = clamp(position, vec2f(0.5), uniforms.frame_size - 0.5);
+    return inside / vec2f(textureDimensions(source_tex));
+}
+
 // Bicubic interpolation: 4x4 tap pattern (16 texture lookups per pixel).
 //
 // For each output pixel, samples a 4x4 grid of source texels centered
 // on the corresponding source position. The contribution of each texel
 // is weighted by the product of horizontal and vertical Catmull-Rom
 // weights based on the fractional distance from the sample center.
-fn sample_bicubic(tex: texture_2d<f32>, samp: sampler, uv: vec2f, tex_size: vec2f) -> vec4f {
-    let pixel = uv * tex_size - 0.5;
+fn sample_bicubic(position: vec2f) -> vec4f {
+    let pixel = position - 0.5;
     let pixel_floor = floor(pixel);
     let frac = pixel - pixel_floor;
 
@@ -69,9 +77,9 @@ fn sample_bicubic(tex: texture_2d<f32>, samp: sampler, uv: vec2f, tex_size: vec2
     for (var j = -1; j <= 2; j++) {
         for (var i = -1; i <= 2; i++) {
             let offset = vec2f(f32(i), f32(j));
-            let sample_pos = (pixel_floor + offset + 0.5) / tex_size;
+            let texel = frame_uv(pixel_floor + offset + 0.5);
             let w = cubic_weight(frac.x - f32(i)) * cubic_weight(frac.y - f32(j));
-            result += textureSampleLevel(tex, samp, sample_pos, 0.0) * w;
+            result += textureSampleLevel(source_tex, source_sampler, texel, 0.0) * w;
             weight_sum += w;
         }
     }
@@ -82,7 +90,8 @@ fn sample_bicubic(tex: texture_2d<f32>, samp: sampler, uv: vec2f, tex_size: vec2
 @fragment
 fn fs_main(in: VertexOutput) -> @location(0) vec4f {
     // Sample the source texture with bicubic interpolation.
-    var color = sample_bicubic(source_tex, source_sampler, in.uv, uniforms.source_size);
+    let position = uniforms.visible_origin + in.uv * uniforms.visible_size;
+    var color = sample_bicubic(position);
 
     // Channel swizzle for BGRA sources (Windows DXGI).
     if uniforms.is_bgra > 0.5 {

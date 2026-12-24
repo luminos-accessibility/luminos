@@ -231,10 +231,11 @@ async fn pipeline_uniform_buffer_write() {
     .unwrap();
 
     let uniforms = MagnifyUniforms {
-        viewport_size: [1920.0, 1080.0],
-        source_size: [960.0, 540.0],
+        visible_origin: [0.0, 0.0],
+        visible_size: [960.0, 540.0],
+        frame_size: [960.0, 540.0],
         is_bgra: 0.0,
-        _pad: [0.0; 3],
+        _pad: 0.0,
     };
 
     // write_buffer is infallible in wgpu's API.

@@ -93,7 +93,7 @@ fn live_magnification_capture_path_wired() {
     assert_eq!(code, Some(0), "app should exit cleanly (0)");
 }
 
-/// Viewport follows cursor: moving the pointer past the dead zone shifts the
+/// Viewport follows cursor: moving the pointer shifts the
 /// tracked `mouse_position` in `AppState`, which the loop reads each frame to
 /// compute the capture region.
 #[test]

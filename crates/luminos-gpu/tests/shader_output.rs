@@ -149,10 +149,11 @@ impl GpuTestHarness {
         let sampler = create_magnify_sampler(&self.device);
 
         let uniforms = MagnifyUniforms {
-            viewport_size: [output_width as f32, output_height as f32],
-            source_size: [source_width as f32, source_height as f32],
+            visible_origin: [0.0, 0.0],
+            visible_size: [source_width as f32, source_height as f32],
+            frame_size: [source_width as f32, source_height as f32],
             is_bgra,
-            _pad: [0.0; 3],
+            _pad: 0.0,
         };
         self.queue
             .write_buffer(&pipeline.uniform_buffer, 0, bytemuck::bytes_of(&uniforms));
