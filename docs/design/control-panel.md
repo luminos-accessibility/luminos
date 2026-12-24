@@ -145,13 +145,13 @@ NFR-06 allows 100 ms.
 
 Other gaps:
 
-| Gap                                                                                                                                                                                                | Requirement       |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| A damaged file is reported only in the log                                                                                                                                                         | NFR-06, A11Y-04.2 |
-| `minimize_to_tray` works, but only a person who edits the file can turn it on                                                                                                                      | US-4.3.2          |
-| `start_on_login` and `show_panel_on_start` are stored and never read                                                                                                                               | —                 |
-| No value from the file is limited to its range, the zoom level included. The panel refuses settings with a zoom outside 1.5 to 20 and shows its defaults, while the engine uses the value as it is | SEC-05            |
-| The settings have no per-field defaults. **A new field makes every older file count as damaged**, and the user loses their settings, unless it is added with `#[serde(default)]`                   | US-9.1.2          |
+| Gap                                                                                                                                                                                                | Requirement                                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| A damaged file is reported only in the log                                                                                                                                                         | NFR-06, A11Y-04.2                                                                                                        |
+| `minimize_to_tray` works, but only a person who edits the file can turn it on                                                                                                                      | US-4.3.2                                                                                                                 |
+| `start_on_login` and `show_panel_on_start` are stored and never read                                                                                                                               | US-9.4 for `start_on_login`; nothing asks for `show_panel_on_start`, and a setting for magnification at login is missing |
+| No value from the file is limited to its range, the zoom level included. The panel refuses settings with a zoom outside 1.5 to 20 and shows its defaults, while the engine uses the value as it is | SEC-05                                                                                                                   |
+| The settings have no per-field defaults. **A new field makes every older file count as damaged**, and the user loses their settings, unless it is added with `#[serde(default)]`                   | US-9.1.2                                                                                                                 |
 
 Ranges the schema documents, for the controls to come:
 
@@ -167,7 +167,8 @@ Ranges the schema documents, for the controls to come:
 
 - The capability file grants `core:default` and `core:event:default` to the two
   windows. No file, network, shell or opener permission. A test fails when one is
-  added.
+  added. **Gap:** `core:default` also lets the page call Tauri's own commands, such as those for
+  menus and tray icons (SEC-04). ST-9 leaves only listening for events.
 - The content security policy is `default-src 'self'`, plus inline styles. It has no
   `connect-src` for Tauri's `ipc:` scheme. By Tauri's source, the first call is then
   refused and all calls use the slower `postMessage` path, with a warning in the
@@ -228,15 +229,16 @@ Open for A11Y-01 and A11Y-06:
 
 ## 9. Planned
 
-| Epic | Page          | Added to the interface                                                                               | Commands and events                                                                 |
-| ---- | ------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| E5   | Magnification | Settings of the active mode only: dock edge and size, lens size and shape; the Wayland notice        | `set_dock_edge`, `set_lens_size`, `set_lens_shape`                                  |
-| E6   | Display       | Filter, brightness, contrast, pointer aids, scaling method; a notice when quality is lowered         | One command per group of settings; an event for the notice                          |
-| E7   | Keybindings   | What to follow; the list of shortcuts, with recording, conflicts and reset                           | Read, change, remove and reset a shortcut; set the tracking mode                    |
-| E9   | General (new) | Profiles; tray and start-up options; the opt-in update check                                         | List, save, switch and delete a profile; check for an update                        |
-| E11  | Speech        | Voices with language and size, download with progress and cancel, try, speed, volume, status and why | Voices, download, speak, stop; events for status and progress ([speech](speech.md)) |
-| E16  | Diagnostics   | Frame times and system details to copy; presets; the first-run guide                                 | System details without screen content                                               |
-| E20  | All           | Translations and right-to-left layout; settings locked by an organisation; profile files             | Export and import a profile; which settings are locked                              |
+| Epic | Page          | Added to the interface                                                                                                                                                                                                           | Commands and events                                                                                                 |
+| ---- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| E5   | Magnification | A switch for on and off that names its shortcut (US-4.1.3); settings of the active mode only: dock edge and size, lens size and shape; the choice to stay in the tray; the Wayland notice; messages when something fails (ST-12) | `set_dock_edge`, `set_lens_size`, `set_lens_shape`, one for the tray choice; events for on and off and for failures |
+| E6   | Display       | Filter, brightness, contrast, pointer aids, scaling method; a notice when quality is lowered                                                                                                                                     | One command per group of settings; an event for the notice                                                          |
+| E7   | Keybindings   | What to follow; the list of shortcuts, with recording, conflicts and reset                                                                                                                                                       | Read, change, remove and reset a shortcut; set the tracking mode                                                    |
+| E9   | General (new) | Profiles; start-up options; the opt-in update check                                                                                                                                                                              | List, save, switch and delete a profile; check for an update                                                        |
+| E10  | Speech        | The suggested voice with its download; a button that speaks a sample sentence (US-10.1.5)                                                                                                                                        | Download, speak, stop; events for progress                                                                          |
+| E11  | Speech        | Voices with language and size, download with progress and cancel, try, speed, volume, status and why                                                                                                                             | Voices, download, speak, stop; events for status and progress ([speech](speech.md))                                 |
+| E16  | Diagnostics   | Frame times and system details to copy; presets; the first-run guide                                                                                                                                                             | System details without screen content                                                                               |
+| E20  | All           | Translations and right-to-left layout; settings locked by an organisation; profile files                                                                                                                                         | Export and import a profile; which settings are locked                                                              |
 
 Rules for all of them:
 

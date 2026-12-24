@@ -50,7 +50,7 @@ What is missing:
   The control panel already offers Lens and Docked, and choosing them changes
   nothing on the screen (A11Y-04.2).
 - **A steady picture.** For every captured frame the overlay is unmapped and
-  mapped again to keep it out of the capture, which flickers, and each of those
+  mapped again to keep it out of the capture, which is expected to flicker, and each of those
   steps opens a new X11 connection.
 - **Numbers.** Frame time, start-up time and memory were never measured on real
   hardware ([verification](../verification/README.md)).
@@ -61,7 +61,7 @@ What is missing:
 | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | P-01 | State, settings and IPC keep the flat `MagnificationMode` with its parameters beside it. The engine derives an `OverlayMode` from the settings in one pure function, and only the renderer and the `WindowManager` see it. The parameters of the modes that are not active are kept (US-5.3.1).                                         |
 | P-02 | Every story is a vertical slice: engine, command, control panel, shortcut and tests together, so that each ends with something a user can do.                                                                                                                                                                                           |
-| P-03 | The repairs come first (ST-1, ST-2), then the capture without flicker (ST-3). A lens or a strip with the desktop in view shows the flicker far more than the full screen does, and US-5.4 blocks the release.                                                                                                                           |
+| P-03 | After the dependencies (ST-11) come the repairs (ST-1, ST-2), then the capture without flicker (ST-3). A lens or a strip with the desktop in view shows the flicker far more than the full screen does, and US-5.4 blocks the release.                                                                                                  |
 | P-04 | In docked mode the source region is taken from the screen without the strip, so the overlay cannot appear in its own capture and needs no exclusion there.                                                                                                                                                                              |
 | P-05 | Docked mode resizes the overlay window to the strip. Lens mode keeps the overlay over the whole screen, transparent outside the lens, and draws the lens and a high-contrast border in the shader.                                                                                                                                      |
 | P-06 | The control panel offers a mode only once it works. ST-4 takes Lens and Docked out of the selector; ST-5 and ST-7 bring them back.                                                                                                                                                                                                      |
@@ -179,7 +179,8 @@ can ship later than the other stories without holding them back.
   file was replaced.
 - The control panel gets the choice to stay in the tray (US-4.3.2), and a switch that
   shows whether magnification is on, turns it on and off and names the shortcut. That
-  needs an event for on and off, which does not exist yet (US-4.1.2, US-4.1.3).
+  needs an event for on and off, and the state when the panel opens; neither exists yet
+  (US-4.1.2, US-4.1.3).
 - The input thread waits for X11 events without a way to interrupt it, so it is
   abandoned at exit. Poll with a stop flag, and join it.
 - Failures to set window properties are reported as
@@ -220,6 +221,9 @@ formats five files in `ui/`. Done when `cargo deny`, `cargo audit` and CI pass.
 - No GPU, no compositor, a failed capture and a slow view are reported in the control
   panel, with what the user can do.
 - Without a tray, closing the control panel quits even if it should stay in the tray.
+- When frames stay slow, the frame rate or the internal resolution is halved until they
+  recover, and a setting turns that off
+  ([rendering](../design/rendering.md#10-lowering-quality-nfr-08)).
 - The view follows without easing when the desktop asks for reduced motion, and the
   control panel has a layout for 400% zoom.
 
@@ -272,7 +276,7 @@ started first if S1 needs it.
 | SEC-07                   | `cargo deny`, `cargo audit` and the npm audit in CI                                                                        |
 | NFR-01 to NFR-03         | ST-10                                                                                                                      |
 | NFR-07                   | A test from a command and from a shortcut to the next frame                                                                |
-| NFR-08                   | A test with artificially slow frames                                                                                       |
+| NFR-08                   | A test with artificially slow frames: the notice, the lower quality, the way back, and the setting                         |
 | NFR-09                   | The application ended and killed under Xvfb: no process, no strut, no window left                                          |
 
 Out of scope: several monitors (E16), other tracking targets (E7) and a split view

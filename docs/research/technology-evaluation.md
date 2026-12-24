@@ -170,7 +170,7 @@ Checked on crates.io on 2026-12-23 [1]:
 
 2. **Kokoro's size.** The 4-bit file is 305 MB, not about 80 MB. The smallest one is
    86 MB (`q8f16`), the 8-bit one 92 MB, the full one 326 MB [5].
-3. **xcap on OpenBSD.** It was "expected to work". xcap has code for Linux, macOS,
+3. **xcap on OpenBSD.** It was "expected to work". xcap 0.9.4 has code for Linux, macOS,
    Windows and Android only and selects it by operating system, so it cannot be
    built there, although
    [our manifest](../../crates/luminos-platform/Cargo.toml) lists it for OpenBSD.

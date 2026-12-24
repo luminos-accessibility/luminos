@@ -14,7 +14,8 @@ Things that are easy to get wrong:
 
 - "Built" is not "works". Two defects keep the magnifier from being usable on a real
   desktop although all tests pass: the zoom level hardly changes the picture, and
-  input stops while another window has the focus. E5 starts with them (ST-1, ST-2).
+  input stops while another window has the focus. E5 repairs them right after the
+  dependencies (ST-11, then ST-1 and ST-2).
 - Nothing saves the settings: the `save_settings` command exists, but the control
   panel never calls it (ST-9).
 - The next CI run stops at `lint`: Clippy has new lints and our dependencies have new
@@ -208,4 +209,5 @@ you change it, change this section too.
 - After the subject, a body of one to three short paragraphs that says what changed and
   why, wrapped at 72 columns.
 - Name the BRD IDs the change implements or affects (`US-5.1`, `A11Y-02`).
-- No `Co-Authored-By` or other attribution lines.
+- No `Co-Authored-By` or other attribution lines. The one exception is `Signed-off-by`
+  with the contributor's own name (README).

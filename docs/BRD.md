@@ -518,7 +518,8 @@ log in, and whether magnification is on then.
 3. A new request stops the current one, or waits for it if the user prefers.
 4. A failure in the speech engine never affects magnification, and speech comes
    back by itself (SEC-06).
-5. The user hears a sample sentence with a button in the control panel.
+5. The control panel suggests one voice, downloads it when the user agrees (SEC-07.2),
+   and has a button that speaks a sample sentence with it.
 
 ### 9.11 E11 — Reading aloud
 
@@ -535,7 +536,8 @@ view, within 100 ms of the sound; where words cannot be located, the sentence is
 
 **US-11.5 — Choose a voice.**
 
-1. The user picks a voice, tries it, and sets speed and volume while listening.
+1. The user picks among all voices, tries one, and sets speed and volume while
+   listening.
 2. Voices that are not installed show their language and size. A download shows
    its progress, can be cancelled, and is verified (SEC-07.2).
 3. Without a downloaded voice, the system's own voice speaks.
@@ -547,7 +549,7 @@ view, within 100 ms of the sound; where words cannot be located, the sentence is
 **US-12.1 — The same tool on a Mac.**
 
 1. The user installs Luminos from a signed, notarised disk image.
-2. Everything E2 to E7, E10 and E11 deliver, and profiles (US-9.2), works on macOS
+2. Everything E2 to E7, E10 and E11 deliver, and US-9.2 to US-9.4, works on macOS
    with the same settings and, as far as NFR-10 allows, the same shortcuts.
 3. Luminos explains the Screen Recording and Accessibility permissions before
    macOS asks, notices when one is missing, and opens the right settings page.
@@ -581,8 +583,9 @@ The model is an optional download and can be turned off.
 ### 9.15 E15 — OpenBSD
 
 **US-15.1 — The same tool on OpenBSD.** The user installs Luminos as a package and
-has the control panel, profiles, magnification and speech of Linux X11. Where an application does not
-report its focus, the view follows the pointer.
+has the control panel, profiles, start on login, magnification and speech of Linux X11;
+updates come from the package manager. Where an application does not report its focus,
+the view follows the pointer.
 
 ### 9.16 E16 — Several monitors, orientation aids, presets and setup guide
 
@@ -608,9 +611,9 @@ system details that the user can copy into a report. It holds no screen content.
 
 ### 9.17 E17 — Windows magnification
 
-**US-17.1 — Magnify on Windows 11.** Everything E2 to E6 and E16 deliver, and profiles
-(US-9.2), works on Windows with the same settings and, as far as NFR-10 allows, the
-same shortcuts.
+**US-17.1 — Magnify on Windows 11.** Everything E2 to E6 and E16 deliver, and US-9.2 to
+US-9.4, works on Windows with the same settings and, as far as NFR-10 allows, the same
+shortcuts.
 
 ### 9.18 E18 — Windows speech, focus tracking and installer
 
@@ -744,7 +747,7 @@ schedule. Anything else can be weighed.
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | R1  | Drawing text again at high zoom may not be feasible across applications; the commercial engines took decades.                                                                                                                                        | E13         | Scaling that rebuilds the edges of letters comes first, with E6 (US-6.3), and sets the bar. A **spike** then decides whether drawing text again adds enough. Partial coverage is acceptable, wrong text is not. |
 | R2  | Wayland gives an application no general way to capture the screen without its own overlay, to stay on top, to see global keys, or to learn where a window is, and compositors differ. The permission dialog must be read before magnification works. | E8          | **Spike** per compositor family before planning. Steering the desktop's own magnifier may be the better way on some. Say what is impossible instead of hiding it (US-8.1.1).                                    |
-| R3  | Keeping the overlay out of its own capture makes it flicker today, because it is hidden for every captured frame.                                                                                                                                    | E5          | **Spike** first in E5, for another way to keep it out. US-5.4 blocks the release.                                                                                                                               |
+| R3  | Keeping the overlay out of its own capture is expected to make it flicker today, because it is hidden for every captured frame. Nobody has recorded how it looks.                                                                                    | E5          | **Spike** first in E5, for another way to keep it out. US-5.4 blocks the release.                                                                                                                               |
 | R4  | X11 capture may be too slow for large areas at low zoom on high-resolution displays.                                                                                                                                                                 | E2 to E8    | Measure on real hardware in E5; shared-memory capture is the known remedy.                                                                                                                                      |
 | R5  | Frame time, start-up time and memory have not been measured on the reference hardware; CI has only software rendering.                                                                                                                               | All         | Measure in E5 and record it. Until then no document claims these targets are met.                                                                                                                               |
 | R6  | Neural speech may start too late on slow processors.                                                                                                                                                                                                 | E10         | **Spike** on the slowest supported computer, with a fast, smaller voice (Piper) beside the natural one (Kokoro). The system's voice is the last fallback.                                                       |

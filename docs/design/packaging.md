@@ -3,7 +3,7 @@
 | Field        | Value                                                                                    |
 | ------------ | ---------------------------------------------------------------------------------------- |
 | Last updated | 2026-12-23. Versions, prices and measurements are of that day                            |
-| Covers       | Packages, signing, releases, updates, voice files: E9, E12, E15 and E18                  |
+| Covers       | Packages, signing, releases, updates, voice files: E9, E10, E12, E15 and E18             |
 | Built        | Nothing is packaged or released. There is no tag, no release workflow and no signing key |
 
 This is the researched plan. What a version means and where it is written is in
@@ -169,7 +169,7 @@ Rules for it:
   paths removed from the binary.
 
 **Measure what ships.** `dist` optimises for size, and frame times (NFR-01) may differ
-from `release`. With 11.6 MB of 50 there is room for `opt-level = 3`; decide by
+from `release`. The package is 4.6 MB of 50, so there is room for `opt-level = 3`; decide by
 measuring. `panic = "abort"` ends magnification when any thread panics, which matters
 from E10 on ([speech](speech.md#4-isolation-and-recovery-sec-06-us-1014)).
 
@@ -219,8 +219,9 @@ release page and sends nothing about the user.
 | espeak-ng with the data of all languages        | about 14 MB, where it is not a dependency       |
 
 The first two make 44.1 MB on disk. All three make about 58 MB, so a bundled espeak-ng
-should carry only the languages of the voices offered. As a compressed download everything is far smaller: the first two parts
-come to about 12 MB. NFR-05 is about the download.
+should carry only the languages of the voices offered. NFR-05 counts the download, and that is far
+smaller: the first two parts come to about 17 MB as a deb or rpm, which Tauri packs with
+gzip, and all three to about 24 MB.
 
 ## 10. Sources
 

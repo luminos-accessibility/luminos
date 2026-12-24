@@ -109,7 +109,7 @@ only copies: no lock, no allocation, no log. While sentence N plays, N+1 is
 prepared, so that sentences follow without a gap (US-10.1.2).
 
 **Prepare text.** Normalise to NFC, drop zero-width characters, expand numbers,
-currency, times and common abbreviations by language, shorten web addresses, split
+dates, currency, times and common abbreviations by language, shorten web addresses, split
 into sentences (UAX #29, with a list of abbreviations that end in a full stop). Keep
 the position of every word in the original text, or highlighting is impossible.
 sherpa-onnx publishes a rule file for English numbers, currency and times (5.6 MB
@@ -220,8 +220,8 @@ play their own sound and bypass our pipeline, so volume and highlighting differ.
 
 **Runtime size.** A small test program with sherpa-onnx linked statically is
 32.5 MB with `dist` settings, and the application without speech 11.6 MB. Together
-that is about 44 MB on disk, before espeak-ng's 13.6 MB of data, and about 12 MB as a
-compressed download, which is what NFR-05 counts. R7 looks manageable.
+that is about 44 MB on disk, before espeak-ng's 13.6 MB of data, and about 17 MB as a
+deb or rpm, which is what NFR-05 counts ([packaging](packaging.md)). R7 looks manageable.
 
 ## 6. Latency budget (NFR-04)
 

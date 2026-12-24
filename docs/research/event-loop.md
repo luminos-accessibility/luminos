@@ -82,7 +82,7 @@ per second on a real screen is unproven (NFR-01, R5).
 - **The overlay holds a webview it does not need.** Creating a Tauri window without
   one needs Tauri's `unstable` feature, so the overlay loads an empty, transparent
   page. That is close to the arrangement that flickered in [5]; whether it does on
-  real hardware was not checked apart from the flicker of R3. In June the overlay
+  real hardware was not checked. In June the overlay
   also swallowed clicks. Emptying its input region was meant to repair that, but tao
   sets it to one pixel again right after
   ([known issue](../known-issues/tao/click-through-keeps-one-pixel.md)).

@@ -5,9 +5,9 @@
 | Fix belongs in      | xcap                                                                                                                                        |
 | Affects             | xcap 0.9.4, the version we use, up to 0.10.2; 0.11.0 of 2026-12-22 still needs PipeWire, but no longer the Wayland and GBM libraries; Linux |
 | Who is hurt         | Everyone who builds Luminos, and later every package, which gets more dependencies                                                          |
-| Upstream            | Open, in part: xcap#35, since 2023-01-13                                                                                                    |
+| Upstream            | Open: xcap#35, since 2023-01-13                                                                                                             |
 | Evidence            | Seen in our CI; read in the dependency tree                                                                                                 |
-| Drop the workaround | When xcap can be built for X11 alone, or another capture library replaces it                                                                |
+| Drop the workaround | When xcap can be built for X11 alone, or another capture library replaces it. From 0.11.0 on, xcap itself needs only `libpipewire-0.3-dev`  |
 
 ## What goes wrong
 

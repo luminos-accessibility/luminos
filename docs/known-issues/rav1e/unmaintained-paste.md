@@ -32,4 +32,5 @@ Guarded by `cargo deny check` in the `lint` and `security` jobs.
 ## References
 
 - [RUSTSEC-2024-0436](https://rustsec.org/advisories/RUSTSEC-2024-0436.html)
-- [rav1e#3442: Migrate from paste to pastey](https://github.com/xiph/rav1e/pull/3442)
+- [rav1e#3430: Migrate to pastey](https://github.com/xiph/rav1e/pull/3430), merged on
+  2025-06-22
