@@ -93,8 +93,8 @@ The first position is taken without smoothing. The values are constants; no sett
 changes them.
 
 **The pointer can leave the view.** Smoothing lags behind a fast movement. By
-calculation, after a jump of 500 pixels at 20x the pointer is outside the region
-for about 11 frames, 0.18 s. A11Y-07.1 does not allow that. The remedy is a limit
+calculation, after a jump of 500 pixels at 20x the pointer is outside the region for 5 to 6
+frames, 0.1 s. A11Y-07.1 does not allow that. The remedy is a limit
 after smoothing: move the region at least far enough to contain the pointer.
 A11Y-06.2 also needs a way to turn smoothing off.
 

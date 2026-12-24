@@ -17,8 +17,8 @@ Things that are easy to get wrong:
   input stops while another window has the focus. E5 starts with them (ST-1, ST-2).
 - Nothing saves the settings: the `save_settings` command exists, but the control
   panel never calls it (ST-9).
-- CI stops at `lint` since new advisories were published for our dependencies; until
-  they are upgraded (ST-11), run the other checks locally.
+- The next CI run stops at `lint`: Clippy has new lints and our dependencies have new
+  advisories. Until ST-11 is done, run the other checks locally.
 - The control panel offers Lens and Docked, but the engine draws full-screen only.
 - Frame time, start-up time and memory were never measured on real hardware. Do not
   write that a target is met; `docs/verification/` says what was checked.
@@ -77,7 +77,7 @@ cargo-deny, cargo-audit, and the system libraries listed in the README.
 - Build the UI: `pnpm --dir ui install --frozen-lockfile && pnpm --dir ui build`
 - Run the app: `cargo run -p luminos-app`
 - Run it with hot reload:
-  `cargo tauri dev --no-default-features --features tauri`. This is the only build
+  `ui/node_modules/.bin/tauri dev --features tauri -- --no-default-features`. This is the only build
   without `custom-protocol`; without that feature the control panel loads
   `localhost:1420` instead of the embedded UI.
 - Format: `cargo fmt --all -- --check`
@@ -93,8 +93,8 @@ cargo-deny, cargo-audit, and the system libraries listed in the README.
   `cargo nextest run <name>`. CI adds `--profile ci` (retries, longer timeouts).
 - App tests: `cargo nextest run -p luminos-app --features "tauri custom-protocol ci_platform_tests" --test-threads 1`
 - UI: `pnpm --dir ui lint`, `typecheck`, `format:check` and `test`; one test:
-  `pnpm --dir ui exec vitest run <file> -t <name>`. **CI does not run these**, so run
-  them yourself after any change in `ui/`.
+  `pnpm --dir ui exec vitest run <file> -t <name>`. CI runs only the type
+  check, as part of the build, so run the others yourself after any change in `ui/`.
 - Documents: `node tools/check-docs.ts` checks that every identifier and relative link
   in the documents, and every requirement ID in the code, exists. Its own tests:
   `node --test tools/*.test.ts`.

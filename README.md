@@ -139,6 +139,9 @@ docs/                   Requirements, design, plans and reports
 - **Code.** Requirements come first: a change implements something in the
   [BRD](docs/BRD.md), and [BRD §11](docs/BRD.md#11-guidance-for-development) says how work
   flows from there. Coding and commit rules are in [CLAUDE.md](CLAUDE.md).
+- **Rights.** Contributions stay under GPLv3, and there is no contributor licence
+  agreement. Sign off your commits (`git commit -s`) to state that you may contribute them,
+  as the [Developer Certificate of Origin](https://developercertificate.org) puts it.
 
 Versions follow [VERSIONING.md](VERSIONING.md), and changes are listed in
 [CHANGELOG.md](CHANGELOG.md).

@@ -128,7 +128,7 @@ The [E5 plan](../plans/epic-05-implementation-plan.md) proposes grabs for shortc
 and raw events for motion (P-09).
 
 Raw events are delivered to the root window, from XInput 2.1 on even while another
-client holds a grab
+client holds a grab. `input.rs` asks for 2.0 today, so ST-2 has to ask for 2.1
 ([XI2 specification](https://gitlab.freedesktop.org/xorg/proto/xorgproto/-/raw/master/specs/XI2proto.txt)).
 Raw motion carries no usable screen position, so ask for the position after it.
 

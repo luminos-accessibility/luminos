@@ -210,7 +210,8 @@ epic that builds it.
 #### A11Y-07 — The user always knows where they are
 
 1. The pointer is always inside the viewport while the viewport follows it. When the
-   pointer is faster than smooth movement allows, this wins over smoothness.
+   pointer is faster than smooth movement allows, this wins over smoothness. While the
+   pointer is on the docked strip itself, the nearest part of the screen is shown.
 2. The viewport moves smoothly and never jumps further than what it follows did.
 3. Nothing Luminos draws flashes more than three times in one second (WCAG
    2.3.1).
@@ -273,8 +274,8 @@ equivalent) and 8 GB of memory, unless a row says otherwise.
 | NFR-01 | **Smooth.** The overlay draws 60 frames per second; the 99th percentile of the frame time is below 20 ms, and no frame takes longer than 33 ms.                                          |
 | NFR-02 | **Ready quickly.** Magnification can be turned on within 2 s of starting the application, and never later than 3 s.                                                                      |
 | NFR-03 | **Light.** Luminos uses less than 1 GB of memory in normal use, and never more than 4 GB, with every model loaded.                                                                       |
-| NFR-04 | **Speaks promptly.** With the voice Luminos comes with, speech starts within 200 ms of asking for it; the 99th percentile is below 300 ms.                                               |
-| NFR-05 | **Small.** The application is below 50 MB, without voice models and without the web engine that a self-contained format such as AppImage has to carry.                                   |
+| NFR-04 | **Speaks promptly.** With the voice Luminos suggests first, once it is downloaded, speech starts within 200 ms of asking for it; the 99th percentile is below 300 ms.                    |
+| NFR-05 | **Small download.** The package a user downloads is below 50 MB, without voice models and without the web engine that a self-contained format such as AppImage has to carry.             |
 | NFR-06 | **Settings are safe.** A change is saved within 100 ms and survives a crash or a power cut. A damaged file is backed up and replaced by defaults, with a message.                        |
 | NFR-07 | **Immediate.** A change made in the control panel or by shortcut shows in the overlay within one frame of being applied, and the other surface shows the new value.                      |
 | NFR-08 | **Degrades with notice.** When the computer cannot hold NFR-01, Luminos says so and lowers quality before it lets the view stutter. The user can turn the automatic part off.            |
@@ -314,8 +315,8 @@ here.
 | E20  | Organisations, languages, per-application profiles       | All          | Planned            |
 
 **"Built" means that the code exists, not that the epic is done** by
-[§11.2](#112-when-an-epic-is-done). Known not to hold today: US-1.1.2, US-2.1, US-3.1,
-US-3.2, US-4.1, US-4.2.1 and parts of US-4.3. The first two defects, a zoom level that
+[§11.2](#112-when-an-epic-is-done). Known not to hold today: parts of US-1.1, US-2.1,
+US-3.1, US-3.2, US-4.1, US-4.2.1 and parts of US-4.3. The first two defects, a zoom level that
 hardly changes the picture and shortcuts that stop while another window is in use, keep
 Luminos from being usable on a real desktop until E5 repairs them. What was and was not
 verified is in [verification/](verification/README.md).
@@ -337,7 +338,7 @@ follows E9 ([VERSIONING.md](../VERSIONING.md), OQ-1).
 
 1. The user sees the area they are working in enlarged, from 1.5x to 20x, over
    the whole screen.
-2. The image is smoothed, not blocky, and moves at the display's pace (NFR-01).
+2. The image is smoothed, not blocky, and moves at 60 frames per second (NFR-01).
 3. The overlay does not magnify itself.
 
 ### 9.3 E3 — Pointer tracking and keyboard shortcuts
@@ -354,7 +355,7 @@ follows E9 ([VERSIONING.md](../VERSIONING.md), OQ-1).
    multiplies or divides the zoom by 1.5.
 2. Ctrl+Alt+8 turns magnification on and off, and Ctrl+Alt+0 returns to the
    default zoom of 2x.
-3. The shortcuts work on common keyboard layouts, not only on the US one.
+3. The shortcuts work on US, German and French keyboard layouts.
 4. Zooming and resetting also have shortcuts on the keypad, on keys that the system
    leaves to applications.
 
@@ -365,6 +366,8 @@ follows E9 ([VERSIONING.md](../VERSIONING.md), OQ-1).
 1. The user changes the zoom level with a slider that shows its value, and sees
    the overlay change as it moves.
 2. A change made by shortcut shows in the control panel at once.
+3. The control panel shows whether magnification is on, turns it on and off, and names
+   the shortcut for it.
 
 **US-4.2 — Settings are remembered.**
 
@@ -435,8 +438,8 @@ real desktop.
 
 **US-6.3 — Read sharper text.**
 
-1. The user chooses a sharper scaling method, which makes text edges visibly
-   crisper than the default.
+1. The user chooses a sharper scaling method. A recorded side-by-side comparison at 2x,
+   5x and 10x shows crisper text edges than the default.
 2. If the computer cannot keep up with the chosen effects, NFR-08 applies.
 
 ### 9.7 E7 — Follow the keyboard; choose your shortcuts
@@ -494,17 +497,28 @@ real desktop.
 1. The user saves the current settings under a name, switches between saved
    profiles in the control panel, and deletes them.
 
+**US-9.3 — Stay up to date.**
+
+1. If the user turned it on, Luminos says when a newer version exists and how to get it
+   (SEC-02.2).
+2. Nothing is installed and nothing restarts unasked: the magnifier may be all that lets
+   the user see the screen.
+
+**US-9.4 — Be there from the start.** The user chooses whether Luminos starts when they
+log in, and whether magnification is on then.
+
 ### 9.10 E10 — Speech engine
 
 **US-10.1 — Hear text in a natural voice.**
 
 1. Text given to Luminos is spoken in a natural voice, without an internet
    connection, starting within the time of NFR-04. The languages are OQ-10.
-2. Sentences follow each other without clicks or gaps. Numbers and common
-   abbreviations are read as a person would read them.
+2. Sentences follow each other without clicks or gaps. Numbers, dates and common
+   abbreviations are read as in a fixed list of examples for each language.
 3. A new request stops the current one, or waits for it if the user prefers.
 4. A failure in the speech engine never affects magnification, and speech comes
    back by itself (SEC-06).
+5. The user hears a sample sentence with a button in the control panel.
 
 ### 9.11 E11 — Reading aloud
 
@@ -533,8 +547,8 @@ view, within 100 ms of the sound; where words cannot be located, the sentence is
 **US-12.1 — The same tool on a Mac.**
 
 1. The user installs Luminos from a signed, notarised disk image.
-2. Everything E2 to E7, E10 and E11 deliver works on macOS with the same
-   shortcuts and settings (NFR-10).
+2. Everything E2 to E7, E10 and E11 deliver, and profiles (US-9.2), works on macOS
+   with the same settings and, as far as NFR-10 allows, the same shortcuts.
 3. Luminos explains the Screen Recording and Accessibility permissions before
    macOS asks, notices when one is missing, and opens the right settings page.
 4. VoiceOver works as before while Luminos runs (A11Y-03).
@@ -544,7 +558,7 @@ view, within 100 ms of the sound; where words cannot be located, the sentence is
 **US-13.1 — Read crisp letters instead of enlarged pixels.**
 
 1. From about 4x, text in supported applications is drawn again at the magnified
-   size, visibly sharper than any scaling.
+   size. A recorded side-by-side comparison shows it sharper than any scaling.
 2. The words, their position and their colours are never wrong: where Luminos is
    not sure, it shows the plain magnified image.
 3. The user turns it on and off at any time. With it on, the view keeps at least
@@ -557,7 +571,8 @@ product (R1). The epic starts with a spike.
 
 **US-14.1 — Hear text that is only a picture.** A shortcut recognises the text in
 the magnified area, such as a scanned page or a button without a label, and
-reads it within 2 s, on the device.
+reads it within 2 s, on the device. On clean printed text at least 90% of the
+characters are right.
 
 **US-14.2 — Know what a picture shows.** On request, Luminos describes a photo, a
 chart or a screenshot in words, always marked as generated and possibly wrong.
@@ -566,7 +581,7 @@ The model is an optional download and can be turned off.
 ### 9.15 E15 — OpenBSD
 
 **US-15.1 — The same tool on OpenBSD.** The user installs Luminos as a package and
-has the magnification and speech features of Linux X11. Where an application does not
+has the control panel, profiles, magnification and speech of Linux X11. Where an application does not
 report its focus, the view follows the pointer.
 
 ### 9.16 E16 — Several monitors, orientation aids, presets and setup guide
@@ -593,13 +608,15 @@ system details that the user can copy into a report. It holds no screen content.
 
 ### 9.17 E17 — Windows magnification
 
-**US-17.1 — Magnify on Windows 11.** Everything E2, E3, E5, E6 and E16 deliver
-works on Windows with the same shortcuts and settings.
+**US-17.1 — Magnify on Windows 11.** Everything E2 to E6 and E16 deliver, and profiles
+(US-9.2), works on Windows with the same settings and, as far as NFR-10 allows, the
+same shortcuts.
 
 ### 9.18 E18 — Windows speech, focus tracking and installer
 
 **US-18.1 — The whole tool on Windows.** What E7, E10, E11 and E14 deliver works
-on Windows, in desktop, Store and browser-based applications.
+on Windows, in desktop, Store and browser-based applications, and so does the sharp
+text of E13 where its spike found it feasible.
 
 **US-18.2 — Keep using NVDA or JAWS.** Both read, announce and respond as they do
 without Luminos (A11Y-03). This gates the release.
@@ -716,6 +733,8 @@ schedule. Anything else can be weighed.
   in January 2025 and names Windows 11 as the reason.
 - Phones, tablets, browser extensions and headsets.
 - Cloud processing, accounts and synchronisation through a server.
+- A registry of plugins. E19 installs a plugin from a file; a list of them can follow
+  when there are some.
 - Magnification that follows meaning (paragraphs, sections) and profiles that
   learn. Both are ideas for after E20.
 

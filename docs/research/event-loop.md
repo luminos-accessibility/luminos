@@ -82,9 +82,10 @@ per second on a real screen is unproven (NFR-01, R5).
 - **The overlay holds a webview it does not need.** Creating a Tauri window without
   one needs Tauri's `unstable` feature, so the overlay loads an empty, transparent
   page. That is close to the arrangement that flickered in [5]; whether it does on
-  real hardware was not checked apart from the flicker of R3. The webview's own X11
-  window also swallowed clicks, until the input region of the overlay and all its
-  children was emptied (fixed 2026-06-12).
+  real hardware was not checked apart from the flicker of R3. In June the overlay
+  also swallowed clicks. Emptying its input region was meant to repair that, but tao
+  sets it to one pixel again right after
+  ([known issue](../known-issues/tao/click-through-keeps-one-pixel.md)).
 - **Closing the control panel does not end the loop,** because the overlay keeps it
   alive. The application quits explicitly, unless the user keeps it in the tray.
 - **Clean-up belongs in `ExitRequested` and `Exit`.** Nothing after `App::run` runs.

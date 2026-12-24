@@ -6,7 +6,7 @@
 | Affects             | corepack up to 0.37.0, the newest; all platforms                                 |
 | Who is hurt         | Our CI, and contributors who run `pnpm --dir ui` from the root of the repository |
 | Upstream            | Not reported (searched 2026-12-23)                                               |
-| Evidence            | Seen in our CI on 2026-06-12; read in the source                                 |
+| Evidence            | Seen in our CI on 2026-06-06; read in the source                                 |
 | Drop the workaround | When corepack follows `--dir`, or the root has a `package.json` that names pnpm  |
 
 ## What goes wrong

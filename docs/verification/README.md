@@ -28,10 +28,14 @@ adapter, `xdotool` or Xvfb. A green job does not prove that they ran.
 
 ## State of CI on 2026-12-23
 
-- The last run on `main` was on 2026-06-30, for commit `140081c`. All eight jobs passed.
+- The last run on `main` was on 2026-06-30, for commit `140081c`. All eight jobs passed. The history was rewritten on
+  2026-12-23 without changing a file, so GitHub lists that run under the old hash,
+  `7de4023`.
 - **The next run will fail** without a change of ours: `cargo deny` and `cargo audit`
   find new advisories, and Clippy has new lints ([E1](E1.md)). `lint` then stops every
-  other job.
+  other job. Behind it, `test-rust-unit` and `coverage` lacked a library for a build
+  without the cache; that is repaired but not yet seen in CI
+  ([known issue](../known-issues/xcap/needs-wayland-libraries.md)).
 - App Shell Tests passed only in that last run, after the 19 tests below were ignored.
   The end-to-end job passed in the last three runs in which it ran.
 - CI does not run the UI tests, their linters, or ten X11 tests in `luminos-core`.

@@ -91,8 +91,7 @@ ONNX files.
 
 1. Which voice starts within 200 ms on the slowest supported computer. Working
    answer: a Piper voice is the default, and Kokoro is for people who prefer its sound
-   and accept the wait. If so, US-10.1.1 needs a word on which voice NFR-04 applies
-   to.
+   and accept the wait. If so, that Piper voice is the one NFR-04 is measured with.
 2. Phonemes from espeak-ng for everything, or only for unknown words. By listening.
 3. Whether synthesis runs in its own process (§4).
 4. Size and memory of the result (§5, NFR-03, NFR-05).
@@ -221,9 +220,8 @@ play their own sound and bypass our pipeline, so volume and highlighting differ.
 
 **Runtime size.** A small test program with sherpa-onnx linked statically is
 32.5 MB with `dist` settings, and the application without speech 11.6 MB. Together
-that is about 44 MB of the 50 MB of NFR-05, before espeak-ng's 13.6 MB of data. R7
-is real but manageable: package only the languages used, or depend on the
-system's espeak-ng.
+that is about 44 MB on disk, before espeak-ng's 13.6 MB of data, and about 12 MB as a
+compressed download, which is what NFR-05 counts. R7 looks manageable.
 
 ## 6. Latency budget (NFR-04)
 
@@ -272,7 +270,7 @@ The overlay draws the highlight, as it draws the pointer aids of E6.
 | ---------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | Synthesis  | `sherpa-onnx` 2.x, Apache-2.0 | **Its build script downloads the library without checking a hash.** Verify the archive ourselves and set `SHERPA_ONNX_ARCHIVE_DIR` (SEC-07) |
 | Phonemes   | `espeak-ng` 1.52, GPL-3.0     | From the system in deb, rpm and ports, bundled elsewhere                                                                                    |
-| Sound      | `cpal`                        | 0.18.2 adds PipeWire and PulseAudio. No sndio back end was found, which E15 needs                                                           |
+| Sound      | `cpal`                        | 0.18.0 added PipeWire and PulseAudio, as features to switch on. No sndio back end was found, which E15 needs                                |
 | Resampling | `rubato`                      | 5.1.0 is old enough for SEC-07.1, 5.1.1 not yet                                                                                             |
 | OpenBSD    | sherpa-onnx from source       | No prebuilt library. Not tried                                                                                                              |
 

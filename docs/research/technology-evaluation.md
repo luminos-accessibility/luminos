@@ -162,9 +162,11 @@ Checked on crates.io on 2026-12-23 [1]:
    | Kokoro 0.19 (English)       | 6.629    | 2.774     |
    | Piper, `lessac` medium      | 0.774    | 0.357     |
 
-   So Kokoro cannot keep up on such a computer, and Piper can. A desktop processor
-   is much faster, but nobody has measured one. That speech starts within 200 ms
-   (NFR-04) is an assumption.
+   So Kokoro cannot keep up on such a computer, and Piper can. On a fast
+   desktop processor (i9-12900K, four threads) we measured 261 ms for a sentence of four
+   words with Kokoro and 30 ms with a Piper voice
+   ([speech](../design/speech.md#2-findings-that-change-the-plan)). So Kokoro is unlikely
+   to start within 200 ms (NFR-04), and a Piper voice may.
 
 2. **Kokoro's size.** The 4-bit file is 305 MB, not about 80 MB. The smallest one is
    86 MB (`q8f16`), the 8-bit one 92 MB, the full one 326 MB [5].
@@ -196,14 +198,17 @@ Checked on crates.io on 2026-12-23 [1]:
   are built, audited and upgraded for nothing (SEC-07).
 - **Upgrade wgpu and Tauri between epics** (R12). The longer the wait, the more
   majors at once.
-- **Keep the interfaces.** Two libraries were replaced without a change to the
-  engine. That is the best evidence for one trait per platform service.
+- **Keep the interfaces.** winit was replaced behind the `WindowManager` trait without a
+  change to its methods or to `luminos-core`. That is some evidence for one trait per
+  platform service.
 
 ## Open points
 
 - Frame, capture and start-up times on the reference hardware: E5.
 - Whether Kokoro, or any neural voice, meets NFR-04 on a low-end laptop: E10.
-- The size of the speech runtime against NFR-05 (R7): not measured.
+- The size of the speech runtime against NFR-05 (R7): a test program was 32.5 MB on disk
+  ([packaging](../design/packaging.md#9-size-budget-nfr-05-50-mb-without-voices)); no
+  package was built with it.
 - Languages. Kokoro 1.0 lists American and British English, Japanese, Mandarin,
   Spanish, French, Hindi, Italian and Brazilian Portuguese [6]. Arabic, in which one
   of our personas needs the interface, is not among them.

@@ -61,14 +61,12 @@ Built by the Tauri bundler, which makes all three formats natively. `cargo-deb` 
 `cargo-generate-rpm` were considered; they would describe the same package a second
 time.
 
-| Format   | For                | Notes                                                                                                       |
-| -------- | ------------------ | ----------------------------------------------------------------------------------------------------------- |
-| deb      | Ubuntu LTS, Debian | Depends on WebKitGTK 4.1, GTK 3, `libayatana-appindicator3-1`, and from E10 `espeak-ng`                     |
-| rpm      | Fedora             | The same under Fedora's names                                                                               |
-| AppImage | Everything else    | Carries WebKitGTK with it. Tauri's documentation expects more than 70 MB [1], **above the 50 MB of NFR-05** |
+| Format   | For                | Notes                                                                                                              |
+| -------- | ------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| deb      | Ubuntu LTS, Debian | Depends on WebKitGTK 4.1, GTK 3, `libayatana-appindicator3-1`, and from E10 `espeak-ng`                            |
+| rpm      | Fedora             | The same under Fedora's names                                                                                      |
+| AppImage | Everything else    | Carries WebKitGTK with it. Tauri's documentation expects more than 70 MB [1]; NFR-05 does not count the web engine |
 
-- **The AppImage breaks the size budget** whatever we do, because the web engine
-  alone is larger. NFR-05 needs an exception for it, or E9 leaves it out.
 - **Ubuntu 22.04 to 26.04 all have the libraries.** Their espeak-ng differs: 1.50,
   1.51 and 1.52. [Speech](speech.md) was tried with 1.52 only.
 - **Desktop entry.** Tauri's template option takes our own file. It needs
@@ -83,7 +81,7 @@ time.
   old file count as damaged. Repair that before the first release, and test every
   release with the settings file of the one before.
 - **Removing** a package cannot delete voices, because they are in the home directory.
-  The control panel needs a button that deletes them, and US-9.1.2 a sentence about it.
+  The control panel needs a button that deletes them (US-9.1.2).
 
 **Flatpak and Snap** are not planned. Both put the application in a sandbox, while
 Luminos needs the X server's global input and screen capture. Look again after E8,
@@ -221,9 +219,8 @@ release page and sends nothing about the user.
 | espeak-ng with the data of all languages        | about 14 MB, where it is not a dependency       |
 
 The first two make 44.1 MB on disk. All three make about 58 MB, so a bundled espeak-ng
-must carry only the languages of the voices offered, or the runtime becomes a separate
-download (R7). As a compressed download everything is far smaller: the first two parts
-come to about 12 MB. NFR-05 does not say which of the two sizes it means.
+should carry only the languages of the voices offered. As a compressed download everything is far smaller: the first two parts
+come to about 12 MB. NFR-05 is about the download.
 
 ## 10. Sources
 

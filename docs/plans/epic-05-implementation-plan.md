@@ -40,7 +40,8 @@ What is broken, found on 2026-12-23 by running the shipped crates:
 - **Settings are lost at exit** (US-4.2). The engine can save them, but the control
   panel never asks it to.
 - **Dependencies have known vulnerabilities.** `cargo deny` and `cargo audit` fail with
-  the advisories of 2026-12-23, so CI stops at `lint`
+  the advisories of 2026-12-23, and Clippy has new lints, so the next CI run stops at
+  `lint`
   ([TECH_STACK.md](../TECH_STACK.md#73-state-on-2026-12-23)).
 
 What is missing:
@@ -92,13 +93,14 @@ second turns that and the tracked point into a source region, a destination
 rectangle and a shape. The renderer and the window manager only follow them. Both
 functions are tested without a display, with property tests for the invariants:
 the source region stays on the screen, never overlaps the strip, and contains the
-tracked point.
+tracked point or, while that is on the strip, the point nearest to it.
 
 ### 3.3 Lens
 
-The lens centre is the pointer. At the edges of the screen the lens may leave the
-screen in part, but its source region does not, so what is under the pointer
-stays visible (US-5.2.3). The ellipse is a mask in the fragment shader with a soft
+The lens centre is the pointer. At the edges the lens may leave the screen in part, but
+its source region does not. The shader then offsets the picture so that what is under
+the pointer stays in the visible part of the lens (US-5.2.3); a test puts the pointer in
+each corner. The ellipse is a mask in the fragment shader with a soft
 edge of one pixel; the rectangle uses the same path without the mask.
 
 ### 3.4 Control panel
@@ -109,7 +111,7 @@ focus, and is announced politely (A11Y-01.3).
 
 ## 4. Stories
 
-**ST-1 A zoom level that means something** (US-2.1)
+**ST-1 A zoom level that means something** (US-2.1, US-4.1.1)
 
 Draw only the part of the texture that the frame fills. A test renders a pattern
 through the real renderer at 1.5x, 2x, 5x, 10x and 20x, with the texture larger than
@@ -121,7 +123,7 @@ at its real place, which in full-screen mode is probably not where the magnified
 content under it appears. If so, the overlay has to draw the pointer itself, and this
 story grows (US-3.1, A11Y-07.1).
 
-**ST-2 Input that arrives** (US-3.1, US-3.2, A11Y-03.2, A11Y-07.3)
+**ST-2 Input that arrives** (US-3.1, US-3.2, US-4.1.2, A11Y-03.2, A11Y-07.3)
 
 P-09. Digits are bound to the physical key and = and - to whichever key carries the
 character, so that French and German layouts work; the X server keeps Ctrl+Alt with the
@@ -149,7 +151,8 @@ removed from the selector (P-06). No visible change in full-screen mode.
 
 Docked at the bottom edge at a fixed size, chosen in the control panel. A shortcut
 switches between full-screen and docked; its default is chosen against the
-conflicts in [keymap.md](../design/keymap.md) and recorded there.
+conflicts in [keymap.md](../design/keymap.md) and recorded there. Tests: the geometry
+without a display, the window under Xvfb, the selector in the panel.
 
 **ST-6 Every edge, any size, reserved space** (US-5.1, NFR-07, NFR-09)
 
@@ -159,20 +162,24 @@ and an older KDE Plasma.
 
 **ST-7 A rectangular lens** (US-5.2, US-5.3, NFR-01)
 
-The lens, its size in the control panel, and the full cycle of three modes.
+The lens, its size in the control panel, and the full cycle of three modes. Tests: the
+regions without a display, the picture with software rendering, the cycle by shortcut
+under Xvfb.
 
 **ST-8 An elliptical lens** (US-5.2)
 
-The mask of §3.3 and the shape in the control panel. It can ship later than the
-other stories without holding them back.
+The mask of §3.3 and the shape in the control panel, with a shader test of the edge. It
+can ship later than the other stories without holding them back.
 
-**ST-9 Paying E4's debts** (US-4.2, US-4.3, NFR-06, NFR-09, A11Y-01.3)
+**ST-9 Paying E4's debts** (US-4.1, US-4.2, US-4.3, NFR-06, NFR-09, SEC-04, A11Y-01.3)
 
 - Settings are saved by the engine shortly after a change, whoever made it, and at
   exit. A file without a newer field keeps the user's other settings, and values read
   from it are limited to their range (SEC-05). The control panel says when a damaged
   file was replaced.
-- The control panel gets the choice to stay in the tray (US-4.3.2).
+- The control panel gets the choice to stay in the tray (US-4.3.2), and a switch that
+  shows whether magnification is on, turns it on and off and names the shortcut. That
+  needs an event for on and off, which does not exist yet (US-4.1.2, US-4.1.3).
 - The input thread waits for X11 events without a way to interrupt it, so it is
   abandoned at exit. Poll with a stop flag, and join it.
 - Failures to set window properties are reported as
@@ -186,6 +193,8 @@ other stories without holding them back.
   cannot be reached.
 - The overlay catches no click anywhere, not even in its top-left pixel or while it
   starts (A11Y-02.1; [known issue](../known-issues/tao/click-through-keeps-one-pixel.md)).
+- The control panel's capability shrinks from `core:default` to listening for events, so
+  that the page can call nothing but our commands (SEC-04).
 - The notice that magnification is limited on Wayland appears in the control panel.
   Today it is only in the log (US-4.3.3, A11Y-04.2).
 
@@ -198,9 +207,9 @@ the keyboard-only pass.
 
 **ST-11 Dependencies without known holes** (SEC-07)
 
-Remove `sherpa-rs`, which nothing uses and which brings six of the findings (D-34),
-upgrade the rest as TECH_STACK.md §7.3 lists, and drop the ignored advisories that were
-withdrawn. CI then also runs the checks of `ui/` and an audit of the npm packages
+Remove what nothing uses: `sherpa-rs`, which brings six of the findings (D-34), `atspi` and
+`ashpd`. Upgrade the rest as TECH_STACK.md §7.3 lists, npm packages included, and drop the
+ignored advisories that were withdrawn. Tauri can stay. CI then also runs the checks of `ui/` and an audit of the npm packages
 (US-1.1.2). The same change repairs what a newer Clippy reports in two test files, and
 formats five files in `ui/`. Done when `cargo deny`, `cargo audit` and CI pass.
 
@@ -214,12 +223,15 @@ formats five files in `ui/`. Done when `cargo deny`, `cargo audit` and CI pass.
 - The view follows without easing when the desktop asks for reduced motion, and the
   control panel has a layout for 400% zoom.
 
+Tests: the application under Xvfb without a compositor, with a capture that fails on
+purpose, and with a session bus but no tray. The layout is checked by hand at 400%.
+
 ## 5. Order and status
 
 ST-11 comes first, as CI checks nothing else until it is done. ST-1 and ST-2 follow and
-are independent of each other, and so are ST-3 and ST-4. ST-5 to ST-8 build on ST-4, in order. ST-9 fits
-anywhere. ST-10 comes last, but its measuring tool helps S1, so it is started first
-if S1 needs it.
+are independent of each other, and so are ST-3 and ST-4. ST-5 to ST-8 build on ST-4, in
+order. ST-9 fits anywhere. ST-10 comes last, but its measuring tool helps S1, so it is
+started first if S1 needs it.
 
 | Story | Depends on       | Status      |
 | ----- | ---------------- | ----------- |
@@ -238,17 +250,30 @@ if S1 needs it.
 
 ## 6. Verification
 
-| Requirement            | How                                                                                            |
-| ---------------------- | ---------------------------------------------------------------------------------------------- |
-| US-2.1, US-3.1, US-3.2 | ST-1 and ST-2                                                                                  |
-| US-4.2, NFR-06         | Unit tests of saving and reading; an end-to-end test that restarts the app                     |
-| US-5.1                 | Unit tests of the geometry; Xvfb tests of position, size and struts; by hand on three desktops |
-| US-5.2                 | Unit and property tests of the regions; shader tests with software rendering; by hand          |
-| US-5.3                 | Unit tests of the cycle; an Xvfb test that sends the shortcut; component tests in the panel    |
-| US-5.4                 | ST-3's test, and a look at a real screen                                                       |
-| A11Y-01                | axe checks and keyboard tests for each new control; a pass with Orca                           |
-| A11Y-02                | The input-passthrough tests, extended to the strip and the lens                                |
-| NFR-01 to NFR-03       | ST-10                                                                                          |
+| Requirement              | How                                                                                                                        |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| US-1.1                   | A CI run with every check, green                                                                                           |
+| US-2.1, US-4.1.1         | ST-1's test of the size of the picture; by hand on a real desktop                                                          |
+| US-3.1, US-3.2, US-4.1.2 | ST-2's tests with a focused window, other layouts and a held key; by hand on two desktops                                  |
+| US-4.1.3, US-4.3         | Component tests; the tray menu used by hand                                                                                |
+| US-4.2, NFR-06, SEC-05   | Unit tests of saving, and of reading old, damaged and out-of-range files; an end-to-end test that restarts the application |
+| US-5.1                   | Unit tests of the geometry; Xvfb tests of position, size and struts; by hand on three desktops                             |
+| US-5.2                   | Unit and property tests of the regions; shader tests with software rendering; by hand                                      |
+| US-5.3                   | Unit tests of the cycle; an Xvfb test that sends the shortcut; component tests in the panel                                |
+| US-5.4, A11Y-07.3        | ST-3's test, the held-key test, and a look at a real screen                                                                |
+| A11Y-01, A11Y-04.2       | axe checks and keyboard tests for each new control and message; a pass with Orca                                           |
+| A11Y-02                  | The input-passthrough tests, extended to the strip and the lens; ST-12's tests                                             |
+| A11Y-03                  | Orca running through ST-2's manual pass; no key but our own is grabbed (test)                                              |
+| A11Y-05.1                | The table in keymap.md against `hotkeys.rs`                                                                                |
+| A11Y-06                  | A tracking test with reduced motion on; the panel by hand in dark mode and high contrast                                   |
+| A11Y-07.1, A11Y-07.2     | Tracking tests with a pointer faster than the easing                                                                       |
+| SEC-01                   | A test that no log at any level holds pixels or keys                                                                       |
+| SEC-04                   | The capability test; tests that commands limit their values                                                                |
+| SEC-07                   | `cargo deny`, `cargo audit` and the npm audit in CI                                                                        |
+| NFR-01 to NFR-03         | ST-10                                                                                                                      |
+| NFR-07                   | A test from a command and from a shortcut to the next frame                                                                |
+| NFR-08                   | A test with artificially slow frames                                                                                       |
+| NFR-09                   | The application ended and killed under Xvfb: no process, no strut, no window left                                          |
 
 Out of scope: several monitors (E16), other tracking targets (E7) and a split view
 (E16).

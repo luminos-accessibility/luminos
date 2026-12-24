@@ -18,7 +18,7 @@ Tauri:
 | -------------------------- | -------------------------------------------- | ----------------------------------- | -------------------------------------------------------------------- |
 | GTK 3 bindings             | RUSTSEC-2024-0411 to 0420                    | tao, wry, tray-icon                 | Withdrawn on 2026-08-14: they are maintained again                   |
 | proc-macro-error           | RUSTSEC-2024-0370                            | `glib-macros` 0.18, of the bindings | Gone with version 0.19 of the bindings, which Tauri uses from 2.13.0 |
-| Five crates named `unic-*` | RUSTSEC-2025-0075, 0080, 0081, 0098 and 0100 | `tauri-utils`, `urlpattern` 0.3     | Gone with `urlpattern` 0.6, which Tauri 2.12.7 and later use         |
+| Five crates named `unic-*` | RUSTSEC-2025-0075, 0080, 0081, 0098 and 0100 | `tauri-utils`, `urlpattern` 0.3     | Gone with `urlpattern` 0.6, which Tauri 2.12.0 and later use         |
 
 ## Example
 

@@ -47,14 +47,14 @@ Upstream states were checked on 2026-12-23. We have reported none of these ourse
 | Issue                                                                                                           | Area     | Platform | State                |
 | --------------------------------------------------------------------------------------------------------------- | -------- | -------- | -------------------- |
 | [WebKitGTK ends the program with "Error 71" on Wayland with an NVIDIA GPU](webkitgtk/wayland-protocol-error.md) | Start-up | Linux    | Fixed, newer version |
-| [A window stays blank under Xvfb with software rendering](webkitgtk/blank-under-software-rendering.md)          | Drawing  | Linux    | Open                 |
+| [A window stays blank under Xvfb with software rendering](webkitgtk/blank-under-software-rendering.md)          | Drawing  | Linux    | Open, in part        |
 
 ### xcap, which captures the screen
 
 | Issue                                                                                             | Area    | Platform | State                |
 | ------------------------------------------------------------------------------------------------- | ------- | -------- | -------------------- |
 | [xcap uses Wayland whenever the environment mentions it](xcap/wayland-chosen-from-environment.md) | Capture | Linux    | Fixed, newer version |
-| [xcap needs the Wayland and PipeWire libraries even for X11](xcap/needs-wayland-libraries.md)     | Build   | Linux    | Open                 |
+| [xcap needs the Wayland and PipeWire libraries even for X11](xcap/needs-wayland-libraries.md)     | Build   | Linux    | Open, in part        |
 
 ### WebdriverIO, for the end-to-end tests
 

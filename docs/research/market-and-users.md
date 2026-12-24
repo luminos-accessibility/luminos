@@ -13,8 +13,9 @@ tax. "Not verified" means that we found no source good enough to rely on.
 
 - Nobody knows how many people need a screen magnifier. The usual figures include
   people who need glasses or cataract surgery, not software.
-- In the surveys, the operating system's magnifier is the most common choice, and
-  most people use more than one kind of assistive technology. At work, about half
+- In WebAIM's 2018 survey the operating system's magnifier is the most common choice;
+  among people at work it is ZoomText. Most people use more than one kind of assistive
+  technology. At work, about half
   of those who use magnification software also use its speech.
 - The free tools have moved. NVDA, the free Windows screen reader, has had a
   magnifier since August 2026. Windows Magnifier reads aloud. KDE Plasma sharpens
@@ -137,7 +138,7 @@ from the [Vispero store](https://store.vispero.com/) in US dollars.
 
 - **Home Annual changes the price argument.** A home user in the United States
   gets ZoomText with speech for $93.50 a year, for non-commercial use, and college
-  students and staff may get it free. The store lists the same prices for Canada.
+  students and staff may [get it free](https://portal.freedomscientific.com/HomeUse/HigherEd). The store lists the same prices for Canada.
   We found no such offer for other countries.
 - In the United Kingdom, [RNIB](https://shop.rnib.org.uk/collections/magnification-software) sells a one-year ZoomText Magnifier/Reader
   subscription for £410.
@@ -165,7 +166,7 @@ rehabilitation (36.5%) or the user (13.5%), says the [workplace study][nrtc].
 | [Zoom](https://support.apple.com/guide/mac-help/zoom-in-on-your-mac-screen-mchl779716b8/mac)                                                      | macOS      | 40x (b)        | Full screen, split, picture in picture; a zoom level per display                                                                                                     | Image smoothed                                                                                                         | Partly: a separate setting [speaks the item under the pointer](https://support.apple.com/guide/mac-help/change-read-speak-settings-for-accessibility-spch638/mac), always or only while zoomed |
 | [NVDA](https://download.nvaccess.org/documentation/userGuide.html) 2026.2 and later                                                               | Windows    | 50x            | Full screen; docked is planned                                                                                                                                       | Not redrawn                                                                                                            | Yes: a full screen reader                                                                                                                                                                      |
 | [ZoomText](https://vispero.com/zoomtext-screen-magnifier-software/)                                                                               | Windows    | 36x or 60x (c) | Full, overlay, lens, line, four docked                                                                                                                               | Redrawn (xFont)                                                                                                        | Yes, in Magnifier/Reader                                                                                                                                                                       |
-| [SuperNova](https://yourdolphin.com/product/features?id=1&pid=1)                                                                                  | Windows    | 64x            | Eight, full screen to movable window                                                                                                                                 | Redrawn (True Fonts) in Windows and Office                                                                             | Yes, in two of three editions                                                                                                                                                                  |
+| [SuperNova](https://yourdolphin.com/product/features?id=1&pid=1)                                                                                  | Windows    | 64x            | Eight, full screen to movable window                                                                                                                                 | Redrawn ([True Fonts](https://kb.yourdolphin.com/knowledge/office-truefonts)) in Windows and Office                    | Yes, in two of three editions                                                                                                                                                                  |
 | [KDE Plasma zoom](https://docs.kde.org/stable_kf6/en/plasma-desktop/kcontrol/kcmaccess/)                                                          | Linux      | 100x           | Full screen, or a region at the pointer                                                                                                                              | Sharpened from the image since 6.7                                                                                     | No                                                                                                                                                                                             |
 | [GNOME zoom](https://help.gnome.org/gnome-help/a11y-mag.html)                                                                                     | Linux      | Not stated     | Full screen or part of it                                                                                                                                            | Not redrawn                                                                                                            | No                                                                                                                                                                                             |
 | KMag, Magnus, xzoom                                                                                                                               | Linux, X11 | Varies         | A window                                                                                                                                                             | Not redrawn                                                                                                            | No                                                                                                                                                                                             |
@@ -182,7 +183,7 @@ Windows.
 
 ### 5.2 Linux and Wayland
 
-GNOME [deleted its X11 session](https://www.heise.de/en/news/X11-in-Gnome-is-history-backend-removed-11067046.html) before version 50 (18 March 2026).
+GNOME [deleted its X11 session](https://www.heise.de/en/news/X11-in-Gnome-is-history-backend-removed-11067046.html) before [version 50](https://release.gnome.org/50/) (18 March 2026).
 KDE [removed its own in Plasma 6.8](https://kde.org/announcements/plasma/6/6.8.0/) (14 October 2026).
 
 | Tool                                                       | Status on Wayland                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -276,9 +277,10 @@ magnification. Do not base a plan on them.
    Luminos can only serve people on older releases and other desktops.
 3. **Speech belongs in the magnifier.** At work, about half of magnifier users use
    it there. This supports E10 and E11.
-4. **Pointer aids, caret tracking and colours come before sharper text.** In the
-   surveys above, more people use them than magnify to 400% or more. This supports
-   E6 and E7 before E13.
+4. **Pointer aids and colours come before sharper text.** At work, 82.9% of the users of
+   magnification software use pointer enhancements and 54.3% colour changes; in WebAIM's
+   survey 51.4% use high contrast and 17.9% magnify to 400% or more. This supports E6
+   before E13. We found no figure for caret tracking (E7).
 5. **Offer every mode and favour none.** This supports E5.
 6. **Expect a screen reader next to Luminos,** on Windows even one with its own
    magnifier. Test what happens when both are on (A11Y-03).

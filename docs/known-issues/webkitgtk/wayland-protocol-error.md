@@ -24,9 +24,8 @@ with:
 Gdk-Message: Error 71 (Protocol error) dispatching to Wayland display.
 ```
 
-The fix went to WebKit's 2.54 branch on 2026-10-09, so 2.54.2 of 2026-10-23 should be
-the first release with it. We concluded that from the dates; the release notes do not
-name it. Transparent windows still have open problems with NVIDIA's driver
+The fix went to WebKit's 2.54 branch on 2026-10-09, and 2.54.2 of
+2026-10-23 is the first release with it, by the tags; its release notes do not name it. Transparent windows still have open problems with NVIDIA's driver
 (tauri#14924).
 
 ## Our workaround

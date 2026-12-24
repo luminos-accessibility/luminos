@@ -1,13 +1,13 @@
 # Creating a tray icon succeeds on a desktop without a tray (Linux)
 
-| Field               | Value                                                                                     |
-| ------------------- | ----------------------------------------------------------------------------------------- |
-| Fix belongs in      | tray-icon, Tauri's tray library                                                           |
-| Affects             | tray-icon 0.23.1, the version we use; Linux, with the libappindicator back end            |
-| Who is hurt         | People on a desktop without a tray, such as GNOME without an extension                    |
-| Upstream            | Not reported (searched 2026-12-23)                                                        |
-| Evidence            | Read in the source; the case without a session bus is tested in our app                   |
-| Drop the workaround | When tray-icon says whether a tray exists; look again when Tauri uses its `ksni` back end |
+| Field               | Value                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------- |
+| Fix belongs in      | tray-icon, Tauri's tray library                                                             |
+| Affects             | tray-icon 0.23.1, the version we use; Linux, with the libappindicator back end              |
+| Who is hurt         | People on a desktop without a tray, such as GNOME without an extension                      |
+| Upstream            | Not reported (searched 2026-12-23)                                                          |
+| Evidence            | Read in the source; the case without a session bus is tested in our app                     |
+| Drop the workaround | When tray-icon says whether a tray exists. Its newer `ksni` back end does not say so either |
 
 ## What goes wrong
 
@@ -38,5 +38,7 @@ Guarded by the `tray_session_bus_*` tests in `tray.rs`, and by
 
 - [tray-icon 0.23.1](https://github.com/tauri-apps/tray-icon/blob/tray-icon-v0.23.1/src/platform_impl/gtk/mod.rs),
   `TrayIcon::new`
-- [tray-icon#349](https://github.com/tauri-apps/tray-icon/pull/349), the `ksni` back
-  end, merged on 2026-08-08
+- [tray-icon#201](https://github.com/tauri-apps/tray-icon/pull/201), the `ksni` back
+  end, merged on 2026-09-08; since
+  [#372](https://github.com/tauri-apps/tray-icon/pull/372) it waits for a tray without
+  reporting that there is none

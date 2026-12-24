@@ -5,7 +5,7 @@
 | Fix belongs in      | WebKitGTK; Tauri could report it                                                                      |
 | Affects             | WebKitGTK 2.52.3 by the upstream report; the version in our CI was not recorded                       |
 | Who is hurt         | Tests on a virtual display, and computers without a usable graphics driver                            |
-| Upstream            | Open: tauri#15936, since 2026-08-29                                                                   |
+| Upstream            | Open, in part: reported in tauri#8655, #9304, #10011 and #12361; tauri#15936 asks for a message       |
 | Evidence            | Seen in our app in June 2026. Not reproduced on 2026-12-23 with WebKitGTK 2.54.3 and an NVIDIA driver |
 | Drop the workaround | When the end-to-end job passes several times in a row without the two variables                       |
 
@@ -39,4 +39,9 @@ fails when the page does not come up.
 
 ## References
 
-- [tauri#15936: Blank window under Xvfb](https://github.com/tauri-apps/tauri/issues/15936)
+- The blank window: [tauri#8655](https://github.com/tauri-apps/tauri/issues/8655),
+  [#9304](https://github.com/tauri-apps/tauri/issues/9304),
+  [#10011](https://github.com/tauri-apps/tauri/issues/10011) and
+  [#12361](https://github.com/tauri-apps/tauri/issues/12361)
+- [tauri#15936](https://github.com/tauri-apps/tauri/issues/15936), which asks Tauri to say
+  so in its log

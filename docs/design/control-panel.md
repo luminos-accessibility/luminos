@@ -22,7 +22,7 @@ The interface is embedded in the binary through the default feature
 `custom-protocol`. A build without that feature loads `http://localhost:1420`
 instead and shows "Connection refused" when no Vite server runs there. Only the
 hot-reload workflow turns it off:
-`cargo tauri dev --no-default-features --features tauri`.
+`ui/node_modules/.bin/tauri dev --features tauri -- --no-default-features`.
 
 On Linux, `platform_env.rs` sets `GDK_BACKEND=x11` and two WebKit variables that
 turn off accelerated compositing and the DMA-BUF renderer, unless they are set
@@ -87,15 +87,15 @@ Components import `ui/src/ipc/commands.ts` and `events.ts`, never the generated
 value or a thrown `IpcCommandError`, and check `AppSettings` and
 `FrameTimingSummary` with Zod.
 
-| Command                        | Returns              | Contract                                                                                                   |
-| ------------------------------ | -------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `get_current_settings`         | `AppSettings`        | The engine's state, not the file                                                                           |
-| `get_frame_timings`            | `FrameTimingSummary` | Never fails; zeros until the first frame                                                                   |
-| `set_zoom_level(level)`        | nothing              | Limited to 1.5 to 20; NaN is an error                                                                      |
-| `set_magnification_mode(mode)` | nothing              | `FullScreen`, `Lens` or `Docked`; anything else fails to parse                                             |
-| `toggle_magnification`         | `boolean`            | The new state. No component calls it                                                                       |
-| `save_settings`                | nothing              | Writes `config.toml`; "config unavailable" when there is no configuration directory. Nothing calls it (§4) |
-| `reset_settings`               | `AppSettings`        | Defaults, saved and applied. No component calls it                                                         |
+| Command                        | Returns              | Contract                                                                                                                                          |
+| ------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_current_settings`         | `AppSettings`        | The engine's state, not the file                                                                                                                  |
+| `get_frame_timings`            | `FrameTimingSummary` | Never fails; zeros until the first frame                                                                                                          |
+| `set_zoom_level(level)`        | nothing              | Limited to 1.5 to 20; NaN is an error                                                                                                             |
+| `set_magnification_mode(mode)` | nothing              | `FullScreen`, `Lens` or `Docked`; anything else fails to parse                                                                                    |
+| `toggle_magnification`         | `boolean`            | The new state. No component calls it                                                                                                              |
+| `save_settings`                | nothing              | Writes `config.toml`; "config unavailable" when there is no configuration directory or the file could not be read at start. Nothing calls it (§4) |
+| `reset_settings`               | `AppSettings`        | Defaults, saved and applied. No component calls it                                                                                                |
 
 | Event          | Payload             | Sent when                                                                            |
 | -------------- | ------------------- | ------------------------------------------------------------------------------------ |
@@ -145,13 +145,13 @@ NFR-06 allows 100 ms.
 
 Other gaps:
 
-| Gap                                                                                                                                                                              | Requirement       |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| A damaged file is reported only in the log                                                                                                                                       | NFR-06, A11Y-04.2 |
-| `minimize_to_tray` works, but only a person who edits the file can turn it on                                                                                                    | US-4.3.2          |
-| `start_on_login` and `show_panel_on_start` are stored and never read                                                                                                             | —                 |
-| Only the zoom level is limited to its range. Other values from the file are taken as they are                                                                                    | SEC-05            |
-| The settings have no per-field defaults. **A new field makes every older file count as damaged**, and the user loses their settings, unless it is added with `#[serde(default)]` | US-9.1.2          |
+| Gap                                                                                                                                                                                                | Requirement       |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| A damaged file is reported only in the log                                                                                                                                                         | NFR-06, A11Y-04.2 |
+| `minimize_to_tray` works, but only a person who edits the file can turn it on                                                                                                                      | US-4.3.2          |
+| `start_on_login` and `show_panel_on_start` are stored and never read                                                                                                                               | —                 |
+| No value from the file is limited to its range, the zoom level included. The panel refuses settings with a zoom outside 1.5 to 20 and shows its defaults, while the engine uses the value as it is | SEC-05            |
+| The settings have no per-field defaults. **A new field makes every older file count as damaged**, and the user loses their settings, unless it is added with `#[serde(default)]`                   | US-9.1.2          |
 
 Ranges the schema documents, for the controls to come:
 

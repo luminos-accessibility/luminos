@@ -26,7 +26,7 @@ Version 10 sets the value of sliders, dates and similar inputs directly.
 ## Our workaround
 
 `driveZoomSlider` in `e2e/support/ipc.ts` sets the value inside the page through the
-input's own setter and sends the `input` and `change` events that React listens for.
+input's own setter and sends the `input` event that React listens for.
 
 The price: the test shows that a change of the slider reaches the engine, not that a
 person can operate it with the keyboard.
