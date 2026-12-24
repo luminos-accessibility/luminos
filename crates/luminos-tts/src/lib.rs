@@ -1,4 +1,4 @@
 //! Text-to-speech pipeline for Luminos.
 //!
-//! Manages espeak-ng subprocess phonemization, Kokoro ONNX inference
-//! via sherpa-rs, and cpal audio output with ring buffer streaming.
+//! Empty until E10, which adds phonemes from espeak-ng in a process of its own, Kokoro
+//! and Piper voices, and audio output through cpal.

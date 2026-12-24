@@ -29,8 +29,10 @@ confidence-threshold = 0.8
 
 [advisories]
 ignore = [
-    # paste is unmaintained (RUSTSEC-2024-0436) — transitive dep via wgpu->metal.
-    { id = "RUSTSEC-2024-0436", reason = "transitive dep via wgpu->metal, no upstream fix yet" },
+    # paste is unmaintained (RUSTSEC-2024-0436). It runs at build time only and comes
+    # through specta and through image, which xcap and arboard use. Both have replaced
+    # it, but not in the versions we use.
+    { id = "RUSTSEC-2024-0436", reason = "build time only, via specta and image->ravif->rav1e, replaced upstream but not in our versions" },
 
     # ttf-parser is unmaintained (RUSTSEC-2026-0192) — transitive dep via
     # winit->sctk-adwaita->ab_glyph->owned_ttf_parser->ttf-parser. The advisory
@@ -39,19 +41,7 @@ ignore = [
     { id = "RUSTSEC-2026-0192", reason = "transitive via winit->sctk-adwaita->ab_glyph->ttf-parser, no upstream fix (abandoned)" },
 
     # Tauri transitive dep advisories — all unmaintained crates pulled in by
-    # tauri -> tao -> gtk-rs (GTK3 bindings) and related ecosystem crates.
-    # These cannot be resolved until Tauri migrates to GTK4 or alternative backends.
-    # GTK3 bindings (gtk, gdk, gdk-pixbuf, atk, pango, glib, gio, cairo, gobject, gdkx11)
-    { id = "RUSTSEC-2024-0411", reason = "transitive via tauri->tao->gtk, awaiting GTK4 migration" },
-    { id = "RUSTSEC-2024-0412", reason = "transitive via tauri->tao->gtk" },
-    { id = "RUSTSEC-2024-0413", reason = "transitive via tauri->tao->gtk" },
-    { id = "RUSTSEC-2024-0414", reason = "transitive via tauri->tao->gtk" },
-    { id = "RUSTSEC-2024-0415", reason = "transitive via tauri->tao->gtk" },
-    { id = "RUSTSEC-2024-0416", reason = "transitive via tauri->tao->gtk" },
-    { id = "RUSTSEC-2024-0417", reason = "transitive via tauri->tao->gtk" },
-    { id = "RUSTSEC-2024-0418", reason = "transitive via tauri->tao->gtk" },
-    { id = "RUSTSEC-2024-0419", reason = "transitive via tauri->tao->gtk" },
-    { id = "RUSTSEC-2024-0420", reason = "transitive via tauri->tao->gtk" },
+    # tauri and its GTK 3 bindings. These cannot be resolved until Tauri replaces them.
     # proc-macro-error unmaintained — transitive via tauri->tao
     { id = "RUSTSEC-2024-0370", reason = "transitive via tauri->tao->proc-macro-error" },
     # unic-* crates unmaintained — transitive via tauri

@@ -25,11 +25,12 @@ rust-version = "1.92"
 # All external dependencies are pinned to EXACT versions (=x.y.z) as a
 # supply-chain hardening measure: every version was the newest release that was
 # (a) at least two weeks old and (b) free of any open RUSTSEC advisory or yank
-# at the time of pinning (2026-06-03). Do not loosen these to caret ranges.
+# at the time of pinning (2026-06-03; serde_json, tokio and xcap 2026-12-23). Do not
+# loosen these to caret ranges.
 [workspace.dependencies]
 # Serialization
 serde = { version = "=1.0.228", features = ["derive"] }
-serde_json = "=1.0.149"
+serde_json = "=1.0.157"
 toml = "=1.1.2"
 
 # Concurrency and state
@@ -56,11 +57,10 @@ wgpu = "=29.0.3"
 winit = "=0.30.13"
 
 # Screen capture
-xcap = "=0.9.4"
+xcap = "=0.9.11"
 image = "=0.25.10"
 
 # TTS
-sherpa-rs = "=0.6.8"
 cpal = "=0.17.3"
 
 # Clipboard
@@ -85,11 +85,8 @@ specta = { version = "=2.0.0-rc.25", features = ["derive"] }
 # X11 protocol (Linux + OpenBSD)
 x11rb = { version = "=0.13.2", features = ["randr", "shm", "xinput"] }
 
-# Linux accessibility
-atspi = "=0.30.0"
-
 # Async runtime (sync channel only for platform traits)
-tokio = { version = "=1.52.3", features = ["sync"] }
+tokio = { version = "=1.53.3", features = ["sync"] }
 
 # Window handle interop
 raw-window-handle = "=0.6.2"

@@ -25,7 +25,7 @@ serde = { workspace = true }
 specta = { workspace = true }
 
 [dev-dependencies]
-tokio = { version = "=1.52.3", features = ["macros", "rt-multi-thread"] }
+tokio = { version = "=1.53.3", features = ["macros", "rt-multi-thread"] }
 # Used by the `FrameTimingSummary` camelCase serde round-trip test.
 serde_json = { workspace = true }
 
