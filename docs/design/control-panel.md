@@ -1,10 +1,10 @@
 # Control panel
 
-| Field        | Value                                                                           |
-| ------------ | ------------------------------------------------------------------------------- |
-| Last updated | 2026-12-23                                                                      |
-| Covers       | The settings window, its IPC, the tray, and what later epics add to them        |
-| Built        | E4: one page, seven commands, two events, the tray. Everything in §9 is planned |
+| Field        | Value                                                                             |
+| ------------ | --------------------------------------------------------------------------------- |
+| Last updated | 2026-12-23                                                                        |
+| Covers       | The settings window, its IPC, the tray, and what later epics add to them          |
+| Built        | E4: one page, seven commands, three events, the tray. Everything in §9 is planned |
 
 The control panel is a Tauri webview with a React application in it. It changes
 settings; it never draws the magnified view. The overlay does that on the GPU
@@ -68,8 +68,8 @@ The engine owns the settings. The store in the panel is a copy, and
 3. If it fails, the store goes back to the previous value and an error appears.
 
 One command goes out per change of the slider, without a debounce. A command only
-swaps a pointer to new state and sets a flag, so it is cheap. Saving to disk is
-not, so whoever adds it must debounce it (§4).
+swaps a pointer to new state and sets two flags, so it is cheap. Saving to disk is
+not; the engine bundles it (§4).
 
 ### Messages
 
@@ -84,26 +84,28 @@ rendered the provider again, which hydrated again, without end.
 
 Components import `ui/src/ipc/commands.ts` and `events.ts`, never the generated
 `bindings.ts`. The wrappers turn the `{ status: "ok" | "error" }` envelope into a
-value or a thrown `IpcCommandError`, and check `AppSettings` and
+value or a thrown `IpcCommandError`, and check `AppSettings`, `SettingsStatus` and
 `FrameTimingSummary` with Zod.
 
-| Command                        | Returns              | Contract                                                                                                                                          |
-| ------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `get_current_settings`         | `AppSettings`        | The engine's state, not the file                                                                                                                  |
-| `get_frame_timings`            | `FrameTimingSummary` | Never fails; zeros until the first frame                                                                                                          |
-| `set_zoom_level(level)`        | nothing              | Limited to 1.5 to 20; NaN is an error                                                                                                             |
-| `set_magnification_mode(mode)` | nothing              | `FullScreen`, `Lens` or `Docked`; anything else fails to parse                                                                                    |
-| `toggle_magnification`         | `boolean`            | The new state. No component calls it                                                                                                              |
-| `save_settings`                | nothing              | Writes `config.toml`; "config unavailable" when there is no configuration directory or the file could not be read at start. Nothing calls it (§4) |
-| `reset_settings`               | `AppSettings`        | Defaults, saved and applied. No component calls it                                                                                                |
+| Command                        | Returns              | Contract                                                                                                      |
+| ------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `get_current_settings`         | `AppSettings`        | The engine's state, not the file                                                                              |
+| `get_frame_timings`            | `FrameTimingSummary` | Never fails; zeros until the first frame                                                                      |
+| `set_zoom_level(level)`        | nothing              | Limited to 1.5 to 20; NaN is an error                                                                         |
+| `set_magnification_mode(mode)` | nothing              | `FullScreen`, `Lens` or `Docked`; anything else fails to parse                                                |
+| `toggle_magnification`         | `boolean`            | The new state. No component calls it                                                                          |
+| `reset_settings`               | `AppSettings`        | Defaults, applied and saved, but magnification stays on or off as it is. No component calls it                |
+| `get_settings_status`          | `SettingsStatus`     | What went wrong when the settings were read, where the old file is, and whether saving fails now. Never fails |
 
-| Event          | Payload             | Sent when                                                                            |
-| -------------- | ------------------- | ------------------------------------------------------------------------------------ |
-| `zoom_changed` | number              | The render loop sees a zoom level other than the last one it reported                |
-| `mode_changed` | `MagnificationMode` | The same for the mode. No shortcut changes the mode yet, so today it is only an echo |
+| Event                     | Payload             | Sent when                                                                            |
+| ------------------------- | ------------------- | ------------------------------------------------------------------------------------ |
+| `zoom_changed`            | number              | The render loop sees a zoom level other than the last one it reported                |
+| `mode_changed`            | `MagnificationMode` | The same for the mode. No shortcut changes the mode yet, so today it is only an echo |
+| `settings_status_changed` | `SettingsStatus`    | Saving begins to fail, or works again. Not sent for every failure                    |
 
-- **Events come from the render loop**, not from the input thread, which has no
-  application handle. The first observation is remembered without an event.
+- **The first two events come from the render loop**, not from the input thread, which has no
+  application handle. The first observation is remembered without an event. The third
+  event comes from the thread that saves.
 - **The panel gets an echo of its own changes.** That is harmless while the values
   are the same, but a slow echo can pull a moving slider back. E5 marks the origin.
 - **Every command is a thin wrapper** around a plain function that takes its parts as
@@ -132,28 +134,59 @@ A debug build also writes it at every start. Four things to know:
 
 ## 4. Settings and the file
 
-`ConfigManager` in `luminos-core` reads `$XDG_CONFIG_HOME/luminos/config.toml`, or
+`SettingsFile` in `luminos-core` reads `$XDG_CONFIG_HOME/luminos/config.toml`, or
 `~/.config/luminos/config.toml`, at start. It writes a temporary file, syncs it and
-renames it over the old one, with mode 0600. A file it cannot parse is moved to
-`config.toml.bak` (then `.bak.1` and so on) and replaced by defaults.
+renames it over the old one, with mode 0600. When `config.toml` is a link, the file it
+points to is replaced and the link stays.
 
-**Changes are not saved.** No component and no Rust code calls `save_settings`, so
-a changed zoom level is gone after a restart. US-4.2.1 and NFR-06 are not met. The
-repair belongs in the engine, not in the panel: save a short time after the last
-change, whoever made it, so that shortcuts are covered too, and once more on exit.
-NFR-06 allows 100 ms.
+**Reading never fails.** What the user gets depends on the file:
 
-Other gaps:
+| The file                                                                       | The settings                                                                | The control panel says                            |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------- | ------------------------------------------------- |
+| is missing                                                                     | Defaults                                                                    | Nothing                                           |
+| lacks a setting, or has one we do not know                                     | A default for the missing one                                               | Nothing                                           |
+| has a number that is too large or too small                                    | The number is limited to its range; one that is not finite gets its default | Nothing; it is in the log                         |
+| has a value that makes no sense, such as text for a number or a negative width | That one gets its default, the others are kept                              | That some are replaced, and where the old file is |
+| is no TOML, no UTF-8, or has no table `settings`                               | Defaults                                                                    | That all are replaced, and where the old file is  |
+| cannot be read: no permission, a link to nowhere, no file, more than 32 KB     | Defaults; the file is left alone and nothing is saved                       | That, and what to check                           |
+| is damaged, and no copy can be made                                            | As for a damaged file, but it is left alone and nothing is saved            | That, and what to do                              |
 
-| Gap                                                                                                                                                                                                | Requirement                                                                                                              |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| A damaged file is reported only in the log                                                                                                                                                         | NFR-06, A11Y-04.2                                                                                                        |
-| `minimize_to_tray` works, but only a person who edits the file can turn it on                                                                                                                      | US-4.3.2                                                                                                                 |
-| `start_on_login` and `show_panel_on_start` are stored and never read                                                                                                                               | US-9.4 for `start_on_login`; nothing asks for `show_panel_on_start`, and a setting for magnification at login is missing |
-| No value from the file is limited to its range, the zoom level included. The panel refuses settings with a zoom outside 1.5 to 20 and shows its defaults, while the engine uses the value as it is | SEC-05                                                                                                                   |
-| The settings have no per-field defaults. **A new field makes every older file count as damaged**, and the user loses their settings, unless it is added with `#[serde(default)]`                   | US-9.1.2                                                                                                                 |
+A damaged file is copied to `config.toml.bak` (then `.bak.1` and so on) before the repaired
+settings are written. A copy never replaces an earlier one. To find the values that can be read,
+each one is put into the complete defaults, and stays there if the whole still makes sense to
+`serde`. So the types are the only description of what is valid.
 
-Ranges the schema documents, for the controls to come:
+**Every change is saved by the engine,** not by the panel, so that shortcuts are covered too.
+`StateManager` tells the thread `luminos-settings` that something changed, without waiting.
+The thread waits 20 ms for more changes, takes the newest state, and writes it if it differs
+from the file. At exit it does so once more. NFR-06 allows 100 ms. While saving fails, it
+tries again every 5 s; the panel hears of the first failure and of the recovery only.
+
+**Whether magnification is on is a setting** like the others (`magnification.enabled`), by the
+owner's decision of 2026-12-23: someone who needs it finds it on after a restart.
+`reset_settings` leaves it alone.
+
+**One Luminos per user,** or two would overwrite each other's settings. The first holds a lock
+on `$XDG_RUNTIME_DIR/luminos.lock` and listens on `luminos.sock` beside it. A second one
+connects, waits until the first has shown its control panel, and ends. If the first does not
+answer within 5 s, the second ends with an error, which is only in the log (ST-12). Without
+`XDG_RUNTIME_DIR` nobody checks.
+
+**Bringing the panel to the front** takes more than Tauri's `show()` and `set_focus()`. On X11,
+`set_focus()` ignores a window that is minimized or was shown just now, and KWin refuses it for a
+covered one. So the X11 back end sends `_NET_ACTIVE_WINDOW` marked as a request of the user, and
+repeats it for up to a second until the window is active. The tray's menu does the same. On
+Wayland a window cannot do that by itself: E8 has to pass on the activation token that the second
+start got from the desktop.
+
+Gaps:
+
+| Gap                                                                           | Requirement                                                                                              |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `minimize_to_tray` works, but only a person who edits the file can turn it on | US-4.3.2                                                                                                 |
+| `start_on_login` and `show_panel_on_start` are stored and never read          | US-9.4 for `start_on_login`; nothing asks for `show_panel_on_start`, and starting Luminos at login is E9 |
+
+Ranges, applied when the file is read, and for the controls to come:
 
 | Setting           | Range       | Setting         | Range      |
 | ----------------- | ----------- | --------------- | ---------- |
@@ -187,8 +220,8 @@ panel, never the overlay.
   the icon goes.
 - Closing the panel quits, because the overlay window would otherwise keep a process
   running that nobody can see. With `minimize_to_tray` it hides the panel instead.
-  On a desktop that shows no tray icon this leaves no way back to the panel, so the
-  control for this setting must say so.
+  On a desktop that shows no tray icon, starting Luminos again is the way back to the panel
+  (US-4.3.4), so the control for this setting must say so.
 - The close is caught in `Builder::on_window_event`. The run loop's own event comes
   too late to prevent it.
 
@@ -213,12 +246,12 @@ Open for A11Y-01 and A11Y-06:
 
 ## 8. Tests
 
-| Level         | Tool                                         | Covers                                                                         |
-| ------------- | -------------------------------------------- | ------------------------------------------------------------------------------ |
-| Components    | Vitest, Testing Library, jsdom               | 70 tests in 15 files, all passing on 2026-12-23                                |
-| Accessibility | jest-axe, `eslint-plugin-jsx-a11y`           | Every page and control. Add new ones to `ui/src/accessibility.test.tsx`        |
-| Commands      | `cargo nextest`                              | The inner functions, the event names, the capability file                      |
-| End to end    | WebdriverIO, `tauri-driver`, WebKitWebDriver | Zoom and mode, checked against the engine with `get_current_settings`; CI only |
+| Level         | Tool                                         | Covers                                                                                                                   |
+| ------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Components    | Vitest, Testing Library, jsdom               | 82 tests in 16 files, all passing on 2026-12-23                                                                          |
+| Accessibility | jest-axe, `eslint-plugin-jsx-a11y`           | Every page and control. Add new ones to `ui/src/accessibility.test.tsx`                                                  |
+| Commands      | `cargo nextest`                              | The inner functions, the event names, the capability file                                                                |
+| End to end    | WebdriverIO, `tauri-driver`, WebKitWebDriver | Zoom and mode, checked against the engine with `get_current_settings`, and a zoom level that survives a restart; CI only |
 
 - jsdom, because axe does not work with happy-dom.
 - jsdom does not move a slider with the arrow keys. Use `fireEvent.change`.

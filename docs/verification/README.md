@@ -24,7 +24,7 @@ desktop: the magnified picture flickers, because the overlay is hidden for every
 | jsdom, for the UI tests | Names, roles, states, behaviour                                                              | Contrast, layout, zoom, real focus                                                                                                                                            |
 
 GPU, input and application tests **skip themselves and pass** when they find no GPU
-adapter, `xdotool` or Xvfb. A green job does not prove that they ran.
+adapter, `xdotool`, Xvfb or window manager. A green job does not prove that they ran.
 
 ## State of CI on 2026-12-23
 
@@ -37,17 +37,18 @@ adapter, `xdotool` or Xvfb. A green job does not prove that they ran.
   at any time.
 - The history was rewritten on 2026-12-23 without changing a file. GitHub lists older runs
   under the old hashes; `140081c` was `7de4023`.
-- App Shell Tests pass since the 19 tests below are ignored.
+- App Shell Tests pass since the 24 tests below are ignored.
 - **A green job can hide a flaky test**, because the `ci` profile tries a failed one again.
   `render_pipeline_stale_frame_recovery` needed a second try on 2026-12-23: its surface was
   `Outdated`.
 - CI does not run ten X11 tests in `luminos-core`.
 
-## Open: 19 application tests that CI ignores
+## Open: 24 application tests that CI ignores
 
 These tests in `crates/luminos-app/tests/` start the real application on an Xvfb of
-their own and wait for lines in its log. They have been marked `#[ignore]` since
-2026-06-29.
+their own and wait for lines in its log. 19 have been marked `#[ignore]` since
+2026-06-29. The five of `settings_kept.rs` followed on 2026-12-23 as a precaution: they start
+the application in the same way and have never run on the runner.
 
 | Question           | Answer                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -58,10 +59,10 @@ their own and wait for lines in its log. They have been marked `#[ignore]` since
 | On a desktop       | On 2026-12-23, with an NVIDIA GPU: all 19 passed in five runs in a row, each ready in about a second. In three earlier runs, while the machine was compiling, 3 of 57 attempts failed in another way: the application was ready, but missed an event. In one case the cause is ours: the control panel is not told of a shortcut pressed before the first pass of the loop (`emit_state_events`) |
 
 ```bash
-pnpm --dir ui build    # needs Xvfb, picom and xdotool
+pnpm --dir ui build    # needs Xvfb, picom, xdotool, and openbox, xfwm4 or kwin_x11
 env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 cargo nextest run -p luminos-app \
   --features "tauri custom-protocol ci_platform_tests" --run-ignored all --test-threads 1
 ```
 
-**Rule:** un-ignore them only after several CI runs in a row were green with all 19
+**Rule:** un-ignore them only after several CI runs in a row were green with all 24
 switched on. One green run proves nothing about a test that fails now and then.

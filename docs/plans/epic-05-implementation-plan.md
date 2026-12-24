@@ -2,7 +2,7 @@
 
 | Field  | Value                                                                                                                                                                                       |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Status | Started. ST-1 is built and ST-11 is done; ST-13 comes now; everything else waits for E8 (P-10). P-01 to P-09 are proposals until their stories begin                                        |
+| Status | Started. ST-1 is built, ST-11 and ST-13 are done; everything else waits for E8 (P-10). P-01 to P-09 are proposals until their stories begin                                                 |
 | Owner  | Renato Oliveira                                                                                                                                                                             |
 | Scope  | BRD §9.5 (US-5.1 to US-5.4), the repairs of US-2.1, US-3.1, US-3.2 and US-4.1 to US-4.3, plus every global requirement for what E5 delivers, and the measurements the BRD asks for (R4, R5) |
 | Inputs | [BRD.md](../BRD.md), [TECH_STACK.md](../TECH_STACK.md), [rendering](../design/rendering.md), [platform back ends](../design/platform-backends.md)                                           |
@@ -24,9 +24,9 @@ What exists:
 - the `set_magnification_mode` command, and a mode selector in the control panel;
 - `HotkeyAction::CycleMode`, without a shortcut and without an effect.
 
-What is broken, found on 2026-12-23 by running the shipped crates. Two more are
-repaired: a zoom level that hardly changed the picture (US-2.1, ST-1), and dependencies with
-known holes (SEC-07, ST-11):
+What is broken, found on 2026-12-23 by running the shipped crates. Three more are
+repaired: a zoom level that hardly changed the picture (US-2.1, ST-1), dependencies with
+known holes (SEC-07, ST-11), and settings that were lost at exit (US-4.2, ST-13):
 
 - **Shortcuts and tracking stop when another window is in use** (US-3.1, US-3.2). The
   input monitor asks the root window for ordinary XInput2 events, which X gives to the
@@ -34,8 +34,6 @@ known holes (SEC-07, ST-11):
   server has no focused window.
 - **A shortcut repeats while it is held**, so holding Ctrl+Alt+8 turns magnification
   on and off about ten times a second (A11Y-07.3).
-- **Settings are lost at exit** (US-4.2). The engine can save them, but the control
-  panel never asks it to.
 
 What is missing:
 
@@ -67,6 +65,9 @@ What is missing:
 | P-12 | Decided by the owner on 2026-12-23. The view slides in proportion to the pointer, as GNOME's magnifier does by default and KWin's can, so that the real pointer always lies on what it points at. The still central area, the panning at the edges and the easing are gone. The pointer stays small until E6 can enlarge it.                                                           |
 | P-13 | Decided by the owner on 2026-12-23. X11 displays scaled to 150% or 200% are repaired with our own capture in ST-3, not in ST-1, because `xcap` itself refuses the regions. Until then they do not work, and the documents say so.                                                                                                                                                      |
 | P-14 | Decided by the owner on 2026-12-23. CI fails on a high or critical advisory in `ui/` or `e2e/`, build and test tools included (D-44).                                                                                                                                                                                                                                                  |
+| P-15 | Decided by the owner on 2026-12-23. Whether magnification is on is remembered like any other setting, on and off alike. Rejected: always starting switched off, as before.                                                                                                                                                                                                             |
+| P-16 | Decided by the owner on 2026-12-23. Of a damaged settings file, only the values that cannot be read return to their defaults. NFR-06 is reworded: it asked for all defaults.                                                                                                                                                                                                           |
+| P-17 | Decided by the owner on 2026-12-23. A second start shows the control panel of the first and ends (US-4.3.4). It is built with the standard library, not with Tauri's plugin (D-46).                                                                                                                                                                                                    |
 
 ## 3. Design
 
@@ -222,30 +223,37 @@ which runs the checks of `ui/` and fails on high and critical advisories (P-14).
 - When frames stay slow, the frame rate or the internal resolution is halved until they
   recover, and a setting turns that off
   ([rendering](../design/rendering.md#10-lowering-quality-nfr-08)).
+- A second start that gets no answer from the first says so on the screen, not only in the log.
 - The control panel has a layout for 400% zoom.
 
 Tests: the application under Xvfb without a compositor, with a capture that fails on
 purpose, and with a session bus but no tray. The layout is checked by hand at 400%.
 
-**ST-13 Settings that are kept** (US-4.2, NFR-06, SEC-05)
+**ST-13 Settings that are kept** (US-4.2, US-4.3.4, NFR-06, SEC-05)
+
+Done on 2026-12-23, with P-15 to P-17:
 
 - The engine saves shortly after a change, whoever made it, and at exit.
 - A file without a newer field keeps the user's other settings, and values read from it are
   limited to their range.
-- A file that is not valid UTF-8 is backed up and replaced like any other damaged file.
-  Today it is neither, and nothing can be saved in that session.
-- The control panel says when a damaged file was replaced, and when the settings cannot be
+- A file that is not valid UTF-8 is treated like any other damaged file.
+- The control panel says when a damaged file was repaired, and when the settings cannot be
   read or saved.
+- Luminos runs once per user.
 
-Tests: a change from the control panel and one from a shortcut are in the file within 100 ms
-and survive a kill; reading old, damaged, out-of-range and non-UTF-8 files; an end-to-end
-test that changes the zoom level, restarts the application and finds it again.
+How it works is in [control-panel.md](../design/control-panel.md#4-settings-and-the-file), what
+was tested in [E4](../verification/E4.md). The choice to stay in the tray still has no control
+(ST-9).
+
+Tests: a change from the control panel and one from a shortcut survive a kill, and one that could
+not be saved is saved at exit; reading old, damaged, out-of-range and non-UTF-8 files; a second
+start under a window manager; an end-to-end test that changes the zoom level, restarts the
+application and finds it again. The 100 ms of NFR-06 are measured, not asserted: on a busy disk
+one flushed write can take longer than that, whatever Luminos does.
 
 ## 5. Order and status
 
-**Now:** ST-13. ST-1 and ST-11 are done.
-
-**Then E8,** in a plan of its own. US-8.1.1 asks for everything that E2 to E4 deliver, so
+**Now:** E8, in a plan of its own. ST-1, ST-11 and ST-13 are done. US-8.1.1 asks for everything that E2 to E4 deliver, so
 that plan takes over what they still lack on Wayland:
 
 - from ST-4, the removal of the unfinished modes from the selector (P-06);
@@ -275,34 +283,34 @@ helps S1, so it is started first if S1 needs it.
 | ST-10 | ST-3, ST-6, ST-7 | After E8                                              |
 | ST-11 | —                | Done on 2026-12-23                                    |
 | ST-12 | ST-1             | After E8                                              |
-| ST-13 | —                | Not started                                           |
+| ST-13 | —                | Done on 2026-12-23                                    |
 
 ## 6. Verification
 
-| Requirement              | How                                                                                                  |
-| ------------------------ | ---------------------------------------------------------------------------------------------------- |
-| US-1.1                   | A CI run with every check, green                                                                     |
-| US-2.1, US-4.1.1         | ST-1's test of the size of the picture; by hand on a real desktop                                    |
-| US-3.1, US-3.2, US-4.1.2 | ST-2's tests with a focused window, other layouts and a held key; by hand on two desktops            |
-| US-4.1.3, US-4.3         | Component tests; the tray menu used by hand                                                          |
-| US-4.2, NFR-06, SEC-05   | The tests of ST-13                                                                                   |
-| US-5.1                   | Unit tests of the geometry; Xvfb tests of position, size and struts; by hand on three desktops       |
-| US-5.2                   | Unit and property tests of the regions; shader tests with software rendering; by hand                |
-| US-5.3                   | Unit tests of the cycle; an Xvfb test that sends the shortcut; component tests in the panel          |
-| US-5.4, A11Y-07.3        | ST-3's test, the held-key test, and a look at a real screen                                          |
-| A11Y-01, A11Y-04.2       | axe checks and keyboard tests for each new control and message; a pass with Orca                     |
-| A11Y-02                  | The input-passthrough tests, extended to the strip and the lens; ST-12's tests                       |
-| A11Y-03                  | Orca running through ST-2's manual pass; no key but our own is grabbed (test)                        |
-| A11Y-05.1                | The table in keymap.md against `hotkeys.rs`                                                          |
-| A11Y-06                  | The view has no easing (P-12); the panel by hand in dark mode, high contrast and with reduced motion |
-| A11Y-07.1, A11Y-07.2     | ST-1's tests of the view, with the pointer on every row and column of the screen                     |
-| SEC-01                   | A test that no log at any level holds pixels or keys                                                 |
-| SEC-04                   | The capability test; tests that commands limit their values                                          |
-| SEC-07                   | `cargo deny`, `cargo audit` and the npm audit in CI                                                  |
-| NFR-01 to NFR-03         | ST-10                                                                                                |
-| NFR-07                   | A test from a command and from a shortcut to the next frame                                          |
-| NFR-08                   | A test with artificially slow frames: the notice, the lower quality, the way back, and the setting   |
-| NFR-09                   | The application ended and killed under Xvfb: no process, no strut, no window left                    |
+| Requirement                      | How                                                                                                  |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| US-1.1                           | A CI run with every check, green                                                                     |
+| US-2.1, US-4.1.1                 | ST-1's test of the size of the picture; by hand on a real desktop                                    |
+| US-3.1, US-3.2, US-4.1.2         | ST-2's tests with a focused window, other layouts and a held key; by hand on two desktops            |
+| US-4.1.3, US-4.3.1 to US-4.3.3   | Component tests; the tray menu used by hand                                                          |
+| US-4.2, US-4.3.4, NFR-06, SEC-05 | The tests of ST-13                                                                                   |
+| US-5.1                           | Unit tests of the geometry; Xvfb tests of position, size and struts; by hand on three desktops       |
+| US-5.2                           | Unit and property tests of the regions; shader tests with software rendering; by hand                |
+| US-5.3                           | Unit tests of the cycle; an Xvfb test that sends the shortcut; component tests in the panel          |
+| US-5.4, A11Y-07.3                | ST-3's test, the held-key test, and a look at a real screen                                          |
+| A11Y-01, A11Y-04.2               | axe checks and keyboard tests for each new control and message; a pass with Orca                     |
+| A11Y-02                          | The input-passthrough tests, extended to the strip and the lens; ST-12's tests                       |
+| A11Y-03                          | Orca running through ST-2's manual pass; no key but our own is grabbed (test)                        |
+| A11Y-05.1                        | The table in keymap.md against `hotkeys.rs`                                                          |
+| A11Y-06                          | The view has no easing (P-12); the panel by hand in dark mode, high contrast and with reduced motion |
+| A11Y-07.1, A11Y-07.2             | ST-1's tests of the view, with the pointer on every row and column of the screen                     |
+| SEC-01                           | A test that no log at any level holds pixels or keys                                                 |
+| SEC-04                           | The capability test; tests that commands limit their values                                          |
+| SEC-07                           | `cargo deny`, `cargo audit` and the npm audit in CI                                                  |
+| NFR-01 to NFR-03                 | ST-10                                                                                                |
+| NFR-07                           | A test from a command and from a shortcut to the next frame                                          |
+| NFR-08                           | A test with artificially slow frames: the notice, the lower quality, the way back, and the setting   |
+| NFR-09                           | The application ended and killed under Xvfb: no process, no strut, no window left                    |
 
 Out of scope: several monitors (E16), other tracking targets (E7) and a split view
 (E16).

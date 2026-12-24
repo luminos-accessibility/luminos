@@ -28,7 +28,8 @@ quits.
 
 **This covers only a part.** With a session bus but without a tray, Luminos believes
 that the icon is there. With `minimize_to_tray` on, closing the control panel then hides
-it with no icon to bring it back (US-4.3). Asking D-Bus whether anyone owns
+it with no icon to bring it back. Starting Luminos again shows it, tested on X11
+(US-4.3.4), but nothing tells the user so. Asking D-Bus whether anyone owns
 `org.kde.StatusNotifierWatcher` would find that out.
 
 Guarded by the `tray_session_bus_*` tests in `tray.rs`, and by

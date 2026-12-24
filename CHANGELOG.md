@@ -13,6 +13,9 @@ What changed for people who use Luminos. The format follows
 - Global shortcuts to zoom in and out, turn magnification on and off, and return to
   the default zoom (US-3.2).
 - A control panel with a zoom slider, and a tray icon (US-4.1, US-4.3).
+- Settings are kept, and magnification is on after a start if it was on before. If the
+  settings file is damaged, Luminos keeps what it can read and says so (US-4.2).
+- Starting Luminos again brings its control panel to the front, on X11 (US-4.3.4).
 
 ### Known limitations
 
@@ -22,5 +25,4 @@ What changed for people who use Luminos. The format follows
 - Displays with a scaling factor, such as 150% or 200%, do not work.
 - Shortcuts and pointer tracking stop while another window is in use, and a held
   shortcut repeats (US-3.1, US-3.2).
-- Changed settings are lost when Luminos quits (US-4.2).
 - The Lens and Docked choices in the control panel do nothing yet (US-5.1, US-5.2).

@@ -1,12 +1,12 @@
 # Luminos — Business Requirements Document
 
-| Field        | Value                                                                       |
-| ------------ | --------------------------------------------------------------------------- |
-| Status       | v1.0                                                                        |
-| Owner        | Renato Oliveira                                                             |
-| Last updated | 2026-12-23                                                                  |
-| Scope        | Twenty epics; E1 to E4 are built; E8 is next, after one more repair from E5 |
-| Companions   | [TECH_STACK.md](TECH_STACK.md), [plans](plans/), [research](research/)      |
+| Field        | Value                                                                  |
+| ------------ | ---------------------------------------------------------------------- |
+| Status       | v1.0                                                                   |
+| Owner        | Renato Oliveira                                                        |
+| Last updated | 2026-12-23                                                             |
+| Scope        | Twenty epics; E1 to E4 are built; E8 is next                           |
+| Companions   | [TECH_STACK.md](TECH_STACK.md), [plans](plans/), [research](research/) |
 
 The keywords MUST, MUST NOT, SHOULD, SHOULD NOT and MAY follow
 [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119). This document says **what**
@@ -312,17 +312,17 @@ Measured on the reference hardware: an integrated GPU (Intel UHD 630 or
 equivalent) and 8 GB of memory, unless a row says otherwise. A number that is missing here
 or in another list was withdrawn or, in §14, answered; numbers are not reused.
 
-| ID     | Requirement                                                                                                                                                                              |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| NFR-01 | **Smooth.** The overlay draws 60 frames per second; the 99th percentile of the frame time is below 20 ms, and no frame takes longer than 33 ms.                                          |
-| NFR-02 | **Ready quickly.** Magnification can be turned on within 2 s of starting the application, and never later than 3 s.                                                                      |
-| NFR-03 | **Light.** Luminos uses less than 1 GB of memory in normal use, and never more than 4 GB, with every model loaded.                                                                       |
-| NFR-04 | **Speaks promptly.** With the voice Luminos suggests first, once it is downloaded, speech starts within 200 ms of asking for it; the 99th percentile is below 300 ms.                    |
-| NFR-06 | **Settings are safe.** A change is saved within 100 ms and survives a crash or a power cut. A damaged file is backed up and replaced by defaults, with a message.                        |
-| NFR-07 | **Immediate.** A change made in the control panel or by shortcut shows in the overlay within one frame of being applied, and the other surface shows the new value.                      |
-| NFR-08 | **Degrades with notice.** When the computer cannot hold NFR-01, Luminos says so and lowers quality before it lets the view stutter. The user can turn the automatic part off.            |
-| NFR-09 | **Clean exit.** Quitting or crashing leaves no process, no reserved screen space and no hidden window behind.                                                                            |
-| NFR-10 | **Same everywhere.** Shortcuts, settings and their names are the same on every platform, except where the operating system, its screen reader or the keyboard layout needs a key (OQ-9). |
+| ID     | Requirement                                                                                                                                                                                                              |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| NFR-01 | **Smooth.** The overlay draws 60 frames per second; the 99th percentile of the frame time is below 20 ms, and no frame takes longer than 33 ms.                                                                          |
+| NFR-02 | **Ready quickly.** Magnification can be turned on within 2 s of starting the application, and never later than 3 s.                                                                                                      |
+| NFR-03 | **Light.** Luminos uses less than 1 GB of memory in normal use, and never more than 4 GB, with every model loaded.                                                                                                       |
+| NFR-04 | **Speaks promptly.** With the voice Luminos suggests first, once it is downloaded, speech starts within 200 ms of asking for it; the 99th percentile is below 300 ms.                                                    |
+| NFR-06 | **Settings are safe.** A change is saved within 100 ms and survives a crash or a power cut. Of a damaged file, what can be read is kept and the rest gets its default; the old file is backed up, and a message says so. |
+| NFR-07 | **Immediate.** A change made in the control panel or by shortcut shows in the overlay within one frame of being applied, and the other surface shows the new value.                                                      |
+| NFR-08 | **Degrades with notice.** When the computer cannot hold NFR-01, Luminos says so and lowers quality before it lets the view stutter. The user can turn the automatic part off.                                            |
+| NFR-09 | **Clean exit.** Quitting or crashing leaves no process, no reserved screen space and no hidden window behind.                                                                                                            |
+| NFR-10 | **Same everywhere.** Shortcuts, settings and their names are the same on every platform, except where the operating system, its screen reader or the keyboard layout needs a key (OQ-9).                                 |
 
 ## 9. Epics
 
@@ -333,32 +333,32 @@ names. The order of the table is the order of delivery; the sections below it go
 implementation stories lives in `docs/plans/epic-NN-implementation-plan.md`, not
 here.
 
-| Epic | Delivers                                                 | Platform     | Status                              |
-| ---- | -------------------------------------------------------- | ------------ | ----------------------------------- |
-| E1   | Foundation: workspace, platform interfaces, CI           | —            | Built (2026-03-28)                  |
-| E2   | Screen capture and GPU magnification                     | Linux X11    | Built (2026-03-28)                  |
-| E3   | Pointer tracking and keyboard shortcuts                  | Linux X11    | Built (2026-03-29)                  |
-| E4   | Control panel, saved settings and tray                   | Linux X11    | Built (2026-06-05)                  |
-| E8   | Wayland                                                  | Linux        | Next, after one more repair from E5 |
-| E5   | Lens and docked modes; repairs of what is built          | Linux        | Started; the modes follow E8        |
-| E6   | Colours, pointer aids, sharper scaling                   | Linux        | Planned                             |
-| E7   | Follow the keyboard; choose your shortcuts               | Linux        | Planned                             |
-| E9   | Install and update; profiles                             | Linux        | Planned                             |
-| E10  | Speech engine                                            | Linux        | Planned                             |
-| E11  | Reading aloud                                            | Linux        | Planned                             |
-| E12  | macOS                                                    | macOS        | Planned                             |
-| E13  | Sharp text at high zoom                                  | Linux, macOS | Planned                             |
-| E14  | Text in images; image descriptions                       | Linux, macOS | Planned                             |
-| E15  | OpenBSD                                                  | OpenBSD      | Planned                             |
-| E16  | Several monitors, orientation aids, presets, setup guide | All so far   | Planned                             |
-| E17  | Windows magnification                                    | Windows      | Planned                             |
-| E18  | Windows speech, focus tracking and installer             | Windows      | Planned                             |
-| E19  | Plugins                                                  | All          | Planned                             |
-| E20  | Organisations, languages, per-application profiles       | All          | Planned                             |
+| Epic | Delivers                                                 | Platform     | Status                       |
+| ---- | -------------------------------------------------------- | ------------ | ---------------------------- |
+| E1   | Foundation: workspace, platform interfaces, CI           | —            | Built (2026-03-28)           |
+| E2   | Screen capture and GPU magnification                     | Linux X11    | Built (2026-03-28)           |
+| E3   | Pointer tracking and keyboard shortcuts                  | Linux X11    | Built (2026-03-29)           |
+| E4   | Control panel, saved settings and tray                   | Linux X11    | Built (2026-06-05)           |
+| E8   | Wayland                                                  | Linux        | Next                         |
+| E5   | Lens and docked modes; repairs of what is built          | Linux        | Started; the modes follow E8 |
+| E6   | Colours, pointer aids, sharper scaling                   | Linux        | Planned                      |
+| E7   | Follow the keyboard; choose your shortcuts               | Linux        | Planned                      |
+| E9   | Install and update; profiles                             | Linux        | Planned                      |
+| E10  | Speech engine                                            | Linux        | Planned                      |
+| E11  | Reading aloud                                            | Linux        | Planned                      |
+| E12  | macOS                                                    | macOS        | Planned                      |
+| E13  | Sharp text at high zoom                                  | Linux, macOS | Planned                      |
+| E14  | Text in images; image descriptions                       | Linux, macOS | Planned                      |
+| E15  | OpenBSD                                                  | OpenBSD      | Planned                      |
+| E16  | Several monitors, orientation aids, presets, setup guide | All so far   | Planned                      |
+| E17  | Windows magnification                                    | Windows      | Planned                      |
+| E18  | Windows speech, focus tracking and installer             | Windows      | Planned                      |
+| E19  | Plugins                                                  | All          | Planned                      |
+| E20  | Organisations, languages, per-application profiles       | All          | Planned                      |
 
 **"Built" means that the code exists, not that the epic is done** by
 [§11.2](#112-when-an-epic-is-done). Known not to hold today: parts of US-1.1, US-2.1,
-US-3.1, US-3.2, US-4.1, US-4.2.1 and parts of US-4.3. Two defects are expected to
+US-3.1, US-3.2, US-4.1 and parts of US-4.3. Two defects are expected to
 keep Luminos from being usable on a real X11 desktop, and both are repaired after E8. The
 overlay is hidden for every captured frame, so the picture flickers: on a virtual display
 the plain desktop showed most of the time (US-5.4, R3). Shortcuts stop while another window
@@ -416,7 +416,8 @@ follows E9 ([VERSIONING.md](../VERSIONING.md), OQ-1).
 
 **US-4.2 — Settings are remembered.**
 
-1. After a restart, Luminos opens with the settings it had.
+1. After a restart, Luminos opens with the settings it had. The screen is magnified if it
+   was before.
 2. A damaged settings file never stops Luminos from starting (NFR-06).
 
 **US-4.3 — Luminos stays out of the way, and leaves when told to.**
@@ -427,14 +428,16 @@ follows E9 ([VERSIONING.md](../VERSIONING.md), OQ-1).
    the tray.
 3. Until E8, Luminos is for X11 sessions. On a Wayland session it starts, and the
    control panel says that magnification is limited there.
+4. Luminos runs once per user. Starting it again shows the control panel of the one that
+   runs, also when that was hidden.
 
 ### 9.5 E5 — Lens and docked modes
 
 The user chooses how much of the screen the magnified view takes, and keeps the
 rest of the desktop in sight, on X11 and on Wayland.
 
-The epic also repairs what E2 to E4 left broken. The zoom level of US-2.1.1 is
-repaired, and US-4.2 is made to hold before E8 begins, because Wayland needs both. What
+The epic also repairs what E2 to E4 left broken. The zoom level of US-2.1.1 and the settings
+of US-4.2 are repaired already, because Wayland needs both. What
 concerns X11 alone follows after E8: the flicker, which keeps US-2.1.1 from holding there
 (US-5.4), and US-3.1 and US-3.2.
 

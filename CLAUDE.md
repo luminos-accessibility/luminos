@@ -5,10 +5,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project status
 
 E1 to E4 are built: a full-screen magnifier for Linux X11 with pointer tracking,
-global shortcuts, a control panel, a settings file and a tray icon. ST-1 and
-ST-11 of `docs/plans/epic-05-implementation-plan.md` repaired the zoom level and the
-dependencies. Next come ST-13, and then E8, Wayland, whose plan does not exist yet. The rest of E5, the lens and docked modes, follows
-E8. Nothing has been released: there are no
+global shortcuts, a control panel, a settings file and a tray icon. ST-1, ST-11 and
+ST-13 of `docs/plans/epic-05-implementation-plan.md` repaired the zoom level, the
+dependencies and the settings. Next comes E8, Wayland, whose plan does not exist yet. The
+rest of E5, the lens and docked modes, follows E8. Nothing has been released: there are no
 tags and no packages, and 1.0.0 follows E9 (`VERSIONING.md`).
 
 Things that are easy to get wrong:
@@ -18,8 +18,6 @@ Things that are easy to get wrong:
   every captured frame (ST-3), and input stops while another window has the focus (ST-2).
   Both concern X11 and wait until after E8.
 - Scaled X11 displays (150%, 200%) do not work until ST-3.
-- Nothing saves the settings: the `save_settings` command exists, but the control
-  panel never calls it (ST-13, before E8).
 - CI can break without a change of ours: it takes the newest Rust, the newest Ubuntu image
   and the advisories of the day. Look at the last run on `main` before you blame a change.
 - The control panel offers Lens and Docked, but the engine draws full-screen only.
@@ -185,7 +183,11 @@ you change it, change this section too.
   session to try it. Wayland variables also mislead the capture library in tests:
   unset them or use a private Xvfb.
 - Closing the control panel quits the app unless `minimize_to_tray` is on.
-- 19 tests that start the real app are `#[ignore]`d because they start too slowly on
+- Luminos runs once per user: a second start only shows the control panel of the first. Give
+  a test run its own `XDG_RUNTIME_DIR` and `XDG_CONFIG_HOME`, or it finds yours.
+- A new setting needs a default, a range in `AppSettings::limited_to_ranges` and a field in
+  the Zod schema. Only `StateManager` changes settings; that is what has them saved.
+- 24 tests that start the real app are `#[ignore]`d because they start too slowly on
   CI's runners. Run them with `--run-ignored all`. Don't un-ignore them before the
   conditions in `docs/verification/README.md` are met.
 - Tests that need an invalid display use `:54321`; `xvfb-run` itself takes `:99`.
