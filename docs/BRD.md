@@ -1,12 +1,12 @@
 # Luminos — Business Requirements Document
 
-| Field        | Value                                                                   |
-| ------------ | ----------------------------------------------------------------------- |
-| Status       | v1.0                                                                    |
-| Owner        | Renato Oliveira                                                         |
-| Last updated | 2026-12-23                                                              |
-| Scope        | Twenty epics; E1 to E4 are built; E8 is next, after two repairs from E5 |
-| Companions   | [TECH_STACK.md](TECH_STACK.md), [plans](plans/), [research](research/)  |
+| Field        | Value                                                                       |
+| ------------ | --------------------------------------------------------------------------- |
+| Status       | v1.0                                                                        |
+| Owner        | Renato Oliveira                                                             |
+| Last updated | 2026-12-23                                                                  |
+| Scope        | Twenty epics; E1 to E4 are built; E8 is next, after one more repair from E5 |
+| Companions   | [TECH_STACK.md](TECH_STACK.md), [plans](plans/), [research](research/)      |
 
 The keywords MUST, MUST NOT, SHOULD, SHOULD NOT and MAY follow
 [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119). This document says **what**
@@ -333,36 +333,37 @@ names. The order of the table is the order of delivery; the sections below it go
 implementation stories lives in `docs/plans/epic-NN-implementation-plan.md`, not
 here.
 
-| Epic | Delivers                                                 | Platform     | Status                          |
-| ---- | -------------------------------------------------------- | ------------ | ------------------------------- |
-| E1   | Foundation: workspace, platform interfaces, CI           | —            | Built (2026-03-28)              |
-| E2   | Screen capture and GPU magnification                     | Linux X11    | Built (2026-03-28)              |
-| E3   | Pointer tracking and keyboard shortcuts                  | Linux X11    | Built (2026-03-29)              |
-| E4   | Control panel, saved settings and tray                   | Linux X11    | Built (2026-06-05)              |
-| E8   | Wayland                                                  | Linux        | Next, after two repairs from E5 |
-| E5   | Lens and docked modes; repairs of what is built          | Linux        | Started; the modes follow E8    |
-| E6   | Colours, pointer aids, sharper scaling                   | Linux        | Planned                         |
-| E7   | Follow the keyboard; choose your shortcuts               | Linux        | Planned                         |
-| E9   | Install and update; profiles                             | Linux        | Planned                         |
-| E10  | Speech engine                                            | Linux        | Planned                         |
-| E11  | Reading aloud                                            | Linux        | Planned                         |
-| E12  | macOS                                                    | macOS        | Planned                         |
-| E13  | Sharp text at high zoom                                  | Linux, macOS | Planned                         |
-| E14  | Text in images; image descriptions                       | Linux, macOS | Planned                         |
-| E15  | OpenBSD                                                  | OpenBSD      | Planned                         |
-| E16  | Several monitors, orientation aids, presets, setup guide | All so far   | Planned                         |
-| E17  | Windows magnification                                    | Windows      | Planned                         |
-| E18  | Windows speech, focus tracking and installer             | Windows      | Planned                         |
-| E19  | Plugins                                                  | All          | Planned                         |
-| E20  | Organisations, languages, per-application profiles       | All          | Planned                         |
+| Epic | Delivers                                                 | Platform     | Status                              |
+| ---- | -------------------------------------------------------- | ------------ | ----------------------------------- |
+| E1   | Foundation: workspace, platform interfaces, CI           | —            | Built (2026-03-28)                  |
+| E2   | Screen capture and GPU magnification                     | Linux X11    | Built (2026-03-28)                  |
+| E3   | Pointer tracking and keyboard shortcuts                  | Linux X11    | Built (2026-03-29)                  |
+| E4   | Control panel, saved settings and tray                   | Linux X11    | Built (2026-06-05)                  |
+| E8   | Wayland                                                  | Linux        | Next, after one more repair from E5 |
+| E5   | Lens and docked modes; repairs of what is built          | Linux        | Started; the modes follow E8        |
+| E6   | Colours, pointer aids, sharper scaling                   | Linux        | Planned                             |
+| E7   | Follow the keyboard; choose your shortcuts               | Linux        | Planned                             |
+| E9   | Install and update; profiles                             | Linux        | Planned                             |
+| E10  | Speech engine                                            | Linux        | Planned                             |
+| E11  | Reading aloud                                            | Linux        | Planned                             |
+| E12  | macOS                                                    | macOS        | Planned                             |
+| E13  | Sharp text at high zoom                                  | Linux, macOS | Planned                             |
+| E14  | Text in images; image descriptions                       | Linux, macOS | Planned                             |
+| E15  | OpenBSD                                                  | OpenBSD      | Planned                             |
+| E16  | Several monitors, orientation aids, presets, setup guide | All so far   | Planned                             |
+| E17  | Windows magnification                                    | Windows      | Planned                             |
+| E18  | Windows speech, focus tracking and installer             | Windows      | Planned                             |
+| E19  | Plugins                                                  | All          | Planned                             |
+| E20  | Organisations, languages, per-application profiles       | All          | Planned                             |
 
 **"Built" means that the code exists, not that the epic is done** by
 [§11.2](#112-when-an-epic-is-done). Known not to hold today: parts of US-1.1, US-2.1,
-US-3.1, US-3.2, US-4.1, US-4.2.1 and parts of US-4.3. Two defects keep Luminos from being
-usable on a real desktop. The zoom level hardly changes the picture (US-2.1), which is
-repaired before E8 begins. Shortcuts stop on X11 while another window is in use (US-3.1,
-US-3.2), which is repaired after it. What was and was not
-verified is in [verification/](verification/README.md).
+US-3.1, US-3.2, US-4.1, US-4.2.1 and parts of US-4.3. Two defects are expected to
+keep Luminos from being usable on a real X11 desktop, and both are repaired after E8. The
+overlay is hidden for every captured frame, so the picture flickers: on a virtual display
+the plain desktop showed most of the time (US-5.4, R3). Shortcuts stop while another window
+is in use (US-3.1, US-3.2). X11 displays with a scaling factor do not work either (R10).
+What was and was not verified is in [verification/](verification/README.md).
 
 Nothing has been released: E1 to E4 run from source. 1.0.0, the first stable release,
 follows E9 ([VERSIONING.md](../VERSIONING.md), OQ-1).
@@ -388,8 +389,9 @@ follows E9 ([VERSIONING.md](../VERSIONING.md), OQ-1).
 
 **US-3.1 — The view follows the pointer.**
 
-1. Small pointer movements inside the central area leave the view still; the view
-   pans smoothly as the pointer nears an edge.
+1. The view moves with the pointer, in proportion to its place on the screen. The
+   pointer always lies on what it points at, so a click reaches what the user sees
+   under it.
 2. Every corner of the screen can be reached at every zoom level.
 
 **US-3.2 — Control magnification without leaving the application.**
@@ -431,8 +433,10 @@ follows E9 ([VERSIONING.md](../VERSIONING.md), OQ-1).
 The user chooses how much of the screen the magnified view takes, and keeps the
 rest of the desktop in sight, on X11 and on Wayland.
 
-The epic also repairs what E2 to E4 left broken. US-2.1.1 and US-4.2 are made to hold before
-E8 begins, because Wayland needs them too; US-3.1 and US-3.2 on X11 follow after E8.
+The epic also repairs what E2 to E4 left broken. The zoom level of US-2.1.1 is
+repaired, and US-4.2 is made to hold before E8 begins, because Wayland needs both. What
+concerns X11 alone follows after E8: the flicker, which keeps US-2.1.1 from holding there
+(US-5.4), and US-3.1 and US-3.2.
 
 **US-5.1 — Keep a magnified strip along one edge.**
 
@@ -797,13 +801,13 @@ schedule. Anything else can be weighed.
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | R1  | Drawing text again at high zoom may not be feasible across applications; the commercial engines took decades.                                                                                                                                        | E13         | Scaling that rebuilds the edges of letters comes first, with E6 (US-6.3), and sets the bar. A **spike** then decides whether drawing text again adds enough. Partial coverage is acceptable, wrong text is not. |
 | R2  | Wayland gives an application no general way to capture the screen without its own overlay, to stay on top, to see global keys, or to learn where a window is, and compositors differ. The permission dialog must be read before magnification works. | E5 to E8    | **Spike** per compositor family, the first step of E8. Steering the desktop's own magnifier may be the better way on some. Say what is impossible instead of hiding it (US-8.1.1).                              |
-| R3  | Keeping the overlay out of its own capture is expected to make it flicker today, because it is hidden for every captured frame. Nobody has recorded how it looks.                                                                                    | E5, E8      | On X11, a **spike** in E5 for another way to keep it out; on Wayland, the spike of R2. US-5.4 blocks the release.                                                                                               |
+| R3  | Keeping the overlay out of its own capture makes it flicker today, because it is hidden for every captured frame. On a virtual display the plain desktop showed most of the time (2026-12-23). Nobody has looked at a real one.                      | E5, E8      | On X11, a **spike** in E5 for another way to keep it out; on Wayland, the spike of R2. US-5.4 blocks the release.                                                                                               |
 | R4  | X11 capture may be too slow for large areas at low zoom on high-resolution displays.                                                                                                                                                                 | E2 to E7    | Measure on real hardware in E5; shared-memory capture is the known remedy.                                                                                                                                      |
 | R5  | Frame time, start-up time and memory have not been measured on the reference hardware; CI has only software rendering.                                                                                                                               | All         | Measure from E8 on and record it. Until then no document claims these targets are met.                                                                                                                          |
 | R6  | Neural speech may start too late on slow processors.                                                                                                                                                                                                 | E10         | **Spike** on the slowest supported computer, with a fast, smaller voice (Piper) beside the natural one (Kokoro). The system's voice is the last fallback.                                                       |
 | R8  | Many applications report little or nothing to accessibility interfaces.                                                                                                                                                                              | E7, E11     | Fall back to the pointer and to the selection; text recognition arrives with E14.                                                                                                                               |
 | R9  | An overlay above everything may disturb NVDA or JAWS. Staying above windows of elevated programs may need an installation by an administrator.                                                                                                       | E17, E18    | **Spike** with both screen readers before E17 is planned; US-18.2 gates the release.                                                                                                                            |
-| R10 | Scaling factors and monitor layouts are handled differently by every platform. On X11 a screen at 200% is already reported too small.                                                                                                                | E5, E8, E16 | One coordinate convention in the code; test at 100%, 150% and 200% from the repair of the zoom level on.                                                                                                        |
+| R10 | Scaling factors and monitor layouts are handled differently by every platform. On X11 a scaled screen is reported too small, so scaled X11 displays do not work yet.                                                                                 | E5, E8, E16 | One coordinate convention in the code; test at 100%, 150% and 200%, on Wayland in E8 and on X11 with the capture that replaces the present one.                                                                 |
 | R11 | OpenBSD has limited GPU drivers and audio support, no hosted CI, and our capture library does not build there.                                                                                                                                       | E15         | A virtual machine as test host; capture through our own X11 code.                                                                                                                                               |
 | R12 | Fast-moving or single-maintainer dependencies (graphics, windowing, capture, speech) can break or be abandoned, as sherpa-rs was.                                                                                                                    | All         | Exact pins, one interface per platform service, planned upgrades between epics.                                                                                                                                 |
 | R13 | One maintainer, twenty epics, and users who depend on the tool every day.                                                                                                                                                                            | All         | Every epic is usable by itself. Funding and maintainers before breadth.                                                                                                                                         |

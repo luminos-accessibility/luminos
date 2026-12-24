@@ -8,8 +8,8 @@ What changed for people who use Luminos. The format follows
 
 ### Added
 
-- Full-screen magnification from 1.5x to 20x on Linux X11, following the pointer
-  (US-2.1, US-3.1).
+- Full-screen magnification from 1.5x to 20x on Linux X11. The view slides with the
+  pointer, which always lies on what it points at (US-2.1, US-3.1).
 - Global shortcuts to zoom in and out, turn magnification on and off, and return to
   the default zoom (US-3.2).
 - A control panel with a zoom slider, and a tray icon (US-4.1, US-4.3).
@@ -18,9 +18,9 @@ What changed for people who use Luminos. The format follows
 
 - Magnification needs an X11 session. On Wayland the application starts, but its
   magnification is limited until E8 (US-4.3.3).
-- The zoom level hardly changes the size of the picture (US-2.1).
+- The magnified picture flickers (US-5.4).
+- Displays with a scaling factor, such as 150% or 200%, do not work.
 - Shortcuts and pointer tracking stop while another window is in use, and a held
   shortcut repeats (US-3.1, US-3.2).
 - Changed settings are lost when Luminos quits (US-4.2).
-- The overlay can flicker (US-5.4), and the Lens and Docked choices in the control
-  panel do nothing yet (US-5.1, US-5.2).
+- The Lens and Docked choices in the control panel do nothing yet (US-5.1, US-5.2).

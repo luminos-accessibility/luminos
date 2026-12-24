@@ -2,7 +2,7 @@
 
 | Field  | Value                                                                                                                                                                                       |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Status | Started. ST-1, ST-13 and the rest of ST-11 come now; everything else waits for E8 (P-10). P-01 to P-09 are proposals until their stories begin                                              |
+| Status | Started. ST-1 is built; ST-13 and the rest of ST-11 come now; everything else waits for E8 (P-10). P-01 to P-09 are proposals until their stories begin                                     |
 | Owner  | Renato Oliveira                                                                                                                                                                             |
 | Scope  | BRD §9.5 (US-5.1 to US-5.4), the repairs of US-2.1, US-3.1, US-3.2 and US-4.1 to US-4.3, plus every global requirement for what E5 delivers, and the measurements the BRD asks for (R4, R5) |
 | Inputs | [BRD.md](../BRD.md), [TECH_STACK.md](../TECH_STACK.md), [rendering](../design/rendering.md), [platform back ends](../design/platform-backends.md)                                           |
@@ -24,14 +24,9 @@ What exists:
 - the `set_magnification_mode` command, and a mode selector in the control panel;
 - `HotkeyAction::CycleMode`, without a shortcut and without an effect.
 
-What is broken, found on 2026-12-23 by running the shipped crates:
+What is broken, found on 2026-12-23 by running the shipped crates. A fifth defect, a zoom
+level that hardly changed the picture (US-2.1), is repaired by ST-1:
 
-- **The zoom level hardly changes the picture** (US-2.1). The source texture is
-  allocated 1.5 times larger than the captured frame, in `texture.rs`, but both
-  shaders stretch the whole texture over the screen instead of the part the frame
-  fills. With a new renderer at 1080p, every zoom level is drawn at about 1.33x in the
-  top-left corner. The shader tests use textures of exactly the frame's size, so they
-  pass.
 - **Shortcuts and tracking stop when another window is in use** (US-3.1, US-3.2). The
   input monitor asks the root window for ordinary XInput2 events, which X gives to the
   focused window, or the one under the pointer, first. The tests pass because their X
@@ -50,8 +45,9 @@ What is missing:
   The control panel already offers Lens and Docked, and choosing them changes
   nothing on the screen (A11Y-04.2).
 - **A steady picture.** For every captured frame the overlay is unmapped and
-  mapped again to keep it out of the capture, which is expected to flicker, and each of those
-  steps opens a new X11 connection.
+  mapped again to keep it out of the capture, and each of those steps opens a new X11
+  connection. On a virtual display the plain desktop showed in most samples of the screen
+  ([E2](../verification/E2.md)).
 - **Numbers.** Frame time, start-up time and memory were never measured on real
   hardware ([verification](../verification/README.md)).
 
@@ -69,6 +65,9 @@ What is missing:
 | P-08 | The strip reserves its space with `_NET_WM_STRUT_PARTIAL` and `_NET_WM_STRUT`. Where the window manager does not list them in `_NET_SUPPORTED`, the strip stays on top without reserving space and the control panel says so (US-5.1.3).                                                                                                                                               |
 | P-09 | The pointer is followed through raw XInput2 motion events, and shortcuts are passive key grabs. A grab reaches Luminos whatever has the focus, fails visibly when another program holds the combination, and means that Luminos never sees any other keystroke (A11Y-03.2, SEC-01). Key repeat is ignored for every action but zooming.                                                |
 | P-10 | Decided by the owner on 2026-12-23. ST-1 (zoom) and ST-13 (settings) are done now, because the shaders and the settings serve every platform. Then comes E8 with its own plan, and then the rest of this plan, revised for two back ends: P-05, P-08 and P-09 are written for X11 only. The notice of US-4.3.3 is not built: nothing is released before E8, which ends the limitation. |
+| P-11 | Decided by the owner on 2026-12-23. The renderer tells the shader which rectangle of the captured frame to show, down to fractions of a pixel. It repairs the zoom, moves the view smoothly at high zoom, and serves Wayland, where the capture is the whole monitor. Rejected: a texture of exactly the frame's size, which repairs only the zoom.                                    |
+| P-12 | Decided by the owner on 2026-12-23. The view slides in proportion to the pointer, as GNOME's magnifier does by default and KWin's can, so that the real pointer always lies on what it points at. The still central area, the panning at the edges and the easing are gone. The pointer stays small until E6 can enlarge it.                                                           |
+| P-13 | Decided by the owner on 2026-12-23. X11 displays scaled to 150% or 200% are repaired with our own capture in ST-3, not in ST-1, because `xcap` itself refuses the regions. Until then they do not work, and the documents say so.                                                                                                                                                      |
 
 ## 3. Design
 
@@ -114,23 +113,20 @@ focus, and is announced politely (A11Y-01.3).
 
 **ST-1 A zoom level that means something** (US-2.1, US-4.1.1)
 
-Draw only the part of the texture that the frame fills. A test renders a pattern
-through the real renderer at 1.5x, 2x, 5x, 10x and 20x, with the texture larger than
-the frame, and measures the size of the result. The same at 150% and 200% display
-scaling, where the back end reports the screen too small today (R10).
+P-11 and P-12. Tests draw through the real renderer at 1.5x to 20x, with the texture
+larger than the frame, and measure the size of the result; others check that the picture
+shows, under the pointer, the pixel it points at, and that every corner can be reached
+(US-3.1).
 
-A person confirms it on a real X11 desktop, and looks at the pointer first: X11 draws it
-at its real place, which in full-screen mode is probably not where the magnified
-content under it appears. If so, the overlay has to draw the pointer itself, and this
-story grows (US-3.1, A11Y-07.1).
+Nobody has looked at it on a real X11 desktop. That waits for ST-3, by the owner's decision
+of 2026-12-23, as the flicker would be in the way.
 
 **ST-2 Input that arrives** (US-3.1, US-3.2, US-4.1.2, A11Y-03.2, A11Y-07.3)
 
 P-09. Digits are bound to the physical key and = and - to whichever key carries the
 character, so that French and German layouts work; the X server keeps Ctrl+Alt with the
 keypad's plus and minus for itself, so the keypad gets other keys, recorded in
-[keymap.md](../design/keymap.md). The pointer stays inside the view even when it is
-faster than the easing (A11Y-07.1).
+[keymap.md](../design/keymap.md).
 
 Tests under Xvfb with a focused window that takes motion and key events, with a held
 shortcut, and with other layouts. By hand on two desktops that still have an X11
@@ -141,7 +137,13 @@ session, such as Xfce and a tiling window manager, with Orca running.
 Spike S1, then the implementation it recommends, and one lasting connection in
 the capture. Test: a run under Xvfb records no unmap of the overlay while frames
 are captured, and a captured frame never contains the overlay's marker colour.
-On real hardware: a person looks for flicker in full-screen mode.
+On real hardware: a person looks for flicker in full-screen mode, and confirms the zoom and
+the place of the pointer from ST-1.
+
+Scaled displays belong here (P-13): `xcap` reports a scaled screen too small and refuses
+the rest of it, and the overlay gets the wrong size (R10). Tests at 100%, 150% and 200%.
+So does a change of the display while Luminos runs: the capture and the view follow it,
+where today the screen is measured once at the start (US-3.1.1).
 
 **ST-4 Modes in the engine** (US-5.3, A11Y-04.2)
 
@@ -212,7 +214,7 @@ Open: upgrade the npm packages that TECH_STACK.md §7.3 names, whose repaired ve
 all older than two weeks; format five files in `ui/`; and let CI run the checks of `ui/` and an
 audit of the npm packages. Done when those pass too.
 
-**ST-12 Failing safely** (A11Y-01.4, A11Y-02.3, A11Y-04.2, A11Y-06.2, US-4.3.1, NFR-08)
+**ST-12 Failing safely** (A11Y-01.4, A11Y-02.3, A11Y-04.2, US-4.3.1, NFR-08)
 
 - Without a compositor the overlay is opaque: it must not cover the screen with black.
   After a failed capture the view is taken away instead of freezing.
@@ -222,8 +224,7 @@ audit of the npm packages. Done when those pass too.
 - When frames stay slow, the frame rate or the internal resolution is halved until they
   recover, and a setting turns that off
   ([rendering](../design/rendering.md#10-lowering-quality-nfr-08)).
-- The view follows without easing when the desktop asks for reduced motion, and the
-  control panel has a layout for 400% zoom.
+- The control panel has a layout for 400% zoom.
 
 Tests: the application under Xvfb without a compositor, with a capture that fails on
 purpose, and with a session bus but no tray. The layout is checked by hand at 400%.
@@ -244,12 +245,11 @@ test that changes the zoom level, restarts the application and finds it again.
 
 ## 5. Order and status
 
-**Now:** ST-1 and ST-13, in any order, with the npm part of ST-11 beside them.
+**Now:** ST-13, with the npm part of ST-11 beside it. ST-1 is built.
 
 **Then E8,** in a plan of its own. US-8.1.1 asks for everything that E2 to E4 deliver, so
 that plan takes over what they still lack on Wayland:
 
-- from ST-2, the limit that keeps the pointer in the view (A11Y-07.1);
 - from ST-4, the removal of the unfinished modes from the selector (P-06);
 - from ST-9, the switch for on and off, the choice to stay in the tray, the plain error
   messages and the confined webview;
@@ -263,48 +263,48 @@ If S2 finds that only a docked strip works on some desktops, ST-4 and ST-5 move 
 to ST-8 build on it, in order. ST-9 fits anywhere. ST-10 comes last, but its measuring tool
 helps S1, so it is started first if S1 needs it.
 
-| Story | Depends on       | Status                           |
-| ----- | ---------------- | -------------------------------- |
-| ST-1  | —                | Not started                      |
-| ST-2  | —                | After E8                         |
-| ST-3  | —                | After E8                         |
-| ST-4  | —                | After E8                         |
-| ST-5  | ST-4             | After E8                         |
-| ST-6  | ST-5             | After E8                         |
-| ST-7  | ST-4             | After E8                         |
-| ST-8  | ST-7             | After E8                         |
-| ST-9  | —                | After E8                         |
-| ST-10 | ST-3, ST-6, ST-7 | After E8                         |
-| ST-11 | —                | In progress: Rust done, npm open |
-| ST-12 | ST-1             | After E8                         |
-| ST-13 | —                | Not started                      |
+| Story | Depends on       | Status                                                |
+| ----- | ---------------- | ----------------------------------------------------- |
+| ST-1  | —                | Built on 2026-12-23; seen on a real desktop with ST-3 |
+| ST-2  | —                | After E8                                              |
+| ST-3  | —                | After E8                                              |
+| ST-4  | —                | After E8                                              |
+| ST-5  | ST-4             | After E8                                              |
+| ST-6  | ST-5             | After E8                                              |
+| ST-7  | ST-4             | After E8                                              |
+| ST-8  | ST-7             | After E8                                              |
+| ST-9  | —                | After E8                                              |
+| ST-10 | ST-3, ST-6, ST-7 | After E8                                              |
+| ST-11 | —                | In progress: Rust done, npm open                      |
+| ST-12 | ST-1             | After E8                                              |
+| ST-13 | —                | Not started                                           |
 
 ## 6. Verification
 
-| Requirement              | How                                                                                                |
-| ------------------------ | -------------------------------------------------------------------------------------------------- |
-| US-1.1                   | A CI run with every check, green                                                                   |
-| US-2.1, US-4.1.1         | ST-1's test of the size of the picture; by hand on a real desktop                                  |
-| US-3.1, US-3.2, US-4.1.2 | ST-2's tests with a focused window, other layouts and a held key; by hand on two desktops          |
-| US-4.1.3, US-4.3         | Component tests; the tray menu used by hand                                                        |
-| US-4.2, NFR-06, SEC-05   | The tests of ST-13                                                                                 |
-| US-5.1                   | Unit tests of the geometry; Xvfb tests of position, size and struts; by hand on three desktops     |
-| US-5.2                   | Unit and property tests of the regions; shader tests with software rendering; by hand              |
-| US-5.3                   | Unit tests of the cycle; an Xvfb test that sends the shortcut; component tests in the panel        |
-| US-5.4, A11Y-07.3        | ST-3's test, the held-key test, and a look at a real screen                                        |
-| A11Y-01, A11Y-04.2       | axe checks and keyboard tests for each new control and message; a pass with Orca                   |
-| A11Y-02                  | The input-passthrough tests, extended to the strip and the lens; ST-12's tests                     |
-| A11Y-03                  | Orca running through ST-2's manual pass; no key but our own is grabbed (test)                      |
-| A11Y-05.1                | The table in keymap.md against `hotkeys.rs`                                                        |
-| A11Y-06                  | A tracking test with reduced motion on; the panel by hand in dark mode and high contrast           |
-| A11Y-07.1, A11Y-07.2     | Tracking tests with a pointer faster than the easing                                               |
-| SEC-01                   | A test that no log at any level holds pixels or keys                                               |
-| SEC-04                   | The capability test; tests that commands limit their values                                        |
-| SEC-07                   | `cargo deny`, `cargo audit` and the npm audit in CI                                                |
-| NFR-01 to NFR-03         | ST-10                                                                                              |
-| NFR-07                   | A test from a command and from a shortcut to the next frame                                        |
-| NFR-08                   | A test with artificially slow frames: the notice, the lower quality, the way back, and the setting |
-| NFR-09                   | The application ended and killed under Xvfb: no process, no strut, no window left                  |
+| Requirement              | How                                                                                                  |
+| ------------------------ | ---------------------------------------------------------------------------------------------------- |
+| US-1.1                   | A CI run with every check, green                                                                     |
+| US-2.1, US-4.1.1         | ST-1's test of the size of the picture; by hand on a real desktop                                    |
+| US-3.1, US-3.2, US-4.1.2 | ST-2's tests with a focused window, other layouts and a held key; by hand on two desktops            |
+| US-4.1.3, US-4.3         | Component tests; the tray menu used by hand                                                          |
+| US-4.2, NFR-06, SEC-05   | The tests of ST-13                                                                                   |
+| US-5.1                   | Unit tests of the geometry; Xvfb tests of position, size and struts; by hand on three desktops       |
+| US-5.2                   | Unit and property tests of the regions; shader tests with software rendering; by hand                |
+| US-5.3                   | Unit tests of the cycle; an Xvfb test that sends the shortcut; component tests in the panel          |
+| US-5.4, A11Y-07.3        | ST-3's test, the held-key test, and a look at a real screen                                          |
+| A11Y-01, A11Y-04.2       | axe checks and keyboard tests for each new control and message; a pass with Orca                     |
+| A11Y-02                  | The input-passthrough tests, extended to the strip and the lens; ST-12's tests                       |
+| A11Y-03                  | Orca running through ST-2's manual pass; no key but our own is grabbed (test)                        |
+| A11Y-05.1                | The table in keymap.md against `hotkeys.rs`                                                          |
+| A11Y-06                  | The view has no easing (P-12); the panel by hand in dark mode, high contrast and with reduced motion |
+| A11Y-07.1, A11Y-07.2     | ST-1's tests of the view, with the pointer on every row and column of the screen                     |
+| SEC-01                   | A test that no log at any level holds pixels or keys                                                 |
+| SEC-04                   | The capability test; tests that commands limit their values                                          |
+| SEC-07                   | `cargo deny`, `cargo audit` and the npm audit in CI                                                  |
+| NFR-01 to NFR-03         | ST-10                                                                                                |
+| NFR-07                   | A test from a command and from a shortcut to the next frame                                          |
+| NFR-08                   | A test with artificially slow frames: the notice, the lower quality, the way back, and the setting   |
+| NFR-09                   | The application ended and killed under Xvfb: no process, no strut, no window left                    |
 
 Out of scope: several monitors (E16), other tracking targets (E7) and a split view
 (E16).

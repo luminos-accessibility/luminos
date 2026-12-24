@@ -1,11 +1,11 @@
 # Rendering
 
-| Field        | Value                                                                     |
-| ------------ | ------------------------------------------------------------------------- |
-| Last updated | 2026-12-23                                                                |
-| Covers       | How a magnified frame is made, and the design of what E5 and E6 add       |
-| Built        | Full-screen magnification on Linux X11 (E2 to E4), with the defects in §6 |
-| Planned      | Everything in §7 to §11                                                   |
+| Field        | Value                                                                                         |
+| ------------ | --------------------------------------------------------------------------------------------- |
+| Last updated | 2026-12-23                                                                                    |
+| Covers       | How a magnified frame is made, and the design of what E5 and E6 add                           |
+| Built        | Full-screen magnification on Linux X11 (E2 to E4, and the view of E5), with the defects in §6 |
+| Planned      | Everything in §7 to §11                                                                       |
 
 How the screen is captured and the overlay window controlled on each platform is in
 [platform back ends](platform-backends.md). Drawing text again instead of
@@ -25,8 +25,7 @@ main thread, when the event loop has handled its events
     dirty flag set?  no: return
     load the state (lock-free)
     magnification off, or no capture: present a transparent frame, done
-    advance the tracking engine once     tracked point
-    compute_source_region                part of the screen to show
+    compute_source_view                  region to capture, part of it to show
     capture_region                       pixels (CPU)
     upload to the source texture         GPU
     one render pass, full-screen triangle, magnify shader
@@ -42,8 +41,8 @@ main thread, when the event loop has handled its events
   step with the display.
 - **Lock-free state.** `AppState` sits in an `ArcSwap`. Writers replace it, the
   renderer never waits.
-- **Tracking advances once per frame.** Computing the region and capturing it are
-  separate calls so that a retry cannot move the view twice.
+- **The view has no memory.** It follows from the pointer, the zoom level and the size of
+  the screen alone, so a lost or repeated frame cannot move it.
 - **Off still draws.** With magnification off, a fully transparent frame is
   presented on every tick. Presenting it once would do.
 
@@ -53,7 +52,7 @@ main thread, when the event loop has handled its events
 | -------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | Virtual screen | `ScreenRect`, `ScreenPoint`, the input events, the source region | Physical pixels, integers; origin at the top left of the whole desktop |
 | Display-local  | Inside the capture back end only                                 | Physical pixels from the display's top left                            |
-| Texture        | Shaders                                                          | 0 to 1, origin at the top left                                         |
+| Frame          | `VisibleRect` and the shaders                                    | Pixels with fractions, from the top left of the captured region        |
 
 Rules:
 
@@ -66,49 +65,47 @@ Rules:
 
 ## 3. Which part of the screen
 
-`compute_source_region` (`luminos-gpu/src/viewport.rs`) divides the viewport by the
-zoom, rounds up, centres the result on the tracked point and moves it back inside
-the screen. The region is always completely on the screen, so every corner can be
-reached.
+`compute_source_view` (`luminos-gpu/src/viewport.rs`) divides the viewport by the
+zoom. That is the size of the visible part. Its place is **proportional to the pointer**
+(D-42): with the pointer on the first column of the screen it starts at the left edge, on
+the last column it ends at the right edge, and in between it slides evenly. The same
+holds for the rows.
 
-| Zoom | Region at 1920x1080 | Data per frame | Region at 3840x2160 | Data per frame |
-| ---- | ------------------- | -------------- | ------------------- | -------------- |
-| 1.5x | 1280x720            | 3.69 MB        | 2560x1440           | 14.75 MB       |
-| 2x   | 960x540             | 2.07 MB        | 1920x1080           | 8.29 MB        |
-| 5x   | 384x216             | 0.33 MB        | 768x432             | 1.33 MB        |
-| 10x  | 192x108             | 0.08 MB        | 384x216             | 0.33 MB        |
-| 20x  | 96x54               | 0.02 MB        | 192x108             | 0.08 MB        |
+- In full-screen mode the pointer therefore always lies on the pixel it points at, though
+  X11 draws it at its real place, over the overlay. A click reaches what the user sees
+  under it.
+- The pointer cannot leave the view, however fast it is (A11Y-07.1). The view never moves
+  further than the pointer (A11Y-07.2), and there is no easing to turn off (A11Y-06.2).
+- Every corner can be reached.
 
-Only the region is captured. Low zoom is the expensive end.
+The capture takes whole pixels: those that the visible part touches, and two more on each
+side, inside the screen. The two are there for the bicubic filter, which reaches that far.
+Where the visible part begins inside the capture, in fractions of a pixel, goes to the
+shader as a `VisibleRect`, so the view moves evenly at 20x too, where one source pixel is
+20 pixels on the screen.
 
-The tracked point comes from `TrackingEngine` (`luminos-core/src/tracking.rs`):
+| Zoom | Visible at 1920x1080 | Data per frame | Visible at 3840x2160 | Data per frame |
+| ---- | -------------------- | -------------- | -------------------- | -------------- |
+| 1.5x | 1280x720             | 3.73 MB        | 2560x1440            | 14.83 MB       |
+| 2x   | 960x540              | 2.10 MB        | 1920x1080            | 8.35 MB        |
+| 5x   | 384x216              | 0.34 MB        | 768x432              | 1.35 MB        |
+| 10x  | 192x108              | 0.09 MB        | 384x216              | 0.34 MB        |
+| 20x  | 96x54                | 0.02 MB        | 192x108              | 0.09 MB        |
 
-| Rule        | Default | Effect                                                                                   |
-| ----------- | ------- | ---------------------------------------------------------------------------------------- |
-| Dead zone   | 0.2     | The view stays still while the pointer is in the central 20% of the region, in both axes |
-| Edge margin | 0.15    | Within 15% of the region's edge the target moves on by the depth into that margin        |
-| Smoothing   | 0.2     | Each frame covers 20% of the remaining distance                                          |
-
-The first position is taken without smoothing. The values are constants; no setting
-changes them.
-
-**The pointer can leave the view.** Smoothing lags behind a fast movement. By
-calculation, after a jump of 500 pixels at 20x the pointer is outside the region for 5 to 6
-frames, 0.1 s. A11Y-07.1 does not allow that. The remedy is a limit
-after smoothing: move the region at least far enough to contain the pointer.
-A11Y-06.2 also needs a way to turn smoothing off.
+The data are those of the capture, which is less than six pixels wider and higher than the
+visible part. Low zoom is the expensive end.
 
 ## 4. On the GPU
 
-| Part         | Choice                                                                    | Why                                                                                       |
-| ------------ | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Texture      | `Rgba8UnormSrgb`, reused, allocated 1.5 times the frame in each direction | A small zoom change does not allocate again. The spare area causes the first defect in §6 |
-| Colour space | sRGB texture and sRGB surface, so the shader works on linear light        | Mixing gamma-encoded colours darkens edges                                                |
-| Byte order   | A flag in the uniforms swaps red and blue                                 | `xcap` returns RGBA on X11; shared memory and other platforms return BGRA                 |
-| Scaling      | Bilinear (one sample) or bicubic (Catmull-Rom, 16 samples)                | Chosen from the settings at start-up only; no command changes it                          |
-| Blending     | Premultiplied alpha; falls back to postmultiplied, then opaque            | A transparent overlay needs it. Opaque means a black screen when magnification is off     |
-| Present mode | Always `Fifo`, at most two frames queued                                  | No tearing. The `present_mode` setting is not read                                        |
-| Adapter      | Low-power preferred; Vulkan or OpenGL on Linux                            | The integrated GPU is the reference (NFR-01). The `gpu_preference` setting is not read    |
+| Part         | Choice                                                                    | Why                                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Texture      | `Rgba8UnormSrgb`, reused, allocated 1.5 times the frame in each direction | A small zoom change does not allocate again. The spare area holds old pixels, so the shaders keep every sample half a texel inside the frame (D-43) |
+| Colour space | sRGB texture and sRGB surface, so the shader works on linear light        | Mixing gamma-encoded colours darkens edges                                                                                                          |
+| Byte order   | A flag in the uniforms swaps red and blue                                 | `xcap` returns RGBA on X11; shared memory and other platforms return BGRA                                                                           |
+| Scaling      | Bilinear (one sample) or bicubic (Catmull-Rom, 16 samples)                | Chosen from the settings at start-up only; no command changes it                                                                                    |
+| Blending     | Premultiplied alpha; falls back to postmultiplied, then opaque            | A transparent overlay needs it. Opaque means a black screen when magnification is off                                                               |
+| Present mode | Always `Fifo`, at most two frames queued                                  | No tearing. The `present_mode` setting is not read                                                                                                  |
+| Adapter      | Low-power preferred; Vulkan or OpenGL on Linux                            | The integrated GPU is the reference (NFR-01). The `gpu_preference` setting is not read                                                              |
 
 `present_mode`, `gpu_preference`, `smooth_scrolling`, `tracking_mode`,
 `color_filter`, `cursor` and the lens and docked fields are saved in
@@ -148,27 +145,27 @@ desktop.
 
 Found on 2026-12-23 by running the shipped crates, unless the row says otherwise.
 
-| Defect                                                                                                                                                                                                                                                      | Requirement       | Remedy                                                                                                                                                                                                     |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **The zoom level hardly changes the picture.** The shader stretches the whole texture over the screen, spare area included. At 1080p with a new renderer, 1.5x to 20x all come out at about 1.33x in the top-left corner, and the rest shows unused texture | US-2.1            | Pass the used part of the texture in the uniforms, scale the coordinates by it and keep samples half a texel inside. Bicubic must take its texel size from the texture, not the frame. Or allocate exactly |
-| **The overlay is expected to flicker.** It is unmapped and mapped again for every captured frame. Read in the code                                                                                                                                          | US-5.4, A11Y-07.3 | §7                                                                                                                                                                                                         |
-| **On a scaled display only part of the screen can be captured.** `xcap` divides sizes by `Xft.dpi`/96. At 200% a 3840x2160 screen is reported as 1920x1080, and regions further right or down are refused                                                   | US-3.1.2, R10     | Take sizes from RandR, in physical pixels                                                                                                                                                                  |
-| **On a scaled display the overlay gets the wrong size.** The window builder takes logical pixels and is given physical ones. Read in the code, not run                                                                                                      | US-2.1, R10       | Convert, or set the size in physical pixels after creation                                                                                                                                                 |
-| **The pointer does not match the picture.** An X11 capture has no pointer in it, and the real one is drawn over the overlay at its real place, not where the magnified content is. Reasoned, not tested                                                     | A11Y-07           | §9                                                                                                                                                                                                         |
+| Defect                                                                                                                                                                                                                                                                   | Requirement       | Remedy                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- | ---------------------------------------------------------- |
+| **The overlay flickers.** It is unmapped and mapped again for every captured frame. On Xvfb with `picom`, the plain desktop showed in most samples of the screen ([E2](../verification/E2.md)). Nobody has looked at a real display                                      | US-5.4, A11Y-07.3 | §7                                                         |
+| **On a scaled display only part of the screen can be captured.** `xcap` divides sizes by `Xft.dpi`/96. At 200% a 3840x2160 screen is reported as 1920x1080, and regions further right or down are refused                                                                | US-3.1.2, R10     | Take sizes from RandR, in physical pixels                  |
+| **On a scaled display the overlay gets the wrong size.** The window builder takes logical pixels and is given physical ones. Read in the code, not run                                                                                                                   | US-2.1, R10       | Convert, or set the size in physical pixels after creation |
+| **A change of the display is not noticed.** The place and size of the screen are read once at the start. After a change of resolution, or when a window manager moves or shrinks the overlay, the pointer no longer lies on what it points at. Read in the code, not run | US-3.1.1, R10     | Follow the display changes that RandR reports              |
 
-The shader tests missed the first one because their texture has exactly the
-frame's size.
+The scaled displays wait for our own capture in E5, because `xcap` itself refuses the
+regions. Until then Luminos works only on X11 displays at 100%.
 
 ## 7. Keeping the overlay out of its own picture (E5)
 
-A captured overlay would be magnified again, without end. Docked mode avoids the
+A captured overlay is magnified again, without end: with `LUMINOS_NO_EXCLUDE=1` the view
+of a test desktop became one blank colour. Docked mode avoids the
 problem (§8). Full-screen and lens need one of these; spike S1 in the
 [E5 plan](../plans/epic-05-implementation-plan.md) decides.
 
 | Way                                                                                                                                                | Assessment                                                                                                                                                                                                                                               |
 | -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Compose from window pixmaps.** Take each top-level window below the overlay with XComposite's `NameWindowPixmap` and draw them in stacking order | The candidate. The overlay is never touched. Needs a compositing manager; a window that is not redirected or not visible gives an error; a pixmap must be named again after every map or resize. Wallpaper, menus, transparency and shadows are our work |
-| **Hide the overlay for each capture** (as shipped, D-12)                                                                                           | Expected to flicker. As a fallback: one lasting connection, and hide only when the region overlaps the overlay                                                                                                                                           |
+| **Hide the overlay for each capture** (as shipped, D-12)                                                                                           | Flickers (§6). As a fallback: one lasting connection, and hide only when the region overlaps the overlay                                                                                                                                                 |
 | **Capture the root window or the composite overlay window**                                                                                        | Rejected as a way out: the compositing manager has already painted our overlay into them                                                                                                                                                                 |
 | **Draw in the composite overlay window**                                                                                                           | Shared with the compositing manager, which paints there too, and a root capture should include it. Not tested                                                                                                                                            |
 | **Remove the overlay with an input shape**                                                                                                         | Rejected: an input shape changes who gets clicks, not what is captured                                                                                                                                                                                   |
@@ -221,16 +218,15 @@ does not recognise pictures.
 > grey (0.90 encoded). Contrast around 0.5 has the same problem. Convert to encoded
 > values for the filter, or choose the constants for linear light.
 
-**Pointer aids** (US-6.2). In full-screen mode Luminos has to draw the pointer
-itself, at (pointer − region origin) × zoom, and hide the real one. On X11 the XFixes
+**Pointer aids** (US-6.2). In full-screen mode the real pointer is in the right place
+(§3), but as small as ever. To enlarge it, Luminos draws it at that same place and hides
+the real one; on a docked strip it draws a second one, at (pointer − origin of the
+visible part) × zoom. On X11 the XFixes
 extension offers both parts, `GetCursorImage` and `HideCursor`. If Luminos crashes,
 the real pointer must come back (NFR-09); X11 should do that when the connection
 closes. Not tested. Working ranges: pointer 1x to 4x, crosshair 1 to 10
 pixels, halo radius 10 to 200 pixels. The animation that finds the pointer has a
 steady form for reduced motion and flashes at most three times a second.
-
-The need for a drawn pointer does not wait for E6: without it, full-screen mode
-shows the pointer in the wrong place.
 
 **Sharper scaling** (US-6.3). The bicubic shader exists and is tested off screen. E6
 has to switch it at run time and offer it in the control panel.

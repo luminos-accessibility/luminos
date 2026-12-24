@@ -52,19 +52,20 @@ Built, for Linux with X11:
 Known defects, which the [current plan](docs/plans/epic-05-implementation-plan.md) and
 the work on Wayland fix:
 
-- The zoom level hardly changes the size of the picture.
+- The magnified picture flickers. On a test display the plain desktop showed most of the
+  time.
 - Shortcuts and pointer tracking stop while another window is in use.
 - Settings are not kept: every start begins with the ones in `config.toml`, which
   nothing writes yet.
-- The overlay can flicker, and the Lens and Docked choices in the control panel do
-  nothing yet.
+- Displays with a scaling factor, such as 150% or 200%, do not work.
+- The Lens and Docked choices in the control panel do nothing yet.
 - On Wayland the application starts, but its magnification is limited.
 
 ## What comes next
 
 | Epics      | What they bring                                                                                      |
 | ---------- | ---------------------------------------------------------------------------------------------------- |
-| First      | Two repairs: a zoom level that works, and settings that are kept                                     |
+| First      | A repair: settings that are kept                                                                     |
 | E8         | Wayland, which current GNOME and KDE Plasma need                                                     |
 | E5 to E7   | Lens and docked modes; colours and pointer aids; following the keyboard focus and your own shortcuts |
 | E9         | Packages to install. Version 1.0.0 follows                                                           |
@@ -114,8 +115,8 @@ behind an interface with one back end per platform.
 crates/
 ├── luminos-types/      Shared data types
 ├── luminos-platform/   Platform interfaces, the X11 back end, mocks
-├── luminos-core/       State, settings, tracking, shortcuts
-├── luminos-gpu/        Textures, shaders, viewport, frame timings
+├── luminos-core/       State, settings, shortcuts
+├── luminos-gpu/        Textures, shaders, the view, frame timings
 ├── luminos-tts/        Speech (empty until E10)
 └── luminos-app/        The application: windows, IPC, tray
 ui/                     The control panel (React)

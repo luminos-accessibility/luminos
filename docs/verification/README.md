@@ -4,9 +4,9 @@ What was tested, measured or looked at, epic by epic, against the user stories a
 global requirements of the [BRD](../BRD.md), and above all what was **not**. "Built" in
 the BRD means that the code exists; whether it works is answered here. **No epic is
 verified on the reference hardware**, and nobody has recorded seeing the magnified
-picture on a real screen. Two defects keep Luminos from being usable on a desktop: the
-zoom level hardly changes the picture ([E2](E2.md)), and shortcuts stop while another
-window has the focus ([E3](E3.md)).
+picture on a real screen. Two defects are expected to keep Luminos from being usable on an X11
+desktop: the magnified picture flickers, because the overlay is hidden for every captured frame
+([E2](E2.md)), and shortcuts stop while another window has the focus ([E3](E3.md)).
 
 | Field        | Value                                                                                                                                                                                |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

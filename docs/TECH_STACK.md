@@ -89,13 +89,12 @@ so in June 2026.
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
 | `luminos-types`    | Data types shared by all: rectangles, displays, frames, modes                                                                                                   | Depend on another crate of the workspace         |
 | `luminos-platform` | Six traits (`ScreenCapture`, `WindowManager`, `InputMonitor`, `FocusTracker`, `TtsEngine`, `AudioOutput`) and a mock of each. X11 back ends for the first three | Depend on Tauri or winit                         |
-| `luminos-gpu`      | Device, surface, source texture, shaders, viewport arithmetic, frame timings                                                                                    | Know about settings or windows                   |
-| `luminos-core`     | State, settings, tracking, shortcuts, the input pipeline                                                                                                        | Need a display                                   |
+| `luminos-gpu`      | Device, surface, source texture, shaders, the arithmetic of the view (tracking and zoom), frame timings                                                         | Know about settings or windows                   |
+| `luminos-core`     | State, settings, shortcuts, the input pipeline                                                                                                                  | Need a display                                   |
 | `luminos-tts`      | Nothing yet; a placeholder until E10                                                                                                                            | —                                                |
 | `luminos-app`      | Start-up, both windows, the frame, IPC, tray, signals                                                                                                           | Hold logic that could be tested in a lower crate |
 
-`luminos-core` depends on `luminos-gpu`, for the viewport arithmetic. The other
-direction would be a cycle. The modules for Wayland, macOS, OpenBSD and Windows are
+`luminos-core` and `luminos-gpu` do not depend on each other. The modules for Wayland, macOS, OpenBSD and Windows are
 empty.
 
 ### 3.3 Threads
@@ -125,15 +124,13 @@ asks. Magnification is off when Luminos starts.
    and commands set the same flag (D-19).
 2. When the loop has emptied its queue and the flag is set, it loads the state.
 3. Magnification off: it presents one empty, transparent frame. Done.
-4. Magnification on: the tracking engine moves the view towards the pointer, with a dead
-   zone, panning at the edges and smoothing (D-20).
-5. The part of the screen to show is the size of the view divided by the zoom level, kept
-   inside the screen.
-6. xcap captures that part. The overlay is hidden before and shown after (D-12).
-7. The pixels go to a texture, a shader scales them to the window, and wgpu presents at
-   the next vertical sync (D-09, D-10). **Defect:** the zoom level hardly changes
-   the size of the picture (§3.7); ST-1 of the [E5 plan](plans/epic-05-implementation-plan.md)
-   repairs it.
+4. Magnification on: the part of the screen to show is the size of the view divided by the
+   zoom level. It lies in proportion to the pointer: at the left edge of the screen it
+   shows the left edge, in the middle the middle (D-42).
+5. xcap captures that part and a margin of two pixels. The overlay is hidden before and
+   shown after (D-12).
+6. The pixels go to a texture. A shader scales the visible part of them to the window
+   (D-43), and wgpu presents at the next vertical sync (D-09, D-10).
 
 If a capture fails, nothing is drawn and the last picture stays on the screen, frozen
 (A11Y-02.3; ST-12). If the surface is lost, it is set up
@@ -178,15 +175,14 @@ committed and compared in CI (D-21). More in
 
 ### 3.7 Known defects in what is built
 
-Found on 2026-12-23. Until the first two are repaired, neither zoom nor global shortcuts
-can be called working. The [E5 plan](plans/epic-05-implementation-plan.md) repairs
-them all: the first one before E8, the input after it. Details are in [rendering.md](design/rendering.md) and
+Found on 2026-12-23. Until the first two are repaired, Luminos is not expected to be
+usable on X11. The [E5 plan](plans/epic-05-implementation-plan.md) repairs them all: the settings
+before E8, the others after it. Details are in [rendering.md](design/rendering.md) and
 [platform-backends.md](design/platform-backends.md).
 
-- **The zoom level hardly changes the picture** (US-2.1). `texture.rs` allocates the
-  source texture 1.5 times larger each way than a frame at 2x needs and never shrinks
-  it, and both shaders stretch all of it over the window. They receive the size of the
-  frame, but do not use it for that.
+- **The overlay flickers** (US-5.4, R3), because it is hidden for every capture. On a
+  virtual display the plain desktop showed in most samples of the screen
+  ([E2](verification/E2.md)).
 - **Shortcuts and tracking stop over other applications** (US-3.1, US-3.2). `input.rs`
   selects ordinary XInput2 events on the root window, and X offers those to the
   application's window first. In a test under Xvfb, a focused window that listens for
@@ -194,7 +190,8 @@ them all: the first one before E8, the input after it. Details are in [rendering
   presses. Raw events did arrive.
 - **A held shortcut repeats** (A11Y-07.3). Key repeats are not filtered, so holding
   Ctrl+Alt+8 turns magnification on and off again and again.
-- **The overlay is expected to flicker** (R3), because it is hidden for every capture.
+- **Scaled displays do not work** (R10). `xcap` reports them too small and refuses the rest
+  of the screen, and the overlay gets the wrong size.
 - **Settings are not saved** unless someone calls `save_settings` (§5.2, US-4.2).
 
 ### 3.8 Planned: speech (E10, E11)
@@ -309,14 +306,14 @@ The pipeline, voices and reading order are in [speech.md](design/speech.md).
 
 Most fields exist ahead of their feature:
 
-| Fields                                                                                                                                              | Effect today                                              |
-| --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `zoom_level`                                                                                                                                        | Reaches the engine, but hardly changes the picture (§3.7) |
-| `minimize_to_tray`                                                                                                                                  | Works                                                     |
-| `interpolation`                                                                                                                                     | Read once at start                                        |
-| `mode`                                                                                                                                              | Stored and reported, does not change the picture          |
-| `target_fps`                                                                                                                                        | Labels the frame time summary, limits nothing             |
-| Dock, lens, tracking, colours, cursor, speech, shortcuts, `present_mode`, `gpu_preference`, `smooth_scrolling`, start on login, show panel on start | None                                                      |
+| Fields                                                                                                                                              | Effect today                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `zoom_level`                                                                                                                                        | Works                                            |
+| `minimize_to_tray`                                                                                                                                  | Works                                            |
+| `interpolation`                                                                                                                                     | Read once at start                               |
+| `mode`                                                                                                                                              | Stored and reported, does not change the picture |
+| `target_fps`                                                                                                                                        | Labels the frame time summary, limits nothing    |
+| Dock, lens, tracking, colours, cursor, speech, shortcuts, `present_mode`, `gpu_preference`, `smooth_scrolling`, start on login, show panel on start | None                                             |
 
 ## 6. Tooling
 
@@ -490,7 +487,7 @@ changes gets a new row, and the old row says which one replaced it.
 | D-09 | Bilinear scaling by default, bicubic (Catmull-Rom) available; colours in sRGB formats; pixel order swapped in the shader                                                            | Correct colour blending and no conversion on the processor. The method is read once at start. Rejected: multisampling, which smooths the edges of shapes and would change nothing on one full-screen triangle.                                                                                                                                                                                                                                                                  |
 | D-10 | Vertical sync (`Fifo`), and the low-power GPU                                                                                                                                       | No tearing, and the integrated GPU is the target (NFR-01). The settings `present_mode` and `gpu_preference` exist but are ignored.                                                                                                                                                                                                                                                                                                                                              |
 | D-11 | xcap captures the screen                                                                                                                                                            | It asks the X server directly. Rejected: scap, which on Linux captures only through PipeWire. A capture of our own on x11rb was put off, not refused; it is the likely successor (R4).                                                                                                                                                                                                                                                                                          |
-| D-12 | Until S1 is answered: hide the overlay for every captured frame                                                                                                                     | The one way found in E2 that keeps the overlay out of its own picture. It is expected to flicker (R3). Rejected: capturing the composited root window, because compositors draw the overlay into it too. E5 replaces this.                                                                                                                                                                                                                                                      |
+| D-12 | Until S1 is answered: hide the overlay for every captured frame                                                                                                                     | The one way found in E2 that keeps the overlay out of its own picture. It flickers (R3). Rejected: capturing the composited root window, because compositors draw the overlay into it too. E5 replaces this.                                                                                                                                                                                                                                                                    |
 | D-13 | x11rb with XInput2 reads the X11 input                                                                                                                                              | It was a dependency already and gives full control. Rejected: rdev, with one maintainer, no release since 2023-06-26, and no way to listen passively on Wayland.                                                                                                                                                                                                                                                                                                                |
 | D-14 | Shortcuts are fixed, start with Ctrl+Alt, and are observed, not grabbed; zoom moves in steps of 1.5x                                                                                | Ctrl+Alt rarely collides with an application, and Ctrl+Alt+8 resembles GNOME's magnifier key. Rejected: Ctrl+Alt+F1 to F12, which switch consoles, and Caps Lock, which would take a key away. **Does not work over other windows (§3.7).** The [E5 plan](plans/epic-05-implementation-plan.md) proposes to replace it: raw motion events for the pointer and passive key grabs for the shortcuts, so that Luminos never sees any other key (P-09). Own shortcuts come with E7. |
 | D-15 | `X11WindowManager` controls the overlay from outside, by its X11 window number                                                                                                      | `luminos-platform` stays free of Tauri and winit, and the window library could be replaced once already without changing the `WindowManager` trait.                                                                                                                                                                                                                                                                                                                             |
@@ -498,7 +495,7 @@ changes gets a new row, and the old row says which one replaced it.
 | D-17 | One trait per platform service, with a mock for each; shared types in `luminos-types`; the back end is chosen by `target_os`                                                        | A library or a platform can change without the engine noticing (R12), and the engine is tested without a display. Rejected: Cargo features to choose the platform, which can be combined wrongly.                                                                                                                                                                                                                                                                               |
 | D-18 | State is one immutable value behind `ArcSwap`                                                                                                                                       | The frame path reads it without a lock. Rejected: `Mutex` or `RwLock` around the state, and separate atomics for the view position, which can be read half changed.                                                                                                                                                                                                                                                                                                             |
 | D-19 | A dirty flag, and a timer thread that asks the loop for a frame 60 times a second                                                                                                   | Tauri has no "draw now" call, and its loop sleeps until something arrives ([tao#635](https://github.com/tauri-apps/tao/issues/635)). The price: it never rests, and it is not tied to the display.                                                                                                                                                                                                                                                                              |
-| D-20 | Tracking is pure logic in `luminos-core`, run once per frame by the render path                                                                                                     | Testable without a display, and the view moves at the pace of the frames, not of the mouse events.                                                                                                                                                                                                                                                                                                                                                                              |
+| D-20 | **Replaced by D-42.** Tracking is pure logic in `luminos-core`, run once per frame by the render path                                                                               | Testable without a display, and the view moves at the pace of the frames, not of the mouse events.                                                                                                                                                                                                                                                                                                                                                                              |
 | D-21 | Typed IPC with tauri-specta; the TypeScript bindings are generated, committed, and compared in CI                                                                                   | A command cannot change on one side only. Rejected: types written by hand. The price: tauri-specta 2 is still a release candidate, so three crates are pinned as one set.                                                                                                                                                                                                                                                                                                       |
 | D-22 | Zod checks what the control panel receives; settings keep their Rust names (snake_case)                                                                                             | The panel fails with a message instead of showing nonsense, and a setting has the same name in `config.toml`, in IPC and in the store.                                                                                                                                                                                                                                                                                                                                          |
 | D-23 | Zustand for the panel's state; no router, no immer                                                                                                                                  | One page and one settings object need neither.                                                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -520,6 +517,8 @@ changes gets a new row, and the old row says which one replaced it.
 | D-39 | **Planned, confirm in E8.** Desktop portals (`ashpd`) and PipeWire on Wayland, and layer-shell where the compositor has it                                                          | Portals are the way Wayland desktops give out the screen and global shortcuts. GNOME has no layer-shell, so S2 must find what replaces it. Neither keeps the overlay out of its own capture, so for full-screen and lens S2 also examines steering the desktop's own magnifier (R2).                                                                                                                                                                                            |
 | D-40 | **Planned, confirm in E9.** Tauri's bundler makes deb, rpm and AppImage; updates are signed and only looked for when the user agrees                                                | One tool we already have. An update check is network access, so it is never silent (SEC-02). Flatpak and Snap are not formats it makes.                                                                                                                                                                                                                                                                                                                                         |
 | D-41 | Exact versions with lock files, at least two weeks old, or younger if they repair a confirmed advisory; `cargo deny` and `cargo audit` in CI                                        | SEC-07, the owner's decision of 2026-12-23. As D-30, but a known hole does not stay open only because its repair is new. The price is that we upgrade by hand (R12).                                                                                                                                                                                                                                                                                                            |
+| D-42 | The view moves in proportion to the pointer: one pure function in `luminos-gpu`, run once per frame, without a memory of earlier frames                                             | The owner's decision of 2026-12-23. The real pointer lies on what it points at, so clicks land where the user looks, and the pointer cannot leave the view (A11Y-07.1). GNOME's magnifier does so by default. Rejected: a still central area with panning and easing, where the pointer and the picture under it do not match unless we draw the pointer ourselves.                                                                                                             |
+| D-43 | The shader gets the visible rectangle of the frame, in fractions of a pixel, and never samples outside the frame                                                                    | The owner's decision of 2026-12-23. The texture may be larger than the frame, the view moves by less than a source pixel, and a capture of a whole monitor on Wayland can be used as it is. Rejected: a texture of exactly the frame's size, allocated again with every zoom step.                                                                                                                                                                                              |
 
 ## 11. Versions as pinned today
 

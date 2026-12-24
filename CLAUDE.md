@@ -5,20 +5,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project status
 
 E1 to E4 are built: a full-screen magnifier for Linux X11 with pointer tracking,
-global shortcuts, a control panel, a settings file and a tray icon. Next come two
-repairs, ST-1 and ST-13 in `docs/plans/epic-05-implementation-plan.md`, with the open npm
-part of ST-11 beside them, and then E8,
-Wayland, whose plan does not exist yet. The rest of E5, the lens and docked modes, follows
+global shortcuts, a control panel, a settings file and a tray icon. ST-1 of
+`docs/plans/epic-05-implementation-plan.md` repaired the zoom level. Next come ST-13, with
+the open npm part of ST-11 beside it, and then E8, Wayland, whose plan does not exist yet. The rest of E5, the lens and docked modes, follows
 E8. Nothing has been released: there are no
 tags and no packages, and 1.0.0 follows E9 (`VERSIONING.md`).
 
 Things that are easy to get wrong:
 
-- "Built" is not "works". Two defects keep the magnifier from being usable on a real
-  desktop although all tests pass: the zoom level hardly changes the picture, and
-  input stops while another window has the focus. The first is repaired
-  next (ST-1), as Wayland needs it too; the second concerns X11 and waits until after E8
-  (ST-2).
+- "Built" is not "works". Two defects are expected to keep the magnifier from being usable
+  on a real desktop although all tests pass: the picture flickers, because the overlay is hidden for
+  every captured frame (ST-3), and input stops while another window has the focus (ST-2).
+  Both concern X11 and wait until after E8.
+- Scaled X11 displays (150%, 200%) do not work until ST-3.
 - Nothing saves the settings: the `save_settings` command exists, but the control
   panel never calls it (ST-13, before E8).
 - CI can break without a change of ours: it takes the newest Rust, the newest Ubuntu image
@@ -147,8 +146,9 @@ you change it, change this section too.
     `WindowManager`, `InputMonitor`, `FocusTracker`, `TtsEngine`, `AudioOutput`) with
     a back end per platform and mocks. Only the X11 back end exists. It must not
     depend on Tauri.
-  - `luminos-core`: state, settings, tracking, shortcuts and the input pipeline.
-  - `luminos-gpu`: capture texture, shaders, viewport maths and frame timings.
+  - `luminos-core`: state, settings, shortcuts and the input pipeline.
+  - `luminos-gpu`: capture texture, shaders, the maths of the view (tracking and zoom)
+    and frame timings.
   - `luminos-tts`: empty until E10.
   - `luminos-app`: the application that joins them, with IPC, overlay and tray.
 - **State** is an immutable `AppState` behind `ArcSwap`, changed only through
