@@ -9,7 +9,7 @@
 ///
 /// Deserialize/parse failures are deliberately **not** represented here:
 /// [`ConfigManager::load`] recovers a corrupt file to defaults rather than
-/// surfacing a hard error (see story FR-5).
+/// surfacing a hard error, so a damaged file never blocks startup (US-4.2).
 ///
 /// [`ConfigManager::load`]: crate::config::ConfigManager::load
 #[derive(Debug, thiserror::Error)]

@@ -7,10 +7,12 @@ import { events } from './bindings';
  * Typed IPC event wrappers (engine → panel).
  *
  * These subscribe to the `tauri-specta`-generated events emitted when the
- * engine changes state out-of-band (e.g. a global hotkey adjusts zoom while
- * the user is not touching the panel). Each returns the `UnlistenFn` so the
- * subscriber can clean up on unmount (FR-8). Like `./commands`, this module
- * is the seam: callers never touch `./bindings` directly.
+ * engine's zoom or mode changes, for example because a global hotkey adjusted
+ * the zoom while the user was not touching the panel. The engine does not track
+ * who made a change, so a value the panel has just set comes back as an event
+ * too; handlers must tolerate that echo. Each returns the `UnlistenFn` so the
+ * subscriber can clean up on unmount. Like `./commands`, this module is the
+ * seam: callers never touch `./bindings` directly.
  */
 
 /**

@@ -67,7 +67,7 @@ pub enum CaptureError {
 ///
 /// | Platform | Struct | Mechanism |
 /// |----------|--------|-----------|
-/// | Linux X11 | `XcbCapture` | xcap via XCB (`xcb_get_image`); XShm planned Phase 1 |
+/// | Linux X11 | `XcbCapture` | xcap via XCB (`xcb_get_image`), without XShm |
 /// | Linux Wayland | `PipeWireCapture` | PipeWire + XDG Desktop Portal |
 /// | macOS | `SCKitCapture` | ScreenCaptureKit via xcap |
 /// | OpenBSD | `XcbCapture` | Shared with Linux X11 (xenocara) |

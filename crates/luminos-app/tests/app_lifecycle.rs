@@ -1,5 +1,5 @@
-//! AC-1.1: the app boots both windows as a single process and shuts down
-//! cleanly on SIGTERM (exit 0, no hang).
+//! The app boots both windows as a single process and shuts down cleanly on
+//! SIGTERM (exit 0, no hang).
 #![cfg(all(target_os = "linux", feature = "ci_platform_tests"))]
 
 mod common;
@@ -9,7 +9,7 @@ use std::time::Duration;
 use common::{RunningApp, TestDisplay, find_windows};
 
 #[test]
-#[ignore = "quarantined (DC-10/DC-13): intermittently times out on the Ubuntu 24.04 CI runner -- slow app boot under load races the harness boot-marker timeout (flaky, not deterministic; not yet root-caused). Run locally with --run-ignored all"]
+#[ignore = "quarantined: the app sometimes boots too slowly on the Ubuntu 24.04 CI runner and misses the boot-marker timeout (flaky, cause unknown); see docs/verification/README.md. Run locally with --run-ignored all"]
 fn app_boots_two_windows_and_exits_clean() {
     let Some(display) = TestDisplay::launch() else {
         return; // graceful skip: no Xvfb

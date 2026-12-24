@@ -129,8 +129,8 @@ mod tests {
         }
     }
 
-    // E04/005 T002: the IPC-reachable enums must derive `specta::Type` (DC-5).
-    // TtsStatus is intentionally NOT covered — it is not part of `AppSettings`.
+    // The IPC-reachable enums must derive `specta::Type`. TtsStatus is
+    // intentionally NOT covered — it is not part of `AppSettings`.
 
     #[test]
     fn state_enums_implement_specta_type() {

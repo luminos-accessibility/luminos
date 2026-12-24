@@ -397,7 +397,7 @@ fn map_reply_error(e: x11rb::errors::ReplyError) -> InputError {
 mod tests {
     use super::*;
 
-    // T002 tests
+    // Constructor error handling
 
     #[test]
     fn x11_input_monitor_new_unavailable_no_display() {
@@ -430,7 +430,7 @@ mod tests {
         assert_send_sync::<X11InputMonitor>();
     }
 
-    // ── T006: Event mask construction tests ──
+    // ── Event mask construction tests ──
 
     #[test]
     fn x11_input_build_event_mask_contains_motion() {
@@ -478,7 +478,7 @@ mod tests {
         assert_eq!(em.deviceid, XI_ALL_MASTER_DEVICES);
     }
 
-    // ── T007: Mouse event translation tests ──
+    // ── Mouse event translation tests ──
 
     /// Creates a test `ButtonPressEvent` (also used for `Motion` and `ButtonRelease`
     /// since they are type aliases of the same struct).
@@ -747,7 +747,7 @@ mod tests {
         }
     }
 
-    // ── T009: Channel semantics tests ──
+    // ── Channel semantics tests ──
 
     #[test]
     fn x11_input_lossy_mouse_send() {
@@ -805,7 +805,7 @@ mod tests {
         assert!(found_key, "key event should be received");
     }
 
-    // ── T008: Keyboard event translation tests ──
+    // ── Keyboard event translation tests ──
 
     #[test]
     fn x11_input_translate_key_press() {
@@ -913,7 +913,7 @@ mod tests {
             }
         }
 
-        // T010: get_mouse_position integration test
+        // get_mouse_position integration test
         #[test]
         fn x11_input_monitor_integration_get_mouse_position() {
             let monitor = generate_test_x11_input_monitor();
@@ -934,7 +934,7 @@ mod tests {
             );
         }
 
-        // T011: event subscription with xdotool
+        // Event subscription with xdotool
         #[test]
         fn x11_input_monitor_integration_subscribe_returns_receiver() {
             let monitor = generate_test_x11_input_monitor();
@@ -1049,7 +1049,7 @@ mod tests {
             assert!(found, "no KeyEvent with Ctrl+Alt received within 500ms");
         }
 
-        // T012: error handling integration tests
+        // Error handling integration tests
         #[test]
         fn x11_input_monitor_integration_invalid_display() {
             // Use a very high display number (:54321) that cannot collide with

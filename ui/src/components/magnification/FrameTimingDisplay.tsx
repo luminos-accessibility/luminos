@@ -8,13 +8,14 @@ import type { FrameTimingSummary } from '../../types/settings';
 const POLL_INTERVAL_MS = 1000;
 
 /**
- * Debug-only frame-timing readout.
+ * Development-only frame-timing readout.
  *
- * Renders nothing outside dev builds (`import.meta.env.DEV`), mirroring the
- * Rust `#[cfg(debug_assertions)]` boundary (AC-2.2). In dev, it polls
- * `getFrameTimings` and shows the P99 (and average) frame time so a developer
- * can watch the 60fps budget. There is no engine event for timings, so a
- * lightweight interval poll is used (resolved open question).
+ * Renders only when Vite serves the panel in development
+ * (`import.meta.env.DEV`). A built `ui/dist` never shows it, not even inside a
+ * debug build of the app, although the engine command behind it exists in every
+ * build. It polls `getFrameTimings` and shows the P99 (and average) frame time
+ * so a developer can watch the 60fps budget; it polls because the engine sends
+ * no event for timings.
  */
 export const FrameTimingDisplay = (): JSX.Element | null => {
   // Read once so render and effect agree on the same value within a test run.
@@ -46,7 +47,7 @@ export const FrameTimingDisplay = (): JSX.Element | null => {
     };
   }, [isDev]);
 
-  // Production builds: render nothing (matches Rust `#[cfg(debug_assertions)]`).
+  // Built UI: render nothing.
   if (!isDev) {
     return null;
   }

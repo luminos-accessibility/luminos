@@ -1,4 +1,4 @@
-//! AC-3.1 (wake half): a background thread holding the tao-backed `AppNotifier`
+//! Waking the loop: a background thread holding the tao-backed `AppNotifier`
 //! sets the shared dirty flag via `notify_state_changed()`, and the run loop
 //! observes it and renders (no `request_redraw`, no main-thread marshaling of
 //! the flag itself).
@@ -14,7 +14,7 @@ use std::time::Duration;
 use common::{RunningApp, TestDisplay};
 
 #[test]
-#[ignore = "quarantined (DC-10/DC-13): intermittently times out on the Ubuntu 24.04 CI runner -- slow app boot under load races the harness boot-marker timeout (flaky, not deterministic; not yet root-caused). Run locally with --run-ignored all"]
+#[ignore = "quarantined: the app sometimes boots too slowly on the Ubuntu 24.04 CI runner and misses the boot-marker timeout (flaky, cause unknown); see docs/verification/README.md. Run locally with --run-ignored all"]
 fn notify_state_changed_triggers_render() {
     let Some(display) = TestDisplay::launch() else {
         return;

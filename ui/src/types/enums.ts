@@ -7,8 +7,8 @@ import { z } from 'zod';
  * DEFAULT (externally-tagged, unrenamed) representation, so each variant
  * serializes to its **PascalCase** identifier as a bare JSON string
  * (e.g. `"FullScreen"`, not `"full_screen"`). These schemas must stay in
- * lock-step with those Rust definitions; story 005's `tauri-specta` bindings
- * generate the same string-literal unions.
+ * lock-step with those Rust definitions; the generated `tauri-specta` bindings
+ * contain the same string-literal unions.
  */
 
 /** Screen magnification display mode (`luminos_types::MagnificationMode`). */

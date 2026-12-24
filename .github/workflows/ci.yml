@@ -318,9 +318,10 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       # webkit2gtk-4.1 + libsoup-3.0 are required to build `luminos-app`
-      # (Tauri webview backend). Xvfb/picom/x11-utils(xprop)/xdotool drive and
-      # inspect the spawned app; the subprocess harness launches its OWN Xvfb
-      # per test (no xvfb-run wrapper needed) and sets GDK_BACKEND=x11 +
+      # (Tauri webview backend). Xvfb/picom/x11-utils(xprop)/xdotool are for the
+      # subprocess tests, which drive and inspect the spawned app and are ignored
+      # today (see "Run app shell tests" below). Their harness launches its OWN
+      # Xvfb per test (no xvfb-run wrapper needed) and sets GDK_BACKEND=x11 +
       # WEBKIT_DISABLE_{COMPOSITING_MODE,DMABUF_RENDERER} per child.
       - name: Install system dependencies
         run: >
@@ -383,25 +384,28 @@ jobs:
           -W clippy::pedantic
           -A clippy::module_name_repetitions
 
-      # Bindings-up-to-date check (story E04/005, D7): regenerate
-      # ui/src/ipc/bindings.ts from the Rust IPC surface via the app's
-      # `--export-bindings` seam (no Xvfb/webview needed — it exports and exits),
-      # then fail if the committed file drifted. Keeps the TypeScript bindings in
-      # lock-step with the `#[tauri::command]`/`#[tauri_specta::Event]` defs.
+      # Bindings-up-to-date check: regenerate ui/src/ipc/bindings.ts from the
+      # Rust IPC surface via the app's `--export-bindings` seam (no Xvfb/webview
+      # needed — it exports and exits), then fail if the committed file drifted.
+      # Keeps the TypeScript bindings in lock-step with the
+      # `#[tauri::command]`/`#[tauri_specta::Event]` defs.
       - name: Check tauri-specta bindings are up to date
         run: |
           cargo run -p luminos-app --features "tauri" -- --export-bindings
           git diff --exit-code ui/src/ipc/bindings.ts
 
-      # Lib unit tests (incl. the offscreen Mesa-llvmpipe clear test). The
-      # subprocess integration tests are `#[ignore]`-quarantined (DC-10/DC-13:
-      # they boot too slowly under CI load and intermittently miss the harness
-      # boot-marker timeout) and are NOT run here (no `--run-ignored`). Still run
-      # serially on a single thread so any future un-ignored spawn test gets a
-      # dedicated, uncontended Xvfb.
+      # This runs the library unit tests only (incl. the offscreen Mesa-llvmpipe
+      # clear test). The subprocess tests in crates/luminos-app/tests/, which
+      # start the real app, are all `#[ignore]`d and are NOT run here (no
+      # `--run-ignored`): on the CI runner the app intermittently starts too
+      # slowly for their timeouts. What is known about the cause, and how to run
+      # them locally, is in docs/verification/README.md. The run stays on a single
+      # thread so that a subprocess test, once no longer ignored, gets an
+      # uncontended Xvfb.
       - name: Run app shell tests
-        # Build with `custom-protocol` so the spawned binary serves the embedded
-        # frontendDist (production behaviour) rather than the dev server.
+        # `custom-protocol` (also a default feature) makes the app serve the
+        # embedded frontendDist (production behaviour) rather than the dev server.
+        # Only the subprocess tests, which start the app, depend on it.
         run: >
           cargo nextest run
           --profile ci
@@ -416,9 +420,9 @@ jobs:
     env:
       MESA_GL_VERSION_OVERRIDE: "4.5"
       LIBGL_ALWAYS_SOFTWARE: "1"
-      # Headless-WebKit env (DC-10): GTK window realization + software GL under
-      # Xvfb. Exported at the job level so it propagates down the
-      # xvfb-run -> pnpm -> wdio -> tauri-driver -> WebKitWebDriver -> app tree.
+      # Headless-WebKit env: GTK window realization + software GL under Xvfb.
+      # Exported at the job level so it propagates down the process tree:
+      # xvfb-run -> pnpm -> wdio -> tauri-driver -> WebKitWebDriver -> app.
       GDK_BACKEND: "x11"
       WEBKIT_DISABLE_COMPOSITING_MODE: "1"
       WEBKIT_DISABLE_DMABUF_RENDERER: "1"
@@ -431,7 +435,7 @@ jobs:
 
       # webkit2gtk-4.1 + libsoup-3.0 build `luminos-app`; webkit2gtk-driver ships
       # the WebKitWebDriver binary tauri-driver proxies; libayatana-appindicator3
-      # provides the StatusNotifierItem tray host (D6); xvfb + picom provide the
+      # is the library the app's tray icon needs; xvfb + picom provide the
       # headless display + compositor.
       - name: Install system dependencies
         run: >
@@ -466,8 +470,8 @@ jobs:
           restore-keys: |
             e2e-${{ runner.os }}-cargo-
 
-      # tauri-driver is the Rust WebDriver proxy (NOT an npm package). Pin EXACT
-      # (PINNED_VERSIONS.md §3); the 2.x line targets Tauri 2.
+      # tauri-driver is the Rust WebDriver proxy (NOT an npm package). Keep the
+      # exact version pin (SEC-07 in docs/BRD.md); the 2.x line targets Tauri 2.
       - name: Install tauri-driver
         run: cargo install tauri-driver --version 2.0.6 --locked
 
@@ -507,26 +511,27 @@ jobs:
           xvfb-run -s "-screen 0 1920x1080x24" bash -c
           "picom --backend xrender --daemon && pnpm --dir e2e test"
 
-  # --- Placeholder jobs (activated in E2+) ---
+  # --- Placeholder jobs: switched off, they run nothing ---
 
   test-shaders:
     name: Shader Tests (placeholder)
     runs-on: ubuntu-latest
     needs: [lint]
-    if: false  # Disabled until E2 adds GPU rendering
+    if: false  # Not needed so far: `test-gpu` runs the shader tests
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      # TODO (E2): Install Mesa llvmpipe, set LIBGL_ALWAYS_SOFTWARE=1,
-      # run cargo nextest --features ci_platform_tests -E 'test(~shader_)'
+      # To run the shader tests alone: install Mesa llvmpipe, set
+      # LIBGL_ALWAYS_SOFTWARE=1 and run
+      # cargo nextest run -p luminos-gpu -E 'test(~shader_)'
 
   test-integration:
     name: Integration Tests (placeholder)
     runs-on: ubuntu-latest
     needs: [test-rust-unit]
-    if: false  # Disabled until E2+ adds platform backends
+    if: false  # Disabled until E10 adds speech; `test-platform` covers X11
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      # TODO (E2+): Install espeak-ng, Xvfb, Mesa, download Kokoro model,
+      # TODO (E10): Install espeak-ng, Xvfb, Mesa, download Kokoro model,
       # run cargo nextest --features integration_tests,ci_platform_tests

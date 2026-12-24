@@ -14,14 +14,13 @@ const clampZoom = (level: number): number => Math.min(ZOOM_MAX, Math.max(ZOOM_MI
  * The store is the single source of truth for the UI. Mutating actions
  * (`setZoomLevel`, `setMode`) perform LOCAL optimistic updates only — the IPC
  * call and revert-on-error live in the components, which revert by calling the
- * action again with the prior value (or `applyEngineUpdate`). `hydrate` seeds
- * it on startup; `applyEngineUpdate` replaces it from engine events.
+ * action again with the prior value. `hydrate` seeds it on startup. Engine
+ * events carry a single value, so `App` applies them with `setZoomLevel` and
+ * `setMode` too.
  *
  * Updates use plain immutable spreads rather than immer middleware: the
- * mutated shape (`settings.magnification`) is shallow, and immer is not in the
- * E04 pinned-dependency set, so avoiding it keeps the dependency surface and
- * bundle smaller (NFR-5) with no loss of clarity. (Deviation from DESIGN.md,
- * which assumed immer; recorded in SUBTASKS Deviations.)
+ * mutated shape (`settings.magnification`) is shallow, so immer would add a
+ * dependency without making the updates clearer.
  */
 export interface SettingsState {
   /** Current settings snapshot mirroring the engine's `AppSettings`. */
@@ -30,7 +29,7 @@ export interface SettingsState {
   readonly isHydrating: boolean;
   /** Seeds the store from the engine and marks hydration complete. */
   hydrate(settings: AppSettings): void;
-  /** Replaces the settings wholesale (used by engine→panel events). */
+  /** Replaces the settings wholesale. Not used by the panel yet. */
   applyEngineUpdate(settings: AppSettings): void;
   /** Optimistically sets the zoom level, clamped to `[1.5, 20]`. */
   setZoomLevel(level: number): void;

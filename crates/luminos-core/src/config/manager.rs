@@ -100,7 +100,7 @@ pub struct ConfigManager {
 /// Resolve the `config.toml` path from explicit `XDG_CONFIG_HOME` / `HOME`
 /// values, applying XDG base-directory rules.
 ///
-/// Resolution order (per FR-1):
+/// Resolution order:
 /// 1. `$XDG_CONFIG_HOME/luminos/config.toml` when it is an **absolute** path.
 /// 2. `$HOME/.config/luminos/config.toml` otherwise.
 /// 3. [`ConfigError::NoConfigDir`] when neither is usable.
@@ -146,8 +146,8 @@ impl ConfigManager {
     pub fn config_path() -> Result<PathBuf, ConfigError> {
         // The application component is intentionally the lowercase `"luminos"`
         // (`APP_DIR`): on Linux `directories` lowercases/strips the app name to
-        // build the project path, so `ProjectDirs::from("dev", "luminos",
-        // "luminos").config_dir()` yields the spec-mandated
+        // build the project path, so
+        // `ProjectDirs::from("dev", "luminos", "luminos").config_dir()` yields
         // `$XDG_CONFIG_HOME/luminos` (else `~/.config/luminos`). A capitalized
         // "Luminos" would resolve identically on Linux but is avoided so the
         // literal matches the documented path exactly.
@@ -216,8 +216,8 @@ impl ConfigManager {
     }
 
     /// Recover from a corrupt/unparseable config: log a warning and move the
-    /// bad file aside (best-effort) so the user can inspect any hand-edits, then
-    /// the caller falls back to defaults (FR-5).
+    /// bad file aside (best-effort) so the user can inspect any hand-edits,
+    /// then the caller falls back to defaults.
     ///
     /// Backup naming is **non-destructive**: the common case uses
     /// `config.toml.bak`, but if that already exists (e.g. a prior recovery),
@@ -307,8 +307,8 @@ impl ConfigManager {
     /// Build the initial [`AppState`] seeded from the cached settings.
     ///
     /// All transient runtime fields (viewport, TTS status, mouse position, …)
-    /// take their defaults; only [`AppState::settings`] is replaced. This is the
-    /// startup seam (FR-7/AC-3.1): story 001 wraps the result in
+    /// take their defaults; only [`AppState::settings`] is replaced. This is
+    /// the startup seam: `luminos-app` wraps the result in
     /// `Arc<ArcSwap<AppState>>` for [`StateManager`].
     ///
     /// [`StateManager`]: crate::state_manager::StateManager
@@ -324,8 +324,8 @@ impl ConfigManager {
 /// Load persisted settings and return the seeded [`AppState`] together with the
 /// [`ConfigManager`] that owns the resolved path.
 ///
-/// This is the application startup entry point (FR-7): story 001 calls it,
-/// wraps the [`AppState`] in `Arc<ArcSwap<AppState>>`, and stores the returned
+/// This is the application startup entry point: `luminos-app` calls it, wraps
+/// the [`AppState`] in `Arc<ArcSwap<AppState>>`, and stores the returned
 /// [`ConfigManager`] in `LuminosHandle.config`. Default-on-missing and
 /// recover-on-corrupt behaviour is inherited from [`ConfigManager::load`].
 ///
@@ -348,12 +348,12 @@ fn seed_initial_state_from(path: &Path) -> Result<(AppState, ConfigManager), Con
 
 /// Write `bytes` to `path` atomically.
 ///
-/// Steps (FR-4): create the parent directory, write to a uniquely-named temp
-/// file in the **same** directory (so `rename` stays on one filesystem and is
-/// atomic), flush + `sync_all`, set mode `0600` on Unix, then `rename` over the
-/// target. On any error the temp file is removed (best-effort) before returning.
-/// After a successful rename, the parent **directory** is fsync'd (best-effort,
-/// Unix) so the directory-entry change is itself durable (see [`sync_parent_dir`]).
+/// Steps: create the parent directory, write to a uniquely-named temp file in
+/// the **same** directory (so `rename` stays on one filesystem and is atomic),
+/// flush + `sync_all`, set mode `0600` on Unix, then `rename` over the target.
+/// On any error the temp file is removed (best-effort) before returning. After
+/// a successful rename, the parent **directory** is fsync'd (best-effort, Unix)
+/// so the directory-entry change is itself durable (see [`sync_parent_dir`]).
 fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), ConfigError> {
     let parent = path.parent().ok_or_else(|| ConfigError::Io {
         path: path.display().to_string(),
@@ -505,7 +505,7 @@ mod tests {
         (dir, path)
     }
 
-    // ---- T002: path resolution -------------------------------------------
+    // ---- Path resolution -------------------------------------------------
 
     #[test]
     fn config_path_xdg_then_home() {
@@ -565,7 +565,7 @@ mod tests {
         );
     }
 
-    // ---- T003: load default-on-missing + round-trip ----------------------
+    // ---- Load default-on-missing + round-trip ----------------------------
 
     #[test]
     fn config_load_missing_returns_default() {
@@ -589,12 +589,12 @@ mod tests {
         assert_eq!(manager.settings(), &settings);
     }
 
-    // ---- T007: startup seed (pure-Rust seam for story 001) ---------------
+    // ---- startup seed (pure Rust, no Tauri) ------------------------------
 
     #[test]
     fn config_seeded_app_state_carries_loaded_settings() {
-        // FR-7/AC-3.1 seam: a manager holding non-default settings produces an
-        // AppState seeded with exactly those settings (other fields default).
+        // A manager holding non-default settings produces an AppState seeded
+        // with exactly those settings (other fields default).
         let (_dir, path) = temp_config_path();
         let mut manager = ConfigManager::load_from(&path).unwrap();
         let settings = generate_test_settings();
@@ -614,8 +614,9 @@ mod tests {
 
     #[test]
     fn config_seed_initial_state_from_path_returns_state_and_manager() {
-        // The startup entry point loads from disk and hands back both the seeded
-        // state and the manager (which story 001 stores in LuminosHandle.config).
+        // The startup entry point loads from disk and hands back both the
+        // seeded state and the manager (which the app stores in
+        // LuminosHandle.config).
         let (_dir, path) = temp_config_path();
         let settings = generate_test_settings();
         {
@@ -643,7 +644,7 @@ mod tests {
         assert_eq!(manager.settings(), &AppSettings::default());
     }
 
-    // ---- T006: reset -----------------------------------------------------
+    // ---- Reset -----------------------------------------------------------
 
     #[test]
     fn config_reset_restores_defaults() {
@@ -670,7 +671,7 @@ mod tests {
         );
     }
 
-    // ---- T005: corrupt recovery + .bak backup ----------------------------
+    // ---- Corrupt recovery + .bak backup ----------------------------------
 
     /// Write arbitrary bytes as the config file at a fresh temp path.
     fn write_raw_config(contents: &str) -> (tempfile::TempDir, PathBuf) {
@@ -716,7 +717,7 @@ zoom_level = "not a number"
 
     #[test]
     fn config_load_recovery_does_not_overwrite_target() {
-        // Recovery invariants (F-001 — assert the real contract, not a vacuous
+        // Recovery invariants (assert the real contract, not a vacuous
         // empty-string read):
         //   (a) the corrupt bytes are NOT at the live config.toml path,
         //   (b) the corrupt bytes ARE preserved in the backup,
@@ -787,7 +788,7 @@ zoom_level = "not a number"
         );
     }
 
-    // ---- T004: atomic save + dir create + 0600 ---------------------------
+    // ---- Atomic save + dir create + 0600 ---------------------------------
 
     #[test]
     fn config_save_is_atomic_no_temp_left() {
@@ -895,9 +896,9 @@ zoom_level = "not a number"
 
     #[test]
     fn app_settings_default_holds() {
-        // AC-1.1 anchor: the default settings the persistence layer falls back
-        // to must match the documented Phase 0 defaults. (Asserting existing
-        // behavior — schema.rs owns the Default impl; do NOT re-derive it.)
+        // The settings the persistence layer falls back to must be the known
+        // defaults. (Asserting existing behavior — schema.rs owns the Default
+        // impl; do NOT re-derive it.)
         let s = AppSettings::default();
         assert!(
             (s.magnification.zoom_level - 2.0).abs() < f32::EPSILON,

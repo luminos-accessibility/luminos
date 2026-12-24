@@ -1,17 +1,16 @@
-//! Story E04/005 subprocess integration test: engine -> panel events (FR-6 /
-//! AC-2.2).
+//! Subprocess integration test: engine -> panel events.
 //!
 //! The two `tauri-specta` events (`zoom_changed`, `mode_changed`) are emitted
 //! from the render loop when the live `(zoom, mode)` changes on a delta (the
-//! input thread has no `AppHandle`, so emission lives in the loop — AD-5). A
-//! Phase-0 zoom-in hotkey (`ctrl+alt+equal`) raises the zoom, which the loop
-//! observes on its next tick and emits `ZoomChangedEvent` for. We assert the
-//! logged-emit marker (`emit zoom_changed=...`) beside the `.emit(app_handle)`
-//! call; the live webview-listener assertion is story 007's `tauri-driver`
-//! concern (no webview client exists in this harness).
+//! input thread has no `AppHandle`, so emission lives in the loop). The zoom-in
+//! hotkey (`ctrl+alt+equal`) raises the zoom, which the loop observes on its
+//! next tick and emits `ZoomChangedEvent` for. We assert the logged-emit marker
+//! (`emit zoom_changed=...`) beside the `.emit(app_handle)` call. No webview
+//! client exists in this harness, so the listening side is only covered by the
+//! UI unit tests, which mock the backend (`ui/src/App.events.test.tsx`).
 //!
-//! GPU/headless caveats are identical to `live_magnification.rs` (DC-10). This
-//! test does NOT require a presentable GPU adapter — the emit happens in the
+//! GPU/headless caveats are identical to `live_magnification.rs`. This test
+//! does NOT require a presentable GPU adapter — the emit happens in the
 //! `MainEventsCleared` arm independent of the present.
 #![cfg(all(target_os = "linux", feature = "ci_platform_tests"))]
 
@@ -51,11 +50,11 @@ fn spawn_ready(display: &str, extra_env: &[(&str, &str)]) -> Option<RunningApp> 
     Some(app)
 }
 
-/// AC-2.2: a zoom-in hotkey changes the engine's zoom, and the render loop emits
+/// A zoom-in hotkey changes the engine's zoom, and the render loop emits
 /// `ZoomChangedEvent` (observed via the `emit zoom_changed=` log marker beside
 /// the `.emit()` call).
 #[test]
-#[ignore = "quarantined (DC-10/DC-13): intermittently times out on the Ubuntu 24.04 CI runner -- slow app boot under load races the harness boot-marker timeout (flaky, not deterministic; not yet root-caused). Run locally with --run-ignored all"]
+#[ignore = "quarantined: the app sometimes boots too slowly on the Ubuntu 24.04 CI runner and misses the boot-marker timeout (flaky, cause unknown); see docs/verification/README.md. Run locally with --run-ignored all"]
 fn ipc_hotkey_emits_zoom_changed_event() {
     if !xdotool_available() {
         eprintln!("SKIP: xdotool not available");

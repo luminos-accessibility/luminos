@@ -1,8 +1,8 @@
 //! Forces the X11/`XWayland` GTK + `WebKit` backend on Linux before any GTK init.
 //!
-//! Phase 0 is X11-only (native Wayland is Epic E08, RISK-012). Two real runtime
-//! bugs trace back to the *shipped* binary not setting the environment that
-//! every test + CI harness sets (`tests/common/mod.rs`, the CI E2E job):
+//! Luminos runs on X11 only until E8 adds native Wayland. Two real runtime bugs
+//! trace back to the *shipped* binary not setting the environment that every
+//! test + CI harness sets (`tests/common/mod.rs`, the CI E2E job):
 //!
 //! * On a native **Wayland** session GTK selects its Wayland backend and aborts
 //!   with `Gdk-Message: Error 71 (Protocol error) dispatching to Wayland
@@ -13,12 +13,12 @@
 //!   JS context unbootstrapped so the React control panel cannot reach the Tauri
 //!   backend over IPC ("cannot connect to backend").
 //!
-//! Pinning `GDK_BACKEND=x11` and disabling `WebKit`'s compositing/DMABUF renderer
-//! makes the shipped binary behave like the (passing) test environment. On a
-//! Wayland session we additionally scrub the Wayland capture hints so `xcap`
-//! selects its X11 backend against `XWayland` (mirroring the previously test-only
-//! `capture_driver::force_x11_capture_backend`), and emit a clear notice that
-//! native Wayland support is deferred to E08.
+//! Pinning `GDK_BACKEND=x11` and disabling `WebKit`'s compositing/DMABUF
+//! renderer makes the shipped binary behave like the (passing) test
+//! environment. On a Wayland session we additionally scrub the Wayland capture
+//! hints so `xcap` selects its X11 backend against `XWayland` (mirroring the
+//! previously test-only `capture_driver::force_x11_capture_backend`), and log a
+//! clear notice that native Wayland support arrives with E8 (US-4.3).
 
 /// Applies the X11/XWayland backend environment on Linux. No-op on other OSes.
 ///
@@ -72,8 +72,8 @@ mod linux {
         if wayland {
             log::warn!(concat!(
                 "native Wayland session detected; forcing the X11/XWayland backend ",
-                "(GDK_BACKEND=x11). Native Wayland support is planned for Epic E08 ",
-                "(RISK-012) -- screen capture/magnification may be limited under ",
+                "(GDK_BACKEND=x11). Native Wayland support is planned (E8) ",
+                "-- screen capture/magnification may be limited under ",
                 "XWayland. Run an X11 session for full functionality"
             ));
         } else {

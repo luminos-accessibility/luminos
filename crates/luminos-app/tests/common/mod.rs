@@ -1,4 +1,4 @@
-//! Shared harness for the Story E04/001 subprocess integration tests.
+//! Shared harness for the subprocess integration tests of the app.
 //!
 //! `tauri::App::run` never returns and must own the main thread, so the running
 //! app cannot be asserted in-process. Each test spawns the real `luminos-app`
@@ -10,7 +10,7 @@
 //! - the process exit code.
 //!
 //! Tests gracefully SKIP (return without asserting) when `Xvfb`/`picom` are not
-//! available, mirroring the E03 platform-test pattern. CI MUST provide them.
+//! available, like the `luminos-platform` input tests. CI MUST provide them.
 //!
 //! Only compiled on Linux under the `ci_platform_tests` feature.
 #![cfg(all(target_os = "linux", feature = "ci_platform_tests"))]
@@ -97,7 +97,7 @@ impl TestDisplay {
     }
 
     /// Launches `Xvfb` WITHOUT a compositor (no picom), to exercise the
-    /// `NoCompositor` path (NFR-3). Returns `None` (skip) if `Xvfb` is missing.
+    /// `NoCompositor` path. Returns `None` (skip) if `Xvfb` is missing.
     pub fn launch_without_compositor() -> Option<Self> {
         if !tool_available("Xvfb") {
             eprintln!("SKIP: Xvfb not available");
@@ -198,12 +198,12 @@ impl RunningApp {
             // avoid the atk-bridge module probing a non-existent a11y D-Bus.
             // NOTE: this does NOT resolve the Ubuntu-24.04 CI-runner boot flake
             // (the spawned app intermittently misses the boot-marker timeout —
-            // flaky, not a deterministic hang; the stall point is not confirmed).
-            // That flake is unreproduced locally and not yet root-caused; the
-            // spawning boot tests are `#[ignore]`-quarantined (DC-10/DC-13, see
-            // specs/E04-tauri-control-panel/009-test-app-boot-flake) until it is.
-            // Kept because it is harmless and quiets a11y-bus noise for local
-            // `--run-ignored all` runs on a working desktop.
+            // flaky, not a deterministic hang; the stall point is not
+            // confirmed). That flake is unreproduced locally and not yet
+            // root-caused; the spawning boot tests are `#[ignore]`-quarantined
+            // (see docs/verification/README.md) until it is. Kept because it is
+            // harmless and quiets a11y-bus noise for local `--run-ignored all`
+            // runs on a working desktop.
             .env("NO_AT_BRIDGE", "1")
             .stdout(Stdio::from(log_file))
             .stderr(Stdio::from(err_clone));

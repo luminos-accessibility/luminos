@@ -1,4 +1,4 @@
-//! Story E04/002 subprocess tests: the overlay `WindowManager` bridge.
+//! Subprocess tests: the overlay `WindowManager` bridge.
 //!
 //! `tauri::App::run` never returns and owns the main thread, so the running app
 //! cannot be asserted in-process. Each test spawns the real `luminos-app` binary
@@ -17,10 +17,10 @@ use std::time::Duration;
 
 use common::{RunningApp, TestDisplay, find_windows};
 
-/// T008 / AC-3.1, FR-8: the app extracts a non-zero overlay XID from the
-/// tao/Tauri overlay window at startup and binds the `X11WindowManager` to it.
+/// The app extracts a non-zero overlay XID from the tao/Tauri overlay window at
+/// startup and binds the `X11WindowManager` to it.
 #[test]
-#[ignore = "quarantined (DC-10/DC-13): intermittently times out on the Ubuntu 24.04 CI runner -- slow app boot under load races the harness boot-marker timeout (flaky, not deterministic; not yet root-caused). Run locally with --run-ignored all"]
+#[ignore = "quarantined: the app sometimes boots too slowly on the Ubuntu 24.04 CI runner and misses the boot-marker timeout (flaky, cause unknown); see docs/verification/README.md. Run locally with --run-ignored all"]
 fn app_logs_overlay_xid() {
     let Some(display) = TestDisplay::launch() else {
         return;
@@ -64,17 +64,16 @@ fn app_logs_overlay_xid() {
     );
 }
 
-/// T009 / AC-2.1, AC-2.2, FR-5/FR-7: the app exercises the shipped
-/// `set_excluded_windows(&[overlay_xid])` hook and captures a frame without
-/// panicking; a self-capture finding (flicker observation) is logged.
+/// The app exercises the shipped `set_excluded_windows(&[overlay_xid])` hook
+/// and captures a frame without panicking; the outcome is logged.
 #[test]
-#[ignore = "quarantined (DC-10/DC-13): intermittently times out on the Ubuntu 24.04 CI runner -- slow app boot under load races the harness boot-marker timeout (flaky, not deterministic; not yet root-caused). Run locally with --run-ignored all"]
+#[ignore = "quarantined: the app sometimes boots too slowly on the Ubuntu 24.04 CI runner and misses the boot-marker timeout (flaky, cause unknown); see docs/verification/README.md. Run locally with --run-ignored all"]
 fn app_self_capture_hook_runs_without_panic() {
     let Some(display) = TestDisplay::launch() else {
         return;
     };
     // The self-capture probe is gated so it only runs in tests (it performs a
-    // capture, which is otherwise story 003's job).
+    // capture, which is otherwise the render loop's job).
     let mut app = match RunningApp::spawn(&display.display, &[("LUMINOS_SELF_CAPTURE_PROBE", "1")])
     {
         Ok(app) => app,
@@ -96,10 +95,10 @@ fn app_self_capture_hook_runs_without_panic() {
     assert_eq!(exit, Some(0), "app should exit cleanly after the probe");
 }
 
-/// T010 / AC-1.1: the overlay window the manager is bound to is findable in the
-/// X11 tree (server-observable proof the bound XID is the real overlay window).
+/// The overlay window the manager is bound to is findable in the X11 tree
+/// (server-observable proof the bound XID is the real overlay window).
 #[test]
-#[ignore = "quarantined (DC-10/DC-13): intermittently times out on the Ubuntu 24.04 CI runner -- slow app boot under load races the harness boot-marker timeout (flaky, not deterministic; not yet root-caused). Run locally with --run-ignored all"]
+#[ignore = "quarantined: the app sometimes boots too slowly on the Ubuntu 24.04 CI runner and misses the boot-marker timeout (flaky, cause unknown); see docs/verification/README.md. Run locally with --run-ignored all"]
 fn app_overlay_window_is_bound_and_mapped() {
     let Some(display) = TestDisplay::launch() else {
         return;

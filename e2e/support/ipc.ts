@@ -2,10 +2,10 @@
  * IPC round-trip helpers for the E2E suite.
  *
  * The suite drives the React UI (slider/radios) and then asserts the REAL
- * engine state — not just the React store — by invoking the Phase-0 read
- * command `get_current_settings` directly in the webview. This proves the IPC
- * contract end-to-end (UI -> command -> StateManager -> ArcSwap), which is the
- * whole point of the `tauri-driver` job (DESIGN "Alternatives Considered" #4).
+ * engine state — not just the React store — by invoking the read command
+ * `get_current_settings` directly in the webview. This proves the IPC contract
+ * end-to-end (UI -> command -> StateManager -> ArcSwap), which the unit tests
+ * cannot do because they mock Tauri.
  *
  * `window.__TAURI_INTERNALS__.invoke` is the low-level entry that
  * `@tauri-apps/api/core`'s `invoke` calls; a Rust command returning
@@ -14,7 +14,7 @@
  * is `T`).
  */
 
-/** The two enum types the engine round-trips that the E2E asserts against. */
+/** The magnification modes, spelled as the engine serializes them. */
 export type MagnificationMode = 'FullScreen' | 'Docked' | 'Lens';
 
 /** Subset of `AppSettings.magnification` the E2E reads back. */
@@ -28,7 +28,10 @@ export interface EngineSettings {
   readonly magnification: MagnificationSettings;
 }
 
-/** Shape of `FrameTimingSummary` (camelCase per DC-5) read via the command. */
+/**
+ * Shape of `FrameTimingSummary` read via the command. Its keys are camelCase,
+ * unlike the snake_case keys of `AppSettings`.
+ */
 export interface FrameTimingSummary {
   readonly averageMs: number;
   readonly p99Ms: number;
@@ -38,7 +41,7 @@ export interface FrameTimingSummary {
 }
 
 /**
- * Invokes a Phase-0 read command in the webview and returns its resolved value.
+ * Invokes a command in the webview and returns its resolved value.
  *
  * Runs inside `browser.execute`, so the body executes in the webview context
  * where `window.__TAURI_INTERNALS__` exists. `args` are forwarded to the
@@ -64,12 +67,12 @@ async function invokeInWebview<T>(command: string, args?: Record<string, unknown
   );
 }
 
-/** Reads the engine's current settings (D2/D3 assertion source of truth). */
+/** Reads the engine's current settings, which the zoom and mode tests assert on. */
 export async function getCurrentSettings(): Promise<EngineSettings> {
   return invokeInWebview<EngineSettings>('get_current_settings');
 }
 
-/** Reads the engine's current frame-timing summary (D4 assertion source). */
+/** Reads the engine's current frame-timing summary. */
 export async function getFrameTimings(): Promise<FrameTimingSummary> {
   return invokeInWebview<FrameTimingSummary>('get_frame_timings');
 }
@@ -131,12 +134,11 @@ export async function switchToControlPanel(): Promise<void> {
   // The control panel gates its UI behind async settings hydration (a
   // `get_current_settings` IPC round-trip): the zoom slider only enters the DOM
   // after that resolves, which lags the native window-open by hundreds of ms
-  // under headless software GL. Poll every window handle (NFR-3:
-  // condition-based, never a fixed sleep) until one webview has rendered the
-  // slider, leaving the driver focused there. A single-shot probe races the
-  // hydration and intermittently attaches to the still-loading panel (showing
-  // "Loading settings…") or the empty overlay — which is what failed the first
-  // CI run of this job (DC-13).
+  // under headless software GL. Poll every window handle (wait for a condition,
+  // never for a fixed time) until one webview has rendered the slider, leaving
+  // the driver focused there. A single-shot probe races the hydration and
+  // intermittently attaches to the still-loading panel (showing "Loading
+  // settings…") or the empty overlay, which made this suite fail in CI before.
   await browser.waitUntil(
     async () => {
       const handles = await browser.getWindowHandles();

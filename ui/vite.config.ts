@@ -7,7 +7,7 @@ import { defineConfig } from 'vite';
  * The dev server is fixed to port 1420 to match the Tauri `devUrl`
  * (`http://localhost:1420`) declared in `crates/luminos-app/tauri.conf.json`.
  * The production build emits to `dist/`, which Tauri consumes as
- * `frontendDist: "../ui/dist"`.
+ * `frontendDist: "../../ui/dist"`.
  */
 export default defineConfig({
   plugins: [react()],

@@ -5,10 +5,10 @@ import { MagnificationModeSelector } from '../components/magnification/Magnifica
 import { ZoomLevelSlider } from '../components/magnification/ZoomLevelSlider';
 
 /**
- * The Magnification settings page — the single Phase-0 page. Hosts the zoom
- * slider, the mode selector, and (in debug builds) the frame-timing readout.
- * The page is labeled by its heading via `aria-labelledby` for landmark
- * navigation.
+ * The Magnification settings page, the only page built so far. Hosts the zoom
+ * slider, the mode selector, and (only when Vite serves the panel in
+ * development) the frame-timing readout. The page is labeled by its heading via
+ * `aria-labelledby` for landmark navigation.
  */
 export const MagnificationPage = (): JSX.Element => {
   return (

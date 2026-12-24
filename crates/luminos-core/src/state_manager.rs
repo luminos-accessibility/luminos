@@ -102,7 +102,7 @@ impl StateManager {
     ///
     /// Writes `settings.magnification.mode`, leaving all other settings and
     /// transient runtime fields untouched. The render thread observes the new
-    /// mode on its next [`load()`](Self::load) call. Used by the story-005
+    /// mode on its next [`load()`](Self::load) call. Used by the
     /// `set_magnification_mode` IPC command.
     pub fn set_magnification_mode(&self, mode: MagnificationMode) {
         self.state.rcu(|current| {
@@ -116,14 +116,14 @@ impl StateManager {
     ///
     /// Transient runtime fields (`is_active`, `mouse_position`, `viewport`,
     /// `tts_status`, …) are preserved — only [`AppState::settings`] is swapped.
-    /// Used by the story-005 `reset_settings` IPC command to apply defaults
-    /// returned by `ConfigManager::reset` to the live state.
+    /// Used by the `reset_settings` IPC command to apply defaults returned by
+    /// `ConfigManager::reset` to the live state.
     ///
     /// The closure clones `settings` on each invocation because `rcu` may
     /// re-run its update closure under contention. Takes `&AppSettings` (rather
     /// than by value) so the caller — which also returns the owned defaults to
     /// the webview — does not pay an extra clone at the call site (clippy
-    /// `needless_pass_by_value`; see SUBTASKS Deviations).
+    /// `needless_pass_by_value`).
     pub fn replace_settings(&self, settings: &AppSettings) {
         self.state.rcu(|current| {
             let mut new_state = (**current).clone();
@@ -174,7 +174,7 @@ mod tests {
         assert!(Arc::ptr_eq(&shared, &inner));
     }
 
-    // T004 tests -- update_mouse_position
+    // update_mouse_position
 
     #[test]
     fn state_manager_update_mouse_position_basic() {
@@ -204,7 +204,7 @@ mod tests {
         assert_eq!(guard.mouse_position, ScreenPoint { x: -100, y: -50 });
     }
 
-    // T005 tests -- zoom, toggle, reset
+    // Zoom, toggle, reset
 
     #[test]
     fn state_manager_update_zoom_level_valid() {
@@ -291,7 +291,7 @@ mod tests {
         );
     }
 
-    // E04/005 T001 tests -- set_magnification_mode, replace_settings
+    // set_magnification_mode, replace_settings
 
     #[test]
     fn state_manager_set_magnification_mode_writes_mode() {
@@ -366,7 +366,7 @@ mod tests {
         );
     }
 
-    // T006 tests -- Send + Sync
+    // Send + Sync
 
     #[test]
     fn state_manager_is_send() {
@@ -380,7 +380,7 @@ mod tests {
         assert_sync::<StateManager>();
     }
 
-    // T007 tests -- cross-thread visibility
+    // Cross-thread visibility
 
     #[test]
     fn state_manager_cross_thread_visibility() {
@@ -442,7 +442,7 @@ mod tests {
         }
     }
 
-    // T008 tests -- load latency benchmark
+    // Load latency benchmark
 
     #[test]
     fn state_manager_load_latency_under_100ns() {
@@ -461,9 +461,9 @@ mod tests {
         let elapsed = start.elapsed();
         let avg_ns = elapsed.as_nanos() / u128::from(iterations);
 
-        // NFR-1 target is <100ns in release builds. Debug builds have
-        // higher overhead, so use a relaxed 500ns threshold for CI.
-        // Release-mode benchmarks consistently measure <30ns.
+        // The target is <100ns in release builds. Debug builds have higher
+        // overhead, so use a relaxed 500ns threshold for CI. Release-mode
+        // benchmarks consistently measure <30ns.
         let threshold_ns = if cfg!(debug_assertions) { 500 } else { 100 };
         assert!(
             avg_ns < threshold_ns,

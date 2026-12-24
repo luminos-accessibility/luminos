@@ -62,8 +62,6 @@ fn test_bounds() -> ScreenRect {
 }
 
 /// Verify that `FullScreen` mode sizes the bound window to the display bounds.
-///
-/// Traces to: AC-1.2
 #[test]
 fn integration_overlay_mode_fullscreen_sizes_to_display() {
     let bounds = test_bounds();
@@ -86,9 +84,8 @@ fn integration_overlay_mode_fullscreen_sizes_to_display() {
     );
 }
 
-/// Verify that Docked mode is deferred (Ok + warn) and does not resize.
-///
-/// Traces to: AC-1.2 (Lens/Docked deferral)
+/// Verify that Docked mode, which arrives with E5, returns Ok and does not
+/// resize.
 #[test]
 fn integration_overlay_mode_docked_deferred() {
     let (conn, xid, mut wm) = bind_manager(test_bounds());
@@ -97,7 +94,7 @@ fn integration_overlay_mode_docked_deferred() {
         edge: luminos_types::DockEdge::Bottom,
         size_px: 540,
     });
-    assert!(result.is_ok(), "Docked mode is deferred to E05, returns Ok");
+    assert!(result.is_ok(), "Docked mode is deferred to E5, returns Ok");
     conn.sync().expect("sync");
 
     // The window must be unchanged (still 400x300 from create_test_window).
@@ -106,9 +103,8 @@ fn integration_overlay_mode_docked_deferred() {
     assert_eq!(geo.height, 300, "deferred Docked must not resize");
 }
 
-/// Verify that Lens mode is deferred (Ok + warn) and does not resize.
-///
-/// Traces to: AC-1.2 (Lens/Docked deferral)
+/// Verify that Lens mode, which arrives with E5, returns Ok and does not
+/// resize.
 #[test]
 fn integration_overlay_mode_lens_deferred() {
     let (conn, xid, mut wm) = bind_manager(test_bounds());
@@ -118,7 +114,7 @@ fn integration_overlay_mode_lens_deferred() {
         height: 300,
         shape: luminos_types::LensShape::Ellipse,
     });
-    assert!(result.is_ok(), "Lens mode is deferred to E05, returns Ok");
+    assert!(result.is_ok(), "Lens mode is deferred to E5, returns Ok");
     conn.sync().expect("sync");
 
     let geo = conn.get_geometry(xid).unwrap().reply().unwrap();
@@ -126,9 +122,8 @@ fn integration_overlay_mode_lens_deferred() {
     assert_eq!(geo.height, 300, "deferred Lens must not resize");
 }
 
-/// Verify that `set_visible` maps and unmaps the bound window after `FullScreen`.
-///
-/// Traces to: AC-1.1
+/// Verify that `set_visible` maps and unmaps the bound window after
+/// `FullScreen`.
 #[test]
 fn integration_overlay_mode_fullscreen_then_visible() {
     let (conn, xid, mut wm) = bind_manager(test_bounds());
@@ -147,9 +142,7 @@ fn integration_overlay_mode_fullscreen_then_visible() {
 }
 
 /// Verify that geometry + always-on-top + visibility all apply together
-/// (AC-1.1 end-to-end through the trait against one bound window).
-///
-/// Traces to: AC-1.1
+/// (end-to-end through the trait against one bound window).
 #[test]
 fn integration_overlay_geometry_stacking_visibility() {
     let (conn, xid, wm) = bind_manager(test_bounds());

@@ -8,7 +8,7 @@ describe('useNavigationStore', () => {
   });
 
   test('navigation_store_ignores_disabled_page', () => {
-    // Display is disabled in Phase 0; navigating to it must be a no-op.
+    // Display is not built yet, so navigating to it must be a no-op.
     useNavigationStore.getState().setActivePage('display');
     expect(useNavigationStore.getState().activePage).toBe('magnification');
   });

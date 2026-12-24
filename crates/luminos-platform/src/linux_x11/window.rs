@@ -2,8 +2,9 @@
 //!
 //! Controls an **externally-created** overlay window (the tao/Tauri overlay
 //! window opened by `luminos-app`) by its X11 window id, via raw X11 protocol
-//! requests over an `x11rb` `RustConnection`. It NEVER creates a window and uses
-//! **no winit** and **no `tauri` dependency** (RISK-001 / AD-1 / AD-3).
+//! requests over an `x11rb` `RustConnection`. It NEVER creates a window and
+//! uses **no winit** and **no `tauri` dependency**: the application has one
+//! event loop, and it belongs to `luminos-app`.
 //!
 //! `luminos-app` bridges the two layers: it extracts the overlay's XID from the
 //! Tauri window (`raw_window_handle`) and constructs this manager with
@@ -29,21 +30,21 @@ const NET_WM_STATE_ADD: u32 = 1;
 ///
 /// Binds to an already-created overlay window by its X11 window id and drives
 /// geometry, visibility, and stacking via raw X11 requests. Only `FullScreen`
-/// mode is implemented in E04; `Docked`/`Lens` are deferred to Epic 5 and log a
-/// warning while returning `Ok(())` (so callers do not break during E04).
+/// mode is implemented; `Docked`/`Lens` arrive with E5. Until then they log a
+/// warning and return `Ok(())`, so callers do not break.
 ///
 /// # No Window Creation
 ///
-/// Unlike the retired winit backend, this manager does not create a window and
-/// instantiates no event loop. `create_overlay` only *resolves* the target
-/// display's bounds and confirms an XID is bound; the window itself is opened by
-/// `luminos-app` (story 001) as a tao/Tauri `WebviewWindow`.
+/// This manager does not create a window and instantiates no event loop.
+/// `create_overlay` only *resolves* the target display's bounds and confirms an
+/// XID is bound; the window itself is opened by `luminos-app` as a tao/Tauri
+/// `WebviewWindow`.
 ///
 /// # Surface Handles
 ///
 /// `raw_window_handle()`/`raw_display_handle()` return `None` in this backend:
 /// the wgpu surface is sourced by `luminos-app`'s `OverlayGpu` from the owned
-/// Tauri window, not through this trait (AD-3).
+/// Tauri window, not through this trait.
 ///
 /// # Platform Notes
 ///
@@ -52,7 +53,8 @@ const NET_WM_STATE_ADD: u32 = 1;
 ///   environment (e.g. CI Xvfb) the property is set but stacking is not enforced.
 /// - The bound window is a GTK `ApplicationWindow` (tao/GTK3), not an
 ///   override-redirect window; raw `ConfigureWindow`/`_NET_WM_STATE` may race
-///   with GDK and, under a real WM, may need `_NET_MOVERESIZE_WINDOW` (E05).
+///   with GDK and, under a real WM, may need `_NET_MOVERESIZE_WINDOW` (to be
+///   settled in E5).
 pub struct X11WindowManager {
     /// Connection to the X server used for all overlay control requests.
     conn: RustConnection,
@@ -102,12 +104,12 @@ impl X11WindowManager {
     }
 
     /// Returns the bound overlay window's X11 id for the capture path's
-    /// self-capture exclusion (RISK-002).
+    /// self-capture exclusion.
     ///
     /// The returned id is passed to
     /// [`set_excluded_windows`](crate::traits::ScreenCapture::set_excluded_windows)
-    /// (story 003) so the capture backend excludes this window from captured
-    /// frames, preventing a feedback loop.
+    /// so the capture backend excludes this window from captured frames,
+    /// preventing a feedback loop.
     ///
     /// Returned as `u64` to match the `set_excluded_windows(&[u64])` contract.
     #[must_use]
@@ -290,7 +292,7 @@ impl WindowManager for X11WindowManager {
             }
             OverlayMode::Docked { .. } | OverlayMode::Lens { .. } => {
                 log::warn!(
-                    "set_overlay_mode: '{mode:?}' deferred to E05; ignoring (overlay '{}')",
+                    "set_overlay_mode: '{mode:?}' is not implemented yet; ignoring (overlay '{}')",
                     self.overlay_xid
                 );
                 Ok(())
@@ -389,7 +391,7 @@ impl WindowManager for X11WindowManager {
 
     fn raw_window_handle(&self) -> Option<&dyn raw_window_handle::HasWindowHandle> {
         // The wgpu surface is sourced by `luminos-app`'s `OverlayGpu` from the
-        // owned Tauri window, not through this trait (AD-3).
+        // owned Tauri window, not through this trait.
         None
     }
 
@@ -534,7 +536,7 @@ mod tests {
                 .contains(&wm_state_above)
         }
 
-        // T002: bind to an externally-created XID; overlay_window_id() echoes it.
+        // Bind to an externally-created XID; overlay_window_id() echoes it.
         #[test]
         fn x11_window_manager_new_binds_xid() {
             let (_conn, xid, _root) = create_test_window();
@@ -547,7 +549,7 @@ mod tests {
             );
         }
 
-        // T003: set_overlay_bounds applies geometry observable via GetGeometry.
+        // set_overlay_bounds applies geometry observable via GetGeometry.
         #[test]
         fn x11_window_manager_set_bounds_applies() {
             let (conn, xid, _root) = create_test_window();
@@ -570,7 +572,7 @@ mod tests {
             assert_eq!(i32::from(geo.y), bounds.y, "y applied");
         }
 
-        // T004: set_always_on_top toggles the _NET_WM_STATE_ABOVE property.
+        // set_always_on_top toggles the _NET_WM_STATE_ABOVE property.
         #[test]
         fn x11_window_manager_always_on_top_sets_state() {
             let (conn, xid, _root) = create_test_window();
@@ -592,7 +594,7 @@ mod tests {
             );
         }
 
-        // T005: set_visible maps and unmaps the window (observable map state).
+        // set_visible maps and unmaps the window (observable map state).
         #[test]
         fn x11_window_manager_visible_maps_unmaps() {
             let (conn, xid, _root) = create_test_window();
@@ -618,7 +620,7 @@ mod tests {
             );
         }
 
-        // T006: FullScreen mode sizes the overlay to the bound display bounds.
+        // FullScreen mode sizes the overlay to the bound display bounds.
         #[test]
         fn x11_window_manager_fullscreen_sizes_to_display() {
             let (conn, xid, _root) = create_test_window();
@@ -639,8 +641,8 @@ mod tests {
             assert_eq!(u32::from(geo.height), bounds.height, "fullscreen height");
         }
 
-        // T006: Lens/Docked are deferred (Ok + warn) — they must not error and
-        // must not resize the bound window.
+        // Lens/Docked are not implemented yet (Ok + warn) — they must not error
+        // and must not resize the bound window.
         #[test]
         fn x11_window_manager_lens_docked_deferred() {
             let (conn, xid, _root) = create_test_window();
@@ -671,7 +673,7 @@ mod tests {
             assert_eq!(geo.height, 300, "deferred mode must not resize");
         }
 
-        // T007: the X11 backend sources no surface handle (AD-3).
+        // The X11 backend sources no surface handle.
         #[test]
         fn x11_window_manager_handles_return_none() {
             let (_conn, xid, _root) = create_test_window();
@@ -687,8 +689,8 @@ mod tests {
             );
         }
 
-        // T002/FR-2: create_overlay resolves a real display's bounds without
-        // creating a window (the bound XID is unchanged).
+        // create_overlay resolves a real display's bounds without creating a
+        // window (the bound XID is unchanged).
         #[test]
         fn x11_window_manager_create_overlay_resolves_bounds() {
             let (_conn, xid, _root) = create_test_window();

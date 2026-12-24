@@ -1,18 +1,18 @@
-//! System tray icon + menu (story E04/007, D6).
+//! System tray icon + menu (US-4.3).
 //!
-//! Adds a `StatusNotifierItem` (SNI) tray icon with a Show/Hide and Quit menu so
-//! Luminos can run unobtrusively (minimize-to-tray lives in `app::run`'s
+//! Adds a `StatusNotifierItem` (SNI) tray icon with a Show/Hide and Quit menu
+//! so Luminos can run unobtrusively (minimize-to-tray lives in `app::run`'s
 //! `.on_window_event`). On Linux the tray relies on an SNI host
 //! (libayatana-appindicator); not every desktop environment runs one (and a
-//! headless Xvfb never does). The KEY requirement (FR-3) is **graceful
-//! degrade**: where no SNI host exists the app logs a `warn!`, keeps the
-//! control-panel window visible, and NEVER panics — `init_tray` returns
-//! `Ok(None)` rather than aborting startup.
+//! headless Xvfb never does). The KEY requirement is **graceful degrade**:
+//! where no SNI host exists the app logs a `warn!`, keeps the control-panel
+//! window visible, and NEVER panics — `init_tray` returns `Ok(None)` rather
+//! than aborting startup.
 //!
-//! FR-1 INVARIANT (RISK-001): the tray runs entirely inside the single
-//! `tauri::App::run` loop (no separate event loop). Quit routes through
-//! `AppHandle::exit(0)` so the existing `ExitRequested`/`Exit` teardown
-//! (thread join + GPU drop) runs exactly once.
+//! INVARIANT: the tray runs entirely inside the single `tauri::App::run` loop
+//! (no separate event loop). Quit routes through `AppHandle::exit(0)` so the
+//! existing `ExitRequested`/`Exit` teardown (thread join + GPU drop) runs
+//! exactly once.
 
 use tauri::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use tauri::tray::{TrayIcon, TrayIconBuilder};
@@ -35,7 +35,7 @@ pub(crate) const TRAY_READY_MARKER: &str = "tray=ready";
 pub(crate) const TRAY_DEGRADED_MARKER: &str = "tray=degraded";
 
 /// Initializes the system tray, returning the live [`TrayIcon`] on success or
-/// `None` when no SNI host is available (graceful degrade, FR-3).
+/// `None` when no SNI host is available (graceful degrade).
 ///
 /// The returned icon MUST be stashed by the caller: `TrayIcon` is reference
 /// counted and dropping it removes the icon from the tray. The caller stores it
@@ -44,20 +44,20 @@ pub(crate) const TRAY_DEGRADED_MARKER: &str = "tray=degraded";
 /// # Errors
 ///
 /// This function does NOT propagate a tray-build failure as an error: an absent
-/// SNI host is a normal runtime condition, not a startup failure (FR-3). It
-/// returns `Ok(None)` and logs in that case. The [`Result`] signature is
-/// retained so a future hard-failure mode (e.g. a malformed bundled icon) can
-/// surface without changing the call site.
+/// SNI host is a normal runtime condition, not a startup failure. It returns
+/// `Ok(None)` and logs in that case. The [`Result`] signature is retained so a
+/// future hard-failure mode (e.g. a malformed bundled icon) can surface without
+/// changing the call site.
 //
-// `unnecessary_wraps`: every path today returns `Ok` by design — FR-3 forbids
-// aborting startup, so no failure mode currently propagates. The `Result` is
-// deliberate forward-looking API surface (see doc comment) and lets the
+// `unnecessary_wraps`: every path today returns `Ok` by design — a missing tray
+// must not abort startup, so no failure mode currently propagates. The `Result`
+// is deliberate forward-looking API surface (see doc comment) and lets the
 // `AppError::Tauri` conversions stay at the seam; allow the lint here.
 #[allow(clippy::unnecessary_wraps)]
 pub(crate) fn init_tray(app: &tauri::App) -> Result<Option<TrayIcon<Wry>>, AppError> {
-    // Heuristic pre-check (FR-3): an SNI host is reachable over the session
-    // D-Bus. With no session bus there is provably no host, so skip the build
-    // and degrade deterministically rather than relying on the platform's
+    // Heuristic pre-check: an SNI host is reachable over the session D-Bus.
+    // With no session bus there is provably no host, so skip the build and
+    // degrade deterministically rather than relying on the platform's
     // Ok-on-no-host behavior. This makes the degrade path testable headless.
     if !session_bus_available() {
         log::warn!(
@@ -136,7 +136,8 @@ fn handle_menu_event(app: &AppHandle, event: MenuEvent) {
     }
 }
 
-/// Shows or hides the control-panel window from the tray (FR-2 restore path).
+/// Shows or hides the control-panel window from the tray (the way back after
+/// minimize-to-tray).
 ///
 /// Hides ONLY the control panel — NEVER the overlay (hiding the overlay kills
 /// magnification). All window calls are logged-and-continued: a failure here is
@@ -180,7 +181,7 @@ fn show_and_focus(window: &tauri::WebviewWindow) {
 /// Whether a session D-Bus is reachable (`$DBUS_SESSION_BUS_ADDRESS` set).
 ///
 /// An SNI tray host is reached over the session bus, so with no session bus
-/// there is provably no host — the deterministic degrade signal (FR-3).
+/// there is provably no host — the deterministic degrade signal.
 fn session_bus_available() -> bool {
     std::env::var_os("DBUS_SESSION_BUS_ADDRESS").is_some_and(|v| !v.is_empty())
 }

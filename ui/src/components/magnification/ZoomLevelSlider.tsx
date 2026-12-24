@@ -14,9 +14,9 @@ const formatZoom = (zoom: number): string => `${zoom.toFixed(1)}x`;
  *
  * Performs an optimistic store update on change, calls `setZoomLevel` over
  * IPC, and reverts to the prior value with an error toast if the engine
- * rejects (FR-5, AC-2.1). The native `<input type="range">` provides keyboard
- * operability for free; `aria-labelledby`, `aria-valuetext`, and a polite
- * `<output>` make the value legible to assistive tech (FR-7).
+ * rejects it. The native `<input type="range">` provides keyboard operability
+ * for free; `aria-labelledby`, `aria-valuetext`, and a polite `<output>` make
+ * the value legible to assistive tech.
  */
 export const ZoomLevelSlider = (): JSX.Element => {
   const labelId = useId();

@@ -83,7 +83,7 @@ describe('settings.schema', () => {
   });
 
   test('frame_timing_summary_schema_accepts_camel_case_payload', () => {
-    // FrameTimingSummary is the ONE IPC type renamed to camelCase (story 005).
+    // FrameTimingSummary is the ONE IPC type renamed to camelCase.
     const payload = { averageMs: 8.1, p99Ms: 14.2, minMs: 6.0, maxMs: 19.9, targetFps: 60 };
     expect(frameTimingSummarySchema.safeParse(payload).success).toBe(true);
   });

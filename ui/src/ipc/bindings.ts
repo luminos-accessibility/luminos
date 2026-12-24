@@ -40,10 +40,10 @@ export const events = {
 /**
  *  Root application settings schema.
  * 
- *  This struct represents all user-configurable settings. It is
- *  serialized to `config.toml` for persistence and to JSON for IPC.
- *  The TypeScript `AppSettings` Zod schema (doc-05 Section 3.2)
- *  mirrors this struct field-for-field.
+ *  This struct represents all user-configurable settings. It is serialized to
+ *  `config.toml` for persistence and to JSON for IPC. The TypeScript
+ *  `AppSettings` Zod schema (`ui/src/types/settings.ts`) mirrors this struct
+ *  field-for-field.
  */
 export type AppSettings = {
 	/**  Magnification display settings. */
@@ -128,15 +128,14 @@ export type DockEdge =
 /**
  *  IPC-ready frame timing summary.
  * 
- *  Contains aggregate statistics suitable for transmission to the
- *  control panel via Tauri IPC (E04+). All time fields are in
- *  milliseconds.
+ *  Contains aggregate statistics suitable for transmission to the control panel
+ *  via Tauri IPC. All time fields are in milliseconds.
  * 
- *  # Wire format (DC-5)
+ *  # Wire format
  * 
  *  This is the **one** IPC type renamed to `camelCase`: the JSON keys are
- *  `averageMs`, `p99Ms`, `minMs`, `maxMs`, `targetFps` (story 006's Zod schema
- *  and `tauri-specta` bindings depend on exactly these keys). All other IPC
+ *  `averageMs`, `p99Ms`, `minMs`, `maxMs`, `targetFps` (the Zod schema in
+ *  `ui/src/types/settings.ts` depends on exactly these keys). All other IPC
  *  types (`AppSettings` + sub-structs) stay `snake_case`.
  */
 export type FrameTimingSummary = {
@@ -182,9 +181,9 @@ export type HotkeyAction =
 
 /**  Scaling interpolation algorithm. */
 export type InterpolationMode = 
-/**  Bilinear filtering (Phase 0 default). */
+/**  Bilinear filtering (default). */
 "Bilinear" | 
-/**  Bicubic filtering (Phase 1+, higher quality). */
+/**  Bicubic filtering (sharper, at a higher GPU cost). */
 "Bicubic";
 
 /**  A keyboard shortcut binding. */
@@ -242,14 +241,12 @@ export type MagnificationSettings = {
 };
 
 /**
- *  Emitted when the engine changes the magnification mode (hotkey-origin).
- *  Payload is the new mode. Wire name: `mode_changed`; generated TS object key:
- *  `events.modeChanged`.
+ *  Emitted when the magnification mode changes. Payload is the new mode. Wire
+ *  name: `mode_changed`; generated TS object key: `events.modeChanged`.
  * 
- *  Phase-0 caveat: no Phase-0 hotkey changes mode yet (`dispatch_hotkey`'s
- *  `CycleMode` is a no-op, `luminos_core::hotkeys`), so this event has no
- *  engine-origin trigger in Phase 0 — the type/binding still must exist for the
- *  story-006 cross-language contract (AD-5 deviation, recorded in SUBTASKS).
+ *  No shortcut changes the mode yet (`dispatch_hotkey` in
+ *  `luminos_core::hotkeys` ignores `CycleMode` until E5), so today the event
+ *  only echoes a mode that was set from the panel itself.
  */
 export type ModeChangedEvent = MagnificationMode;
 

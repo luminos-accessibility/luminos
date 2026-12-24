@@ -2,7 +2,7 @@
   "name": "luminos-e2e",
   "version": "0.1.0",
   "private": true,
-  "description": "Tauri-driver end-to-end IPC tests for the Luminos control panel (E04/007). CI-only: requires WebKitWebDriver + the Rust tauri-driver binary.",
+  "description": "Tauri-driver end-to-end IPC tests for the Luminos control panel. Runs in CI: requires WebKitWebDriver + the Rust tauri-driver binary.",
   "license": "GPL-3.0-only",
   "type": "module",
   "scripts": {

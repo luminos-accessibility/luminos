@@ -31,9 +31,10 @@ const ToastRaiser = (): JSX.Element => {
 };
 
 /**
- * Accessibility sweep (AC-3.1 / D8). Every Phase-0 component must pass
- * axe-core with ZERO violations. Luminos is an accessibility product; an
- * inaccessible control panel is a critical bug.
+ * Accessibility sweep (A11Y-01). Every page and control must pass axe-core with
+ * ZERO violations: add new ones here. Luminos is an accessibility product, so an
+ * inaccessible control panel is a critical bug. axe finds only some problems;
+ * keyboard and screen-reader use still need a check by hand.
  */
 describe('accessibility (axe-core)', () => {
   beforeEach(() => {

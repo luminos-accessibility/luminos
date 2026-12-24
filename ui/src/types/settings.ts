@@ -24,9 +24,8 @@ import {
  * naming. They carry **no** `#[serde(rename_all = ...)]`, so JSON keys are
  * **snake_case** (`zoom_level`, `color_filter`, `tracking_mode`, ...) while
  * enum *values* are PascalCase strings (see `./enums`). These schemas mirror
- * that exactly; story 005's `tauri-specta` bindings MUST preserve the same
- * shape (do not add a camelCase rename to `AppSettings` without updating both
- * sides). This snake_case contract is recorded in the epic Shared Context.
+ * that exactly, and so do the generated `tauri-specta` bindings. Do not add a
+ * camelCase rename to `AppSettings` without updating both sides.
  */
 
 /** Mirrors `luminos_core::config::schema::KeyBinding`. */
@@ -112,10 +111,10 @@ export type AppSettings = z.infer<typeof appSettingsSchema>;
 /**
  * `FrameTimingSummary` Zod schema.
  *
- * Unlike `AppSettings`, story 005 adds `#[serde(rename_all = "camelCase")]`
- * to the Rust `FrameTimingSummary` (it has no serde derive today; DC-5), so
- * its JSON keys are camelCase: `averageMs`, `p99Ms`, `minMs`, `maxMs`,
- * `targetFps`. This asymmetry is intentional and recorded in Shared Context.
+ * Unlike `AppSettings`, the Rust `FrameTimingSummary` (in `luminos-gpu`) carries
+ * `#[serde(rename_all = "camelCase")]`, so its JSON keys are camelCase:
+ * `averageMs`, `p99Ms`, `minMs`, `maxMs`, `targetFps`. This asymmetry is
+ * intentional.
  */
 export const frameTimingSummarySchema = z.object({
   averageMs: z.number(),

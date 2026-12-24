@@ -25,9 +25,9 @@ pub enum PixelFormat {
 /// A captured frame of screen content.
 ///
 /// **Privacy:** This struct contains raw screen pixels that may include
-/// sensitive content (passwords, banking, medical records). The custom
-/// `Debug` implementation intentionally omits the `data` field to prevent
-/// accidental leakage in log output. See RISK-017.
+/// sensitive content (passwords, banking, medical records). The custom `Debug`
+/// implementation intentionally omits the `data` field to prevent accidental
+/// leakage in log output (SEC-01).
 ///
 /// **Note:** `CaptureFrame` does not implement `Serialize`/`Deserialize`
 /// because it contains `Arc<[u8]>` pixel data intended for GPU upload,
@@ -46,7 +46,7 @@ pub struct CaptureFrame {
     pub format: PixelFormat,
 }
 
-/// Custom Debug impl for `CaptureFrame` that omits pixel data (RISK-017).
+/// Custom Debug impl for `CaptureFrame` that omits pixel data (SEC-01).
 ///
 /// Prints metadata only: width, height, stride, format, and the byte
 /// length of the data buffer. Never prints raw pixel content.

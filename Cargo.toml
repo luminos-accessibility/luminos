@@ -75,11 +75,11 @@ tauri-build = "=2.6.2"
 # prerelease is pinned. rc.25 requires specta-typescript ^0.0.12.
 tauri-specta = { version = "=2.0.0-rc.25", features = ["derive", "typescript"] }
 specta-typescript = "=0.0.12"
-# `specta` derive on the IPC-reachable engine types (story 005, DC-5). Lockstep
-# with tauri-specta rc.25 (which forces specta = rc.25); previously resolved only
-# transitively. Added as a NORMAL (non-optional, non-feature-gated) dep to the
-# engine crates so `#[derive(specta::Type)]` compiles even without the app's
-# `tauri` feature (`cargo build --workspace --exclude luminos-app` must pass).
+# `specta` derive on the IPC-reachable engine types. Lockstep with tauri-specta
+# rc.25 (which forces specta = rc.25); previously resolved only transitively.
+# Added as a NORMAL (non-optional, non-feature-gated) dep to the engine crates
+# so `#[derive(specta::Type)]` compiles even without the app's `tauri` feature
+# (`cargo build --workspace --exclude luminos-app` must pass).
 specta = { version = "=2.0.0-rc.25", features = ["derive"] }
 
 # X11 protocol (Linux + OpenBSD)

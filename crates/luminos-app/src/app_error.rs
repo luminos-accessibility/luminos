@@ -36,8 +36,8 @@ pub enum AppError {
     NoCompositor,
 
     /// The Tauri overlay window could not be bridged to the platform
-    /// `WindowManager` (XID extraction or X server connection failed). Story
-    /// 002's `overlay_bridge`; non-fatal (logged, the overlay still renders).
+    /// `WindowManager` (XID extraction or X server connection failed). Raised
+    /// by `overlay_bridge`; non-fatal (logged, the overlay still renders).
     #[error("overlay bridge error: {0}")]
     Bridge(String),
 }
@@ -66,7 +66,7 @@ mod tests {
     #[test]
     fn app_error_from_config_error_maps() {
         // `ConfigError` mapped via `From` lands in `AppError::Config` so the
-        // startup seam can use `?` (correction #1, ConfigManager is real).
+        // startup seam can use `?`.
         let cfg_err = ConfigError::NoConfigDir;
         let app_err: AppError = cfg_err.into();
         assert!(

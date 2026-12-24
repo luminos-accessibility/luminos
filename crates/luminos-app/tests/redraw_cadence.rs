@@ -1,7 +1,7 @@
-//! AC-2.3: the redraw cadence advances by at least the threshold over a fixed
-//! wall-clock window, driven by the ~60 Hz timer thread (the spike's chosen
-//! mechanism; tao's GTK3 backend does not emit `MainEventsCleared` steadily on
-//! its own — tao #635).
+//! The redraw cadence advances by at least the threshold over a fixed
+//! wall-clock window, driven by the ~60 Hz timer thread (needed because tao's
+//! GTK3 backend does not emit `MainEventsCleared` steadily on its own — tao
+//! #635).
 #![cfg(all(target_os = "linux", feature = "ci_platform_tests"))]
 
 mod common;
@@ -20,7 +20,7 @@ const MIN_REDRAWS: usize = 30;
 const WARMUP_REDRAWS: usize = 30;
 
 #[test]
-#[ignore = "quarantined (DC-10/DC-13): intermittently times out on the Ubuntu 24.04 CI runner -- slow app boot under load races the harness boot-marker timeout (flaky, not deterministic; not yet root-caused). Run locally with --run-ignored all"]
+#[ignore = "quarantined: the app sometimes boots too slowly on the Ubuntu 24.04 CI runner and misses the boot-marker timeout (flaky, cause unknown); see docs/verification/README.md. Run locally with --run-ignored all"]
 fn redraw_cadence_advances_over_one_second() {
     let Some(display) = TestDisplay::launch() else {
         return;
@@ -41,7 +41,7 @@ fn redraw_cadence_advances_over_one_second() {
     );
 
     // Let the cadence reach steady state (warmup past) before measuring, so we
-    // sample a fixed 1.0s window of the steady cadence (AC-2.3), not the warmup.
+    // sample a fixed 1.0s window of the steady cadence, not the warmup.
     let warmup_deadline = Instant::now() + Duration::from_secs(20);
     while app.count_log_lines("redraw=") < WARMUP_REDRAWS {
         assert!(

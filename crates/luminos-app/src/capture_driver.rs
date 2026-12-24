@@ -1,6 +1,6 @@
-//! Capture-side glue for the live magnification loop (E04/003).
+//! Capture-side glue for the live magnification loop.
 //!
-//! [`CaptureDriver`] owns the X11 [`XcbCapture`] backend and the E3
+//! [`CaptureDriver`] owns the X11 [`XcbCapture`] backend and the
 //! [`TrackingEngine`], driving them once per rendered frame. It is the seam
 //! between the lock-free [`AppState`] (read each frame) and the engine modules
 //! that produce a [`CaptureFrame`]:
@@ -15,7 +15,7 @@
 //! This module writes **no** new capture/magnify/track logic; it wires the
 //! existing, tested modules into the loop. `TrackingEngine` lives here (the
 //! render loop), NOT in the input pipeline — it is stateful and must advance
-//! exactly once per rendered frame (story-003 §1).
+//! exactly once per rendered frame.
 
 use luminos_core::TrackingConfig;
 use luminos_gpu::InterpolationMethod;
@@ -25,8 +25,8 @@ use luminos_types::{CaptureFrame, InterpolationMode, ScreenPoint, ScreenRect};
 /// Maps the persisted [`InterpolationMode`] (settings) to the GPU
 /// [`InterpolationMethod`] consumed by `Renderer::new`.
 ///
-/// `Renderer` bakes the method at construction (no runtime switch), so for
-/// Phase 0 the interpolation algorithm is fixed at startup (story-003 §D.4).
+/// `Renderer` bakes the method at construction (no runtime switch), so the
+/// interpolation algorithm is fixed at startup.
 #[must_use]
 pub fn interpolation_method_for(mode: InterpolationMode) -> InterpolationMethod {
     match mode {
@@ -74,12 +74,12 @@ pub struct CaptureDriver {
 #[cfg(target_os = "linux")]
 impl CaptureDriver {
     /// Builds the capture driver, excluding the overlay window from capture
-    /// once (self-capture prevention, DC-6).
+    /// once (self-capture prevention).
     ///
     /// `overlay_xid` is the overlay's X11 window id from
     /// `LuminosHandle::overlay_window_id()`; pass `None` to skip exclusion
-    /// (e.g. when the transparent overlay does not self-capture — story-003
-    /// §C empirical escape hatch).
+    /// (e.g. where the transparent overlay is known not to capture itself; see
+    /// `LUMINOS_NO_EXCLUDE` in `app::init_capture_driver`).
     ///
     /// # Errors
     ///
@@ -94,7 +94,7 @@ impl CaptureDriver {
         let mut capture = luminos_platform::linux_x11::XcbCapture::new()
             .map_err(|e| crate::AppError::Gpu(format!("capture init failed: {e}")))?;
 
-        // Self-capture exclusion is set ONCE here, not per frame (story-003 §4).
+        // Self-capture exclusion is set ONCE here, not per frame.
         match overlay_xid {
             Some(xid) => {
                 capture.set_excluded_windows(&[xid]);
@@ -218,7 +218,7 @@ mod tests {
         })
     }
 
-    // ── T001: interpolation mapping ───────────────────────────────────
+    // ── Interpolation mapping ─────────────────────────────────────────
 
     #[test]
     fn capture_driver_interpolation_method_bilinear_maps() {
@@ -236,7 +236,7 @@ mod tests {
         );
     }
 
-    // ── T004: region from state == compute_source_region(center, ...) ──
+    // ── Region from state == compute_source_region(center, ...) ──
 
     #[test]
     fn capture_driver_region_matches_compute_source_region_centered() {
@@ -288,7 +288,7 @@ mod tests {
 
     #[test]
     fn capture_driver_region_reflects_zoom_change_next_frame() {
-        // AC-1.2: a higher zoom yields a smaller source region next frame.
+        // A higher zoom yields a smaller source region next frame.
         let bounds = screen_1080p();
         let viewport = (1920, 1080);
         let mouse = ScreenPoint { x: 960, y: 540 };
@@ -309,7 +309,7 @@ mod tests {
     }
 }
 
-// ── T008: capture-failure resilience (requires a live X11 display) ──────
+// ── Capture-failure resilience (requires a live X11 display) ────────────
 #[cfg(all(test, target_os = "linux", feature = "ci_platform_tests"))]
 #[allow(
     clippy::unwrap_used,
@@ -348,7 +348,7 @@ mod x11_tests {
     #[test]
     fn capture_driver_capture_region_out_of_bounds_errors() {
         force_x11_capture_backend();
-        // FR-7: an out-of-bounds region must surface an Err so the loop calls
+        // An out-of-bounds region must surface an Err so the loop calls
         // `handle_capture_failure` rather than panicking.
         let Some(bounds) = real_display_bounds() else {
             eprintln!("SKIP: no X11 display available");

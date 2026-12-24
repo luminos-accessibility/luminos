@@ -1,6 +1,6 @@
-//! `tauri-specta` IPC handler: collects the seven Phase-0 commands and the two
+//! `tauri-specta` IPC handler: collects the seven commands and the two
 //! engine->panel events, and (in debug builds) exports the TypeScript bindings
-//! to `ui/src/ipc/bindings.ts` (story E04/005).
+//! to `ui/src/ipc/bindings.ts`.
 //!
 //! The [`Builder`] is the single source of truth for the IPC surface:
 //! - `invoke_handler()` is wired onto the `tauri::Builder` so the commands are
@@ -10,16 +10,17 @@
 //! - `export(...)` regenerates `bindings.ts` in debug builds (the CI
 //!   bindings-up-to-date check diffs the committed file against a fresh export).
 //!
-//! Error-handling mode is `tauri-specta`'s default ([`ErrorHandlingMode::Result`]),
-//! matching the `{ status: "ok" | "error" }` envelope the story-006 wrappers
-//! consume — do NOT switch to `Throw`.
+//! Error-handling mode is `tauri-specta`'s default
+//! ([`ErrorHandlingMode::Result`]), matching the `{ status: "ok" | "error" }`
+//! envelope the wrappers in `ui/src/ipc/commands.ts` consume — do NOT switch to
+//! `Throw`.
 
 use tauri_specta::{Builder, collect_commands, collect_events};
 
 use crate::events::{ModeChangedEvent, ZoomChangedEvent};
 use crate::tauri_commands;
 
-/// Builds the `tauri-specta` [`Builder`] holding the Phase-0 IPC surface.
+/// Builds the `tauri-specta` [`Builder`] holding the whole IPC surface.
 ///
 /// The command list order is the bindings' generation order; keep it stable to
 /// minimise churn in the generated `bindings.ts` (the CI diff check is
@@ -28,11 +29,12 @@ use crate::tauri_commands;
 /// `semantic_types(enable_lossless_floats)` flattens `f32`/`f64` from the
 /// `number | null` default to plain `number` in the generated TypeScript. The
 /// engine never emits `NaN`/`Infinity` over IPC (zoom NaN is rejected
-/// server-side; the timing fields are finite), so the flattened `number` type is
-/// accurate and — critically — matches story 006's Zod schemas (`z.number()`)
-/// and the `onZoomChanged(level: number)` wrapper, keeping the cross-language
-/// contract green. Without it, `ZoomChangedEvent`/`zoom_level`/`averageMs`/… all
-/// type as `number | null` and break the frontend's `tsc`.
+/// server-side; the timing fields are finite), so the flattened `number` type
+/// is accurate and — critically — matches the frontend's Zod schemas
+/// (`z.number()`) and the `onZoomChanged(level: number)` wrapper, keeping the
+/// cross-language contract green. Without it,
+/// `ZoomChangedEvent`/`zoom_level`/`averageMs`/… all type as `number | null`
+/// and break the frontend's `tsc`.
 pub(crate) fn build_ipc_handler() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new()
         .commands(collect_commands![
@@ -53,12 +55,11 @@ pub(crate) fn build_ipc_handler() -> Builder<tauri::Wry> {
 /// Resolves the absolute path the bindings are exported to.
 ///
 /// The crate lives two levels under the repo root (`crates/luminos-app/`), so
-/// the UI tree is `../../ui/...` relative to the crate manifest dir (the
-/// `DESIGN`'s `../ui/...` is stale — `IMPLEMENTATION_NOTES` §D). The path is
-/// anchored to `CARGO_MANIFEST_DIR` (a compile-time constant) rather than the
-/// process CWD, so the export lands in the right tree no matter where the binary
-/// is launched from (running the binary directly, `cargo run`, `tauri dev`, or
-/// the CI seam all differ in CWD).
+/// the UI tree is `../../ui/...` relative to the crate manifest dir. The path
+/// is anchored to `CARGO_MANIFEST_DIR` (a compile-time constant) rather than
+/// the process CWD, so the export lands in the right tree no matter where the
+/// binary is launched from (running the binary directly, `cargo run`,
+/// `tauri dev`, or the CI seam all differ in CWD).
 #[must_use]
 fn bindings_export_path() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ui/src/ipc/bindings.ts")
@@ -84,11 +85,11 @@ pub(crate) fn export_bindings(builder: &Builder<tauri::Wry>) -> Result<(), Strin
 /// Builds the handler and exports `bindings.ts` to the canonical path, without
 /// starting the event loop or opening any window.
 ///
-/// This is the deterministic CI seam (story 005 T009): the `--export-bindings`
-/// flag in `main` calls it so CI can run a fresh export and `git diff
-/// --exit-code ui/src/ipc/bindings.ts` to fail on stale committed bindings — no
-/// Xvfb/webview required. Available in all build profiles so the CI job, which
-/// builds the app normally, can invoke it.
+/// This is the deterministic CI seam: the `--export-bindings` flag in `main`
+/// calls it so CI can run a fresh export and
+/// `git diff --exit-code ui/src/ipc/bindings.ts` to fail on stale committed
+/// bindings — no Xvfb/webview required. Available in all build profiles so the
+/// CI job, which builds the app normally, can invoke it.
 ///
 /// # Errors
 /// Returns the `specta-typescript` export error if writing the file fails.
@@ -106,10 +107,10 @@ pub fn export_bindings_to_default_path() -> Result<(), String> {
 mod tests {
     use super::*;
 
-    /// T007 / AC-3.1: exporting the handler produces a `bindings.ts` containing
-    /// all seven Phase-0 commands and both events (by their wire names). This is
-    /// pure codegen — no Tauri runtime needed — so it doubles as the smoke test
-    /// the CI bindings-diff check builds on.
+    /// Exporting the handler produces a `bindings.ts` containing all seven
+    /// commands and both events (by their wire names). This is pure codegen —
+    /// no Tauri runtime needed — so it doubles as the smoke test the CI
+    /// bindings-diff check builds on.
     #[test]
     fn bindings_export_smoke() {
         let builder = build_ipc_handler();
@@ -166,15 +167,14 @@ mod tests {
         );
     }
 
-    /// T008 / AC-3.1 / FR-8: the Tauri capability grants only the minimal,
-    /// least-privilege permission set and scopes both Phase-0 windows.
+    /// The Tauri capability grants only the minimal, least-privilege permission
+    /// set (SEC-04) and scopes both windows.
     ///
-    /// `shell:allow-open` is intentionally absent in Phase 0 — no command/UI
-    /// opens an external shell, and granting it would require registering the
+    /// `shell:allow-open` is intentionally absent — no command/UI opens an
+    /// external program, and granting it would require registering the
     /// `tauri-plugin-shell` plugin (a new dependency) purely for an unused
-    /// permission. Deferred until a real shell-open need lands (SUBTASKS
-    /// Deviations). The capability stays `core:default` + `core:event:default`,
-    /// the latter so the webview may listen for the zoom/mode events (FR-6).
+    /// permission. The capability stays `core:default` + `core:event:default`,
+    /// the latter so the webview may listen for the zoom/mode events.
     #[test]
     fn capability_minimal() {
         let raw = include_str!("../capabilities/default.json");
@@ -189,8 +189,8 @@ mod tests {
         assert_eq!(
             permissions,
             vec!["core:default", "core:event:default"],
-            "Phase-0 capability must grant only core:default + core:event:default \
-             (no fs/http; shell:allow-open deferred — see SUBTASKS Deviations)"
+            "the capability must grant only core:default + core:event:default \
+             (no fs, http or shell)"
         );
 
         let windows: Vec<&str> = json["windows"]
@@ -202,14 +202,14 @@ mod tests {
         assert_eq!(
             windows,
             vec!["control-panel", "overlay"],
-            "capability must scope both Phase-0 windows (real labels, not 'main')"
+            "capability must scope both windows (real labels, not 'main')"
         );
 
-        // Explicitly reject the broad permissions RISK-020 warns against.
+        // Explicitly reject access to files, the network and programs (SEC-04).
         for forbidden in ["fs:default", "http:default", "shell:allow-open"] {
             assert!(
                 !permissions.contains(&forbidden),
-                "capability must NOT grant '{forbidden}' in Phase 0"
+                "capability must NOT grant '{forbidden}'"
             );
         }
     }

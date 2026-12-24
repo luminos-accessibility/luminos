@@ -4,7 +4,7 @@
 //! registered hotkey bindings, and [`dispatch_hotkey`] for executing
 //! the corresponding state mutations via [`StateManager`].
 //!
-//! # Phase 0 Shortcuts
+//! # Default Shortcuts
 //!
 //! Four `ZoomText`-convention shortcuts are registered by default:
 //!
@@ -34,7 +34,7 @@ const ZOOM_STEP: f32 = 1.5;
 /// Matches only on key press (not release) with exact modifier matching
 /// (no extra modifiers allowed).
 ///
-/// # Phase 0 Shortcuts
+/// # Default Shortcuts
 ///
 /// The default matcher registers four `ZoomText`-convention shortcuts:
 ///
@@ -78,7 +78,9 @@ impl HotkeyMatcher {
 }
 
 impl Default for HotkeyMatcher {
-    /// Creates a matcher with the hardcoded Phase 0 `ZoomText` shortcuts.
+    /// Creates a matcher with the built-in `ZoomText`-convention shortcuts
+    /// (US-3.2). The `keybindings` setting is not read yet: changing shortcuts
+    /// arrives with E7.
     fn default() -> Self {
         let ctrl_alt = Modifiers {
             shift: false,
@@ -136,7 +138,8 @@ pub fn dispatch_hotkey(action: HotkeyAction, state_manager: &StateManager) {
         HotkeyAction::ZoomReset => {
             state_manager.reset_zoom();
         }
-        // Actions not handled in Phase 0 -- ignore silently.
+        // Not built yet, ignored silently: mode cycling (E5), finding the
+        // pointer (E6) and the speech actions (E11).
         _ => {}
     }
 }
@@ -158,7 +161,7 @@ mod tests {
     // Test helpers
     // ---------------------------------------------------------------
 
-    /// Standard Ctrl+Alt modifier combination used by all Phase 0 shortcuts.
+    /// Standard Ctrl+Alt modifier combination used by all default shortcuts.
     fn ctrl_alt() -> Modifiers {
         Modifiers {
             shift: false,
@@ -192,7 +195,7 @@ mod tests {
     }
 
     // ---------------------------------------------------------------
-    // T001 -- Modifiers Hash consistency
+    // Modifiers Hash consistency
     // ---------------------------------------------------------------
 
     #[test]
@@ -226,7 +229,7 @@ mod tests {
     }
 
     // ---------------------------------------------------------------
-    // T002 -- HotkeyMatcher default bindings
+    // HotkeyMatcher default bindings
     // ---------------------------------------------------------------
 
     #[test]
@@ -292,7 +295,7 @@ mod tests {
     }
 
     // ---------------------------------------------------------------
-    // T003 -- match_event exact modifier matching (negative tests)
+    // match_event exact modifier matching (negative tests)
     // ---------------------------------------------------------------
 
     #[test]
@@ -367,7 +370,7 @@ mod tests {
     }
 
     // ---------------------------------------------------------------
-    // T004 -- dispatch_hotkey tests
+    // dispatch_hotkey tests
     // ---------------------------------------------------------------
 
     #[test]
@@ -493,7 +496,7 @@ mod tests {
     }
 
     // ---------------------------------------------------------------
-    // T005 -- Match + dispatch round-trip integration tests
+    // Match + dispatch round-trip integration tests
     // ---------------------------------------------------------------
 
     #[test]
@@ -548,7 +551,7 @@ mod tests {
     }
 
     // ---------------------------------------------------------------
-    // T006 -- Full round-trip integration tests
+    // Full round-trip integration tests
     // ---------------------------------------------------------------
 
     #[test]

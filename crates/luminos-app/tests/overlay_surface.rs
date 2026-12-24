@@ -1,13 +1,13 @@
-//! AC-2.1 (live-window half): a wgpu surface is created from the OWNED overlay
-//! `WebviewWindow` handle. The offscreen render-logic half is the
+//! A wgpu surface is created from the OWNED overlay `WebviewWindow` handle. The
+//! render logic is covered offscreen, by the
 //! `overlay_gpu_offscreen_render_clear` unit test.
 //!
-//! `surface_created` proves the RISK-001 linchpin: a `Surface<'static>` was
-//! built from the tao/Tauri overlay window's rwh-0.6 handle. When a presentable
-//! GPU adapter is available (real GPU, or a software stack that supports X11
-//! surfaces) the binary additionally logs `frame_presented`; under a headless
-//! Xvfb without a presentable adapter the surface is still created and the
-//! render-logic half is covered by the offscreen unit test.
+//! `surface_created` proves that wgpu and Tauri can share one window: a
+//! `Surface<'static>` was built from the tao/Tauri overlay window's rwh-0.6
+//! handle. Under a headless Xvfb without a presentable adapter the surface is
+//! still created. The `frame_presented` check at the end is informational only:
+//! the app does not log that marker at present, so the check always takes the
+//! "no presentable adapter" branch.
 #![cfg(all(target_os = "linux", feature = "ci_platform_tests"))]
 
 mod common;
@@ -17,7 +17,7 @@ use std::time::Duration;
 use common::{RunningApp, TestDisplay};
 
 #[test]
-#[ignore = "quarantined (DC-10/DC-13): intermittently times out on the Ubuntu 24.04 CI runner -- slow app boot under load races the harness boot-marker timeout (flaky, not deterministic; not yet root-caused). Run locally with --run-ignored all"]
+#[ignore = "quarantined: the app sometimes boots too slowly on the Ubuntu 24.04 CI runner and misses the boot-marker timeout (flaky, cause unknown); see docs/verification/README.md. Run locally with --run-ignored all"]
 fn overlay_surface_is_created_from_owned_window() {
     let Some(display) = TestDisplay::launch() else {
         return;

@@ -5,7 +5,7 @@ import { DEFAULT_SETTINGS } from './constants/defaults';
 import { useSettingsStore } from './hooks/useSettingsStore';
 
 // Mock the IPC seam directly (no Tauri runtime). The App depends on the
-// wrapper modules, never on bindings, so this is the seam the brief mandates.
+// wrapper modules, never on the generated bindings, so they are what to mock.
 vi.mock('./ipc/commands');
 vi.mock('./ipc/events');
 

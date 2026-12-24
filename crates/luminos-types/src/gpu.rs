@@ -28,9 +28,9 @@ pub enum GpuPreference {
 /// Scaling interpolation algorithm.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, specta::Type)]
 pub enum InterpolationMode {
-    /// Bilinear filtering (Phase 0 default).
+    /// Bilinear filtering (default).
     Bilinear,
-    /// Bicubic filtering (Phase 1+, higher quality).
+    /// Bicubic filtering (sharper, at a higher GPU cost).
     Bicubic,
 }
 

@@ -27,8 +27,8 @@ pub struct MagnifyUniforms {
 
 /// Selects the magnification interpolation algorithm.
 ///
-/// Bilinear is the Phase 0 default (single texture sample per pixel).
-/// Bicubic provides higher quality at higher GPU cost (16 samples per pixel).
+/// Bilinear is the default (single texture sample per pixel). Bicubic provides
+/// higher quality at higher GPU cost (16 samples per pixel).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InterpolationMethod {
     /// Single-sample bilinear interpolation (hardware texture filtering).

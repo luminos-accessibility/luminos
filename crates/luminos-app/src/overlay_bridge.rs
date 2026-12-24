@@ -9,10 +9,10 @@
 //! bound to it. The manager then drives geometry/visibility/stacking via raw
 //! `x11rb` requests (no winit, no second event loop).
 //!
-//! This INVERTS the literal FR-8 prescription (`gtk_window()` → gdk →
-//! `gdk_x11_window_get_xid`): the raw-window-handle path is main-thread-safe,
-//! involves no extra unsafe GTK FFI, and reuses the same rwh-0.6 handle wgpu
-//! already consumes for the surface. See SUBTASKS Deviations.
+//! The other way to get the XID is through GTK (`gtk_window()` → gdk →
+//! `gdk_x11_window_get_xid`). The raw-window-handle path was chosen because it
+//! is main-thread-safe, involves no extra unsafe GTK FFI, and reuses the same
+//! rwh-0.6 handle wgpu already consumes for the surface.
 
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use tauri::WebviewWindow;

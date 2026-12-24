@@ -1,9 +1,8 @@
 //! Frame timing measurement and performance degradation detection.
 //!
-//! Contains [`FrameTimings`], a circular buffer of the last 120 frame
-//! durations (2 seconds at 60fps), with aggregate statistics (P99,
-//! average, min, max) and threshold-based performance alerting per
-//! doc-03 Section 8.3.
+//! Contains [`FrameTimings`], a circular buffer of the last 120 frame durations
+//! (2 seconds at 60fps), with aggregate statistics (P99, average, min, max) and
+//! warnings when the P99 stays above a threshold.
 
 use std::time::Duration;
 
@@ -44,15 +43,14 @@ pub struct FrameTimings {
 
 /// IPC-ready frame timing summary.
 ///
-/// Contains aggregate statistics suitable for transmission to the
-/// control panel via Tauri IPC (E04+). All time fields are in
-/// milliseconds.
+/// Contains aggregate statistics suitable for transmission to the control panel
+/// via Tauri IPC. All time fields are in milliseconds.
 ///
-/// # Wire format (DC-5)
+/// # Wire format
 ///
 /// This is the **one** IPC type renamed to `camelCase`: the JSON keys are
-/// `averageMs`, `p99Ms`, `minMs`, `maxMs`, `targetFps` (story 006's Zod schema
-/// and `tauri-specta` bindings depend on exactly these keys). All other IPC
+/// `averageMs`, `p99Ms`, `minMs`, `maxMs`, `targetFps` (the Zod schema in
+/// `ui/src/types/settings.ts` depends on exactly these keys). All other IPC
 /// types (`AppSettings` + sub-structs) stay `snake_case`.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -242,7 +240,7 @@ impl Default for FrameTimings {
 mod tests {
     use super::*;
 
-    // ── T003: Constructor, record, and circular buffer ──────────────
+    // ── Constructor, record, and circular buffer ────────────────────
 
     #[test]
     fn frame_timings_new_returns_zero_count() {
@@ -297,7 +295,7 @@ mod tests {
         assert_eq!(from_new.max(), from_default.max());
     }
 
-    // ── T004: Aggregate statistics (p99, average, min, max) ─────────
+    // ── Aggregate statistics (p99, average, min, max) ───────────────
 
     #[test]
     fn frame_timings_p99_empty_returns_zero() {
@@ -377,7 +375,7 @@ mod tests {
         assert_eq!(ft.max(), Duration::ZERO);
     }
 
-    // ── T005: FrameTimingSummary and summary() ──────────────────────
+    // ── FrameTimingSummary and summary() ────────────────────────────
 
     #[test]
     fn frame_timings_summary_fields_match_individual_methods() {
@@ -436,7 +434,7 @@ mod tests {
         );
     }
 
-    // ── T006: Performance threshold detection ───────────────────────
+    // ── Performance threshold detection ─────────────────────────────
 
     #[test]
     fn frame_timings_warn_streak_increments_above_threshold() {
@@ -524,13 +522,13 @@ mod tests {
         assert_eq!(ft.warn_streak(), THRESHOLD_STREAK_LIMIT);
     }
 
-    // ── E04/005 T002: FrameTimingSummary serde camelCase + specta::Type ──────
+    // ── FrameTimingSummary serde camelCase + specta::Type ───────────────────
 
     #[test]
     fn frame_timing_summary_serde_camelcase() {
-        // DC-5: `FrameTimingSummary` is the ONE IPC type renamed to camelCase.
-        // The control-panel Zod schema (story 006) expects exactly these keys:
-        // `averageMs`, `p99Ms`, `minMs`, `maxMs`, `targetFps`.
+        // `FrameTimingSummary` is the ONE IPC type renamed to camelCase. The
+        // control-panel Zod schema expects exactly these keys: `averageMs`,
+        // `p99Ms`, `minMs`, `maxMs`, `targetFps`.
         let summary = FrameTimingSummary {
             average_ms: 8.0,
             p99_ms: 12.5,
@@ -579,7 +577,7 @@ mod tests {
     #[test]
     fn frame_timing_summary_implements_specta_type() {
         // Compile-time bound check: the type must derive `specta::Type` so it
-        // can appear as a `#[specta::specta]` command return type (DC-5).
+        // can appear as a `#[specta::specta]` command return type.
         fn assert_specta_type<T: specta::Type>() {}
         assert_specta_type::<FrameTimingSummary>();
     }

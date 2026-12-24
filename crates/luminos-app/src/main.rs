@@ -20,11 +20,10 @@ fn main() {
         .target(env_logger::Target::Pipe(Box::new(FlushingStderr)))
         .init();
 
-    // CI seam (story 005 T009): `--export-bindings` regenerates
-    // `ui/src/ipc/bindings.ts` and exits, WITHOUT opening a window or starting
-    // the event loop. The CI `test-app` job runs this then `git diff
-    // --exit-code` on the file to fail on stale committed bindings — no Xvfb or
-    // webview needed.
+    // CI seam: `--export-bindings` regenerates `ui/src/ipc/bindings.ts` and
+    // exits, WITHOUT opening a window or starting the event loop. The CI
+    // `test-app` job runs this then `git diff --exit-code` on the file to fail
+    // on stale committed bindings — no Xvfb or webview needed.
     if std::env::args().any(|arg| arg == "--export-bindings") {
         match luminos_app::ipc::export_bindings_to_default_path() {
             Ok(()) => {

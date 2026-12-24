@@ -1,9 +1,9 @@
 //! Application settings schema and configuration types.
 //!
 //! Defines [`AppSettings`] and its nested sub-structs:
-//! [`MagnificationSettings`], [`ColorFilterConfig`], [`CursorConfig`],
-//! and [`SpeechSettings`]. These types mirror the TypeScript Zod schema
-//! (doc-05 Section 3.2) and are serialized to TOML for persistence and
+//! [`MagnificationSettings`], [`ColorFilterConfig`], [`CursorConfig`], and
+//! [`SpeechSettings`]. These types mirror the TypeScript Zod schema
+//! (`ui/src/types/settings.ts`) and are serialized to TOML for persistence and
 //! JSON for IPC.
 
 use std::collections::HashMap;
@@ -227,10 +227,10 @@ impl Default for SpeechSettings {
 
 /// Root application settings schema.
 ///
-/// This struct represents all user-configurable settings. It is
-/// serialized to `config.toml` for persistence and to JSON for IPC.
-/// The TypeScript `AppSettings` Zod schema (doc-05 Section 3.2)
-/// mirrors this struct field-for-field.
+/// This struct represents all user-configurable settings. It is serialized to
+/// `config.toml` for persistence and to JSON for IPC. The TypeScript
+/// `AppSettings` Zod schema (`ui/src/types/settings.ts`) mirrors this struct
+/// field-for-field.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 pub struct AppSettings {
     /// Magnification display settings.
@@ -261,9 +261,9 @@ impl Default for AppSettings {
             keybindings: HashMap::new(),
             start_on_login: false,
             // Default to a plain quit-on-close: closing the control panel quits
-            // the app (story 008). Background-running via the tray is opt-in —
+            // the app (US-4.3). Background-running via the tray is opt-in —
             // relying on a tray icon that may not be visible on every desktop
-            // (a known blind spot) is a poor default for a no-Ctrl+C exit.
+            // is a poor default for a no-Ctrl+C exit.
             minimize_to_tray: false,
             show_panel_on_start: true,
         }
@@ -275,7 +275,7 @@ impl Default for AppSettings {
 mod tests {
     use super::*;
 
-    // T004a tests -- sub-struct defaults
+    // Sub-struct defaults
 
     #[test]
     fn magnification_settings_default_zoom_level() {
@@ -316,7 +316,7 @@ mod tests {
         assert!(!SpeechSettings::default().enabled);
     }
 
-    // T004b tests -- AppSettings defaults
+    // AppSettings defaults
 
     #[test]
     fn app_settings_default_zoom_level() {
@@ -357,7 +357,7 @@ mod tests {
         assert!(!AppSettings::default().speech.enabled);
     }
 
-    // T004b tests -- serde roundtrips
+    // Serde roundtrips
 
     #[test]
     fn app_settings_toml_roundtrip() {
@@ -445,12 +445,12 @@ mod tests {
         assert_eq!(settings, back);
     }
 
-    // E04/005 T002: specta::Type bounds + snake_case wire contract.
+    // specta::Type bounds + snake_case wire contract.
 
     #[test]
     fn appsettings_implements_specta_type() {
-        // DC-5: `AppSettings` (and its sub-structs) must derive `specta::Type`
-        // so it can be a `#[specta::specta]` command arg/return type.
+        // `AppSettings` (and its sub-structs) must derive `specta::Type` so it
+        // can be a `#[specta::specta]` command arg/return type.
         fn assert_specta_type<T: specta::Type>() {}
         assert_specta_type::<AppSettings>();
         assert_specta_type::<MagnificationSettings>();
@@ -465,10 +465,10 @@ mod tests {
 
     #[test]
     fn appsettings_wire_format_stays_snake_case() {
-        // Contract (HLP Integration Points + story 006 Zod schemas): AppSettings
-        // carries NO `#[serde(rename_all)]` — JSON keys are snake_case and enum
-        // values are bare PascalCase. specta mirrors serde, so adding the
-        // `specta::Type` derive MUST NOT change the wire shape.
+        // Contract with the Zod schemas in `ui/src/types/settings.ts`:
+        // AppSettings carries NO `#[serde(rename_all)]` — JSON keys are
+        // snake_case and enum values are bare PascalCase. specta mirrors serde,
+        // so adding the `specta::Type` derive MUST NOT change the wire shape.
         let json = serde_json::to_value(AppSettings::default()).unwrap();
         let obj = json.as_object().unwrap();
         assert!(obj.contains_key("magnification"));

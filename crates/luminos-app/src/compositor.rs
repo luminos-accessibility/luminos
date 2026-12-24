@@ -1,4 +1,4 @@
-//! X11 compositor detection for the overlay transparency warning (NFR-3).
+//! X11 compositor detection for the overlay transparency warning.
 //!
 //! Transparency on X11 requires a running compositing manager. The EWMH
 //! convention is that a compositor owns the `_NET_WM_CM_S<screen>` selection

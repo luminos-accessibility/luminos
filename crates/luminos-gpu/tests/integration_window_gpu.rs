@@ -4,14 +4,14 @@
 //! (luminos-gpu) to verify the end-to-end pipeline from a window handle through
 //! GPU surface configuration and texture acquisition.
 //!
-//! Story E04/002 note: `X11WindowManager` no longer owns a window (it controls
-//! the tao/Tauri overlay window by XID and sources no surface — `raw_window_handle()`
-//! is `None`). The surface-from-overlay-window coverage now lives in
-//! `luminos-app/tests/overlay_surface.rs` (story 001's `surface_created`). These
-//! GPU-pipeline tests therefore create their OWN window: a throwaway winit
-//! window for the surface (winit in a *test* is fine — FR-1 only forbids a
-//! second event loop in the shipping path reachable from `main`), and a
-//! throwaway x11rb window for the `overlay_window_id()` binding check.
+//! `X11WindowManager` owns no window: it controls the tao/Tauri overlay window
+//! by XID and sources no surface (`raw_window_handle()` is `None`). Creating a
+//! surface from the real overlay window is covered in
+//! `luminos-app/tests/overlay_surface.rs`. These GPU-pipeline tests therefore
+//! create their OWN window: a throwaway winit window for the surface (winit in
+//! a *test* is fine — only the shipping path reachable from `main` must not
+//! have a second event loop), and a throwaway x11rb window for the
+//! `overlay_window_id()` binding check.
 //!
 //! Requires Xvfb + Mesa (llvmpipe/lavapipe) on Linux. Gated behind
 //! `ci_platform_tests` feature.
@@ -44,8 +44,6 @@ fn create_test_window() -> Window {
 
 /// End-to-end pipeline: window -> raw handles -> wgpu instance -> surface ->
 /// adapter + device + queue -> configure surface -> acquire texture.
-///
-/// Traces to: AC-2.1, AC-2.2, AC-2.3, AC-5.1, AC-5.2
 #[tokio::test]
 async fn integration_overlay_window_with_gpu_surface() {
     let window = create_test_window();
@@ -57,7 +55,7 @@ async fn integration_overlay_window_with_gpu_surface() {
         .create_surface(&window)
         .expect("wgpu surface creation should succeed on X11");
 
-    // AC-2.1: create_gpu_device returns adapter, device, queue
+    // create_gpu_device returns adapter, device, queue
     let (adapter, device, queue) = create_gpu_device(&instance, &surface)
         .await
         .expect("create_gpu_device should succeed on Mesa llvmpipe/lavapipe");
@@ -74,7 +72,7 @@ async fn integration_overlay_window_with_gpu_surface() {
     });
     queue.submit(std::iter::once(encoder.finish()));
 
-    // AC-2.2: configure_surface succeeds with sRGB-compatible format
+    // configure_surface succeeds with sRGB-compatible format
     let monitor = &xcap::Monitor::all().unwrap()[0];
     let width = monitor.width().unwrap_or(1920);
     let height = monitor.height().unwrap_or(1080);
@@ -91,7 +89,7 @@ async fn integration_overlay_window_with_gpu_surface() {
     .format;
     log::info!("configured surface format: {format:?}");
 
-    // AC-2.3: get_current_texture returns a valid surface texture.
+    // get_current_texture returns a valid surface texture.
     let surface_texture = match surface.get_current_texture() {
         wgpu::CurrentSurfaceTexture::Success(texture)
         | wgpu::CurrentSurfaceTexture::Suboptimal(texture) => texture,
@@ -113,10 +111,8 @@ async fn integration_overlay_window_with_gpu_surface() {
 }
 
 /// Verify that `overlay_window_id()` echoes the bound X11 window ID, suitable
-/// for self-capture exclusion (RISK-002). Story E04/002: the manager binds to an
-/// externally-created window by its XID via `new(xid, bounds)`.
-///
-/// Traces to: AC-6.1
+/// for self-capture exclusion. The manager binds to an externally-created
+/// window by its XID via `new(xid, bounds)`.
 #[test]
 fn integration_overlay_window_id_for_self_capture_exclusion() {
     use x11rb::connection::Connection as _;
@@ -162,8 +158,6 @@ fn integration_overlay_window_id_for_self_capture_exclusion() {
 }
 
 /// Verify that wgpu device creation with `LowPower` preference succeeds.
-///
-/// Traces to: AC-2.1
 #[tokio::test]
 async fn integration_gpu_device_low_power_preference() {
     let window = create_test_window();

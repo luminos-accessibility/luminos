@@ -14,9 +14,8 @@ import {
 
 /**
  * IPC seam tests. These mock at the lowest boundary (Tauri `invoke`) so the
- * real placeholder bindings + wrapper logic (command-name mapping, arg
- * shaping, Result-unwrapping, Zod parsing) all execute. When story 005 swaps
- * in generated bindings, these continue to assert the same contract.
+ * real generated bindings + wrapper logic (command-name mapping, arg shaping,
+ * Result-unwrapping, Zod parsing) all execute.
  */
 describe('ipc/commands', () => {
   beforeEach(() => {

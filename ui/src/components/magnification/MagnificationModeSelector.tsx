@@ -17,10 +17,10 @@ const MODE_OPTIONS: ReadonlyArray<{ readonly value: MagnificationMode; readonly 
  * Accessible magnification-mode selector, implemented as a native radio group.
  *
  * Selecting a mode optimistically updates the store, calls
- * `setMagnificationMode` over IPC, and reverts with an error toast on failure
- * (FR-5, AC-2.2). In Phase 0 only Full screen is engine-active; Lens and
- * Docked are selectable placeholders that Epic 5 will fully implement. Native
- * radios give arrow-key navigation and labeling for free (FR-7).
+ * `setMagnificationMode` over IPC, and reverts with an error toast on failure.
+ * Only Full screen works so far: the engine stores Lens and Docked but goes on
+ * magnifying the whole screen until E5 builds them. Native radios give arrow-key
+ * navigation and labeling for free.
  */
 export const MagnificationModeSelector = (): JSX.Element => {
   const groupLabelId = useId();

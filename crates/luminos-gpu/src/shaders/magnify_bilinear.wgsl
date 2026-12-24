@@ -1,9 +1,9 @@
 // magnify_bilinear.wgsl -- Bilinear magnification with sRGB-correct sampling
 //
-// Phase 0 default shader. Uses hardware texture filtering (single
-// textureSampleLevel call) for maximum performance. Text may appear
-// slightly blurry at high zoom levels (10x+). The bicubic variant
-// provides sharper results at higher GPU cost.
+// The default shader. Uses hardware texture filtering (single
+// textureSampleLevel call) for maximum performance. Text may appear slightly
+// blurry at high zoom levels (10x+). The bicubic variant provides sharper
+// results at higher GPU cost.
 
 struct VertexOutput {
     @builtin(position) position: vec4f,

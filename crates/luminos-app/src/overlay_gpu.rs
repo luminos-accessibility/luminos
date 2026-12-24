@@ -3,9 +3,9 @@
 //! [`OverlayGpu`] owns the wgpu objects tied to the transparent overlay window
 //! and hosts a `luminos_gpu::Renderer` (built once in [`OverlayGpu::new`]).
 //! Each active redraw, [`OverlayGpu::render`] feeds a freshly captured
-//! [`CaptureFrame`] to `Renderer::render_frame` against the same surface
-//! (story 003). When magnification is inactive, [`OverlayGpu::render_clear`]
-//! presents a transparent frame instead.
+//! [`CaptureFrame`] to `Renderer::render_frame` against the same surface. When
+//! magnification is inactive, [`OverlayGpu::render_clear`] presents a
+//! transparent frame instead.
 //!
 //! The surface is `Surface<'static>`: it is created from an **owned**
 //! `tauri::WebviewWindow` clone (Arc-backed, `'static`, `HasWindowHandle +
@@ -15,7 +15,7 @@
 //! `wgpu::Device` and `wgpu::Queue` are both `Clone` (Arc-backed). The
 //! `Renderer` owns its own clones for the magnify path; [`OverlayGpu`] keeps
 //! cloned `device`/`queue` of its own for surface (re)configuration and the
-//! inactive clear path (story-003 §A).
+//! inactive clear path.
 
 use luminos_gpu::Renderer;
 use luminos_gpu::device::{create_gpu_device, create_wgpu_instance};
@@ -25,17 +25,16 @@ use luminos_types::{CaptureFrame, PixelFormat};
 use crate::app_error::AppError;
 
 /// Returns whether a captured frame's pixel format is BGRA (so the magnify
-/// shader must swizzle). Derived from the frame, never assumed: the shipped
-/// X11 capture yields `Rgba8` today, but Windows DXGI will yield `Bgra8`
-/// (story-003 §D.3 / FR-2).
+/// shader must swizzle). Derived from the frame, never assumed: the shipped X11
+/// capture yields `Rgba8` today, but Windows DXGI (E17) will yield `Bgra8`.
 #[must_use]
 pub fn is_bgra_format(format: PixelFormat) -> bool {
     matches!(format, PixelFormat::Bgra8)
 }
 
 /// Transparent clear color used for the overlay frame. Fully transparent so
-/// nothing is painted over the desktop until story 003 draws the magnified
-/// frame. (Pre-multiplied alpha: RGB must be 0 when alpha is 0.)
+/// nothing is painted over the desktop while magnification is inactive.
+/// (Pre-multiplied alpha: RGB must be 0 when alpha is 0.)
 const CLEAR_COLOR: wgpu::Color = wgpu::Color {
     r: 0.0,
     g: 0.0,
@@ -90,21 +89,22 @@ impl OverlayGpu {
         let surface = instance
             .create_surface(window.clone())
             .map_err(|e| AppError::Gpu(format!("create_surface failed: {e}")))?;
-        // RISK-001 evidence: a `Surface<'static>` was built from the tao/Tauri
-        // WebviewWindow's rwh-0.6 handle. This is the coexistence linchpin.
+        // The `Surface<'static>` is built from the tao/Tauri WebviewWindow's
+        // rwh-0.6 handle: this is what lets wgpu and Tauri share one event
+        // loop.
         log::info!("surface_created: wgpu Surface built from owned overlay WebviewWindow handle");
 
         // `create_gpu_device` is async; there is no tokio runtime on the loop
-        // thread, so block on it with pollster (see PINNED_VERSIONS §1c).
+        // thread, so block on it with pollster.
         let (adapter, device, queue) =
             pollster::block_on(create_gpu_device(&instance, &surface))
                 .map_err(|e| AppError::Gpu(format!("device init failed: {e}")))?;
 
-        // Fifo is the universally-available present mode (vsync); story 003 may
-        // negotiate Mailbox where supported. `configure_surface` returns the
-        // exact config it applied; we store THAT as the single source of truth
-        // for `resize`/`Lost`/`Outdated` recovery (no hand-rebuilt copy that
-        // could drift from what was configured).
+        // Fifo is the universally-available present mode (vsync). The
+        // `present_mode` setting is not applied yet. `configure_surface`
+        // returns the exact config it applied; we store THAT as the single
+        // source of truth for `resize`/`Lost`/`Outdated` recovery (no
+        // hand-rebuilt copy that could drift from what was configured).
         let config = configure_surface(
             &surface,
             &adapter,
@@ -150,8 +150,8 @@ impl OverlayGpu {
     /// Magnifies and presents one captured frame against the overlay surface.
     ///
     /// `is_bgra` is derived from `frame.format` (never assumed). Frame timings
-    /// are recorded inside `Renderer::render_frame` (FR-6, free). `Lost` /
-    /// `Outdated` surfaces are reconfigured before retrying once.
+    /// are recorded inside `Renderer::render_frame`. `Lost` / `Outdated`
+    /// surfaces are reconfigured before retrying once.
     ///
     /// # Errors
     ///
@@ -175,12 +175,12 @@ impl OverlayGpu {
     }
 
     /// Records a capture failure so the renderer reuses its last source texture
-    /// (stale-frame handling, FR-7). Never panics.
+    /// (stale-frame handling). Never panics.
     pub fn handle_capture_failure(&mut self) {
         self.renderer.handle_capture_failure();
     }
 
-    /// Returns the current frame-timing summary for IPC exposure (story 005).
+    /// Returns the current frame-timing summary for IPC exposure.
     #[must_use]
     pub fn frame_timing_summary(&self) -> luminos_gpu::FrameTimingSummary {
         self.renderer.frame_timings().summary(self.target_fps)
@@ -318,7 +318,7 @@ mod tests {
         Some((device, queue))
     }
 
-    // ── T003: is_bgra derived from CaptureFrame.format ────────────────
+    // ── is_bgra derived from CaptureFrame.format ──────────────────────
 
     #[test]
     fn overlay_gpu_is_bgra_true_for_bgra8() {
@@ -336,7 +336,7 @@ mod tests {
         );
     }
 
-    // ── T002: Renderer integration + frame-timing summary seam ────────
+    // ── Renderer integration + frame-timing summary seam ──────────────
 
     #[test]
     #[cfg_attr(
@@ -350,7 +350,7 @@ mod tests {
         };
 
         // Build the same Renderer OverlayGpu hosts, proving construction works
-        // headlessly and the frame-timing summary seam (story 005) is reachable.
+        // headlessly and the frame-timing summary is reachable.
         let renderer = luminos_gpu::Renderer::new(
             device,
             queue,

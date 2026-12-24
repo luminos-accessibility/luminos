@@ -1,21 +1,23 @@
 /**
- * Story E04/007 end-to-end IPC tests (D2/D3/D4) via `tauri-driver`.
+ * End-to-end IPC tests for the control panel, via `tauri-driver`.
  *
  * These drive the REAL control-panel webview (the built React UI) and assert
  * the REAL engine state through the `get_current_settings` round-trip — not the
  * React store — so the full IPC contract (UI -> command -> StateManager ->
  * ArcSwap) is verified, which is the purpose of the `tauri-driver` job.
  *
- * Determinism (NFR-3): every assertion is gated by `browser.waitUntil`, never a
- * fixed sleep. Selectors are role/name based (`aria/...`) or value-based —
- * never the slider's `aria-labelledby`, which is a dynamic React `useId()`.
+ * Determinism: the tests wait for a condition (`browser.waitUntil` and the
+ * `waitFor*` commands), never for a fixed time. Selectors are role/name based
+ * (`aria/...`) or value-based — never the slider's `aria-labelledby`, which is a
+ * dynamic React `useId()`.
  *
- * Tier (DC-10/DC-13): under headless software GL the GPU present never runs, so
- * frame timings stay 0 — D4 asserts the P99 field is PRESENT and finite, not
- * non-zero (the non-zero P99 is a real-GPU / manual concern, per the matrix).
+ * What this cannot show: under headless software GL the overlay never presents a
+ * frame, so frame timings stay 0. The timing test therefore asserts that the P99
+ * field is PRESENT and finite, not that it is non-zero; a real P99 needs a real
+ * GPU and a manual check.
  *
- * CI-ONLY: requires `WebKitWebDriver` + the Rust `tauri-driver`. Not runnable on
- * a dev box lacking those (the suite is authored + typechecked locally).
+ * Requires `WebKitWebDriver` + the Rust `tauri-driver`, which the `test-e2e` CI
+ * job installs. Without them only the type check (`tsc --noEmit`) can run.
  */
 
 import {
@@ -32,13 +34,12 @@ const TARGET_ZOOM = 8;
 /** Tolerance for float equality on the zoom round-trip. */
 const ZOOM_EPSILON = 0.01;
 
-describe('Luminos control panel IPC (D2/D3/D4)', () => {
+describe('Luminos control panel IPC', () => {
   before(async () => {
     // The app opens TWO webviews (control-panel + overlay). WebKitWebDriver may
     // attach to either; switch to the one rendering the control panel (the
-    // slider only exists there) before any assertion. This is the T007
-    // CI-stabilization seam — without it the suite could attach to the empty
-    // overlay and time out.
+    // slider only exists there) before any assertion. Without this the suite
+    // could attach to the empty overlay and time out.
     await switchToControlPanel();
 
     // Wait until the React control panel has hydrated: the zoom slider is the
@@ -47,7 +48,7 @@ describe('Luminos control panel IPC (D2/D3/D4)', () => {
     await slider.waitForExist({ timeout: 30_000 });
   });
 
-  it('D2 zoom slider round-trips through IPC to engine zoom', async () => {
+  it('zoom slider round-trips through IPC to engine zoom', async () => {
     // Sanity: the engine starts at a zoom different from our target so the
     // assertion is non-vacuous.
     const initialZoom = await getEngineZoom();
@@ -69,7 +70,7 @@ describe('Luminos control panel IPC (D2/D3/D4)', () => {
     );
   });
 
-  it('D3 mode selector round-trips through IPC to engine mode', async () => {
+  it('mode selector round-trips through IPC to engine mode', async () => {
     // The mode radio group exposes a radio per mode by its enum `value`.
     const lensRadio = await $('input[value="Lens"]');
     await lensRadio.waitForClickable({ timeout: 15_000 });
@@ -91,7 +92,7 @@ describe('Luminos control panel IPC (D2/D3/D4)', () => {
     });
   });
 
-  it('D4 frame-timing readout exposes a finite P99 via IPC', async () => {
+  it('frame-timing command returns a finite P99 via IPC', async () => {
     // The dev-only `FrameTimingDisplay` is stripped from production builds, so
     // assert via the command path (the robust seam). Under headless software GL
     // P99 is 0 (no GPU present) — assert PRESENCE and finiteness, not non-zero.
@@ -101,7 +102,7 @@ describe('Luminos control panel IPC (D2/D3/D4)', () => {
     expect(Number.isFinite(summary.p99Ms)).toBe(true);
     expect(summary.p99Ms).toBeGreaterThanOrEqual(0);
 
-    // The summary shape must round-trip the camelCase keys (DC-5).
+    // The summary's keys must arrive in camelCase.
     expect(typeof summary.averageMs).toBe('number');
     expect(typeof summary.targetFps).toBe('number');
     expect(summary.targetFps).toBeGreaterThan(0);
@@ -109,7 +110,7 @@ describe('Luminos control panel IPC (D2/D3/D4)', () => {
 
   it('exposes the full settings shape over IPC (contract smoke)', async () => {
     // A belt-and-braces check that the read command returns the nested shape
-    // the frontend depends on (story-006 contract), via the real webview.
+    // the frontend's Zod schemas depend on, via the real webview.
     const settings = await getCurrentSettings();
     expect(settings.magnification).toBeDefined();
     expect(typeof settings.magnification.zoom_level).toBe('number');

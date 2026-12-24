@@ -124,7 +124,7 @@ mod tests {
         }
     }
 
-    // T005 tests -- AppState defaults
+    // AppState defaults
 
     #[test]
     fn app_state_default_settings_match() {
@@ -160,7 +160,7 @@ mod tests {
         assert!(AppState::default().active_display_id.is_none());
     }
 
-    // E03/002 T001 tests
+    // Mouse position
 
     #[test]
     fn app_state_default_mouse_position_at_origin() {

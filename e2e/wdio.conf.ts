@@ -7,9 +7,10 @@ const dirname = fileURLToPath(new URL('.', import.meta.url));
 
 /**
  * Absolute path to the built debug `luminos-app` binary the WebDriver session
- * drives. The worktree uses a single workspace `target/` at the repo root, so
- * from `e2e/` the binary lives one level up. The CI `test-e2e` job builds it
- * with `cargo build -p luminos-app --features tauri` before running this suite.
+ * drives. The Cargo workspace has a single `target/` at the repo root, so from
+ * `e2e/` the binary lives one level up. The CI `test-e2e` job builds it with
+ * `cargo build -p luminos-app --features "tauri custom-protocol"` before running
+ * this suite; `custom-protocol` makes it serve the built UI, not the dev server.
  */
 const APPLICATION = path.resolve(dirname, '..', 'target', 'debug', 'luminos-app');
 
@@ -17,9 +18,10 @@ const APPLICATION = path.resolve(dirname, '..', 'target', 'debug', 'luminos-app'
 const TAURI_DRIVER = path.resolve(os.homedir(), '.cargo', 'bin', 'tauri-driver');
 
 /**
- * Headless-WebKit environment the app child needs under Xvfb (DC-10): GTK
- * window realization + software GL. Mirrors `tests/common/mod.rs` so the E2E
- * app behaves like the subprocess-harness app.
+ * Headless-WebKit environment the app child needs under Xvfb: software GL, and
+ * the settings without which the GTK windows are never realized. Keep it in step
+ * with `crates/luminos-app/tests/common/mod.rs`, which sets the same variables
+ * for the Rust subprocess tests.
  *
  * `tauri-driver` 2.0.6's `tauri:options` supports only `application`/`args`
  * (verified against the crate source — there is NO `env` field), and the app is
@@ -104,7 +106,7 @@ export const config: WebdriverIO.Config = {
     tauriDriver = spawn(TAURI_DRIVER, [], {
       stdio: [null, process.stdout, process.stderr],
       // Inject the headless-WebKit env so it propagates down the
-      // tauri-driver -> WebKitWebDriver -> app process tree (DC-10). The CI job
+      // tauri-driver -> WebKitWebDriver -> app process tree. The CI job
       // also exports these under `xvfb-run`; setting them here keeps the suite
       // robust regardless of how it is launched.
       env: { ...process.env, ...HEADLESS_WEBKIT_ENV },

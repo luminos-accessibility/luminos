@@ -20,13 +20,12 @@ export type Result<T, E> =
  *
  * This module is the seam between the React app and the engine. Components and
  * the Zustand store depend ONLY on these wrappers — never on `./bindings`
- * directly — so swapping the placeholder bindings for story 005's generated
- * file is a one-file change. Each wrapper:
+ * directly — so a change in the generated file is absorbed here. Each wrapper:
  *
  *   1. unwraps tauri-specta's discriminated `Result` envelope, rejecting the
  *      Promise on `status: "error"` so callers use plain `try/catch`; and
- *   2. validates inbound payloads with the Zod schema at the boundary
- *      (defense against engine/binding drift; NFR-2).
+ *   2. validates settings and timing payloads with their Zod schema at the
+ *      boundary, in case the engine and the schemas have drifted apart.
  */
 
 /** Error thrown when a command returns a `status: "error"` envelope. */

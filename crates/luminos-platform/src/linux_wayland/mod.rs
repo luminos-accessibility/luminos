@@ -1,1 +1,1 @@
-// Linux Wayland backend (E2+).
+// Linux Wayland backend: not built yet, arrives with E8.

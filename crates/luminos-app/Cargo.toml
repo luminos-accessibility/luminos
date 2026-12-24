@@ -5,8 +5,8 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
-# `tauri` is on by default: E04 makes `luminos-app` a real Tauri application.
-# The webview backend needs system libraries (webkit2gtk-4.1, libsoup-3.0,
+# `tauri` is on by default: `luminos-app` is a Tauri application. The webview
+# backend needs system libraries (webkit2gtk-4.1, libsoup-3.0,
 # javascriptcoregtk-4.1); environments lacking them keep using the existing
 # `--exclude luminos-app` convention (see CLAUDE.md CI section) and build the
 # rest of the workspace without this crate.
@@ -37,8 +37,8 @@ profiling = ["luminos-gpu/profiling"]
 # Tauri runs in "dev" mode and the control-panel window loads `build.devUrl`
 # (http://localhost:1420), so a standalone binary with no dev server shows
 # "Could not connect to localhost: Connection refused" and IPC never initializes.
-# `tauri build` enables this automatically; a bare `cargo build`/`cargo run` and
-# the CI app/e2e jobs MUST pass `--features custom-protocol`. (`tauri?/` so it
+# `tauri build` enables this automatically; it is a default feature so that a
+# plain `cargo build` or `cargo run` has it too. (`tauri?/` so it
 # only toggles tauri's feature when the optional `tauri` dep is already enabled.)
 custom-protocol = ["tauri?/custom-protocol"]
 
@@ -67,12 +67,12 @@ specta-typescript = { workspace = true, optional = true }
 # Gated with the rest of the `tauri` feature (IPC is only built with the app).
 specta = { workspace = true, optional = true }
 
-# GPU overlay surface (E04/001). Gated with the rest of the `tauri` feature so
-# that the clear-frame render path is only compiled when the app is built.
+# GPU overlay surface. Gated with the rest of the `tauri` feature so that the
+# clear-frame render path is only compiled when the app is built.
 wgpu = { workspace = true, optional = true }
 raw-window-handle = { workspace = true, optional = true }
 # Blocks the async `create_gpu_device` future on the loop thread (no tokio
-# runtime runs there). See specs/E04-tauri-control-panel/PINNED_VERSIONS.md §1c.
+# runtime runs there).
 pollster = { workspace = true, optional = true }
 
 # X11 compositor detection (`_NET_WM_CM_S0` selection owner) and POSIX signal
@@ -81,8 +81,8 @@ pollster = { workspace = true, optional = true }
 x11rb = { workspace = true, optional = true }
 libc = { workspace = true, optional = true }
 
-# Test-only: temp-dir ConfigManager fixtures for the IPC command unit tests
-# (E04/005 persistence commands).
+# Test-only: temp-dir ConfigManager fixtures for the unit tests of the IPC
+# commands that save and reset settings.
 [dev-dependencies]
 tempfile = { workspace = true }
 

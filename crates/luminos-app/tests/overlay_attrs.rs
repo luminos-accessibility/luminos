@@ -1,5 +1,5 @@
-//! AC-2.2: the overlay is transparent, undecorated, always-on-top, skips the
-//! taskbar, and is click-through.
+//! The overlay is transparent, undecorated, always-on-top, skips the taskbar,
+//! and is click-through.
 //!
 //! Verification strategy under a WM-less Xvfb: EWMH hints (`always_on_top`,
 //! `skip_taskbar`) are *requests* enforced by a window manager, of which there
@@ -8,7 +8,7 @@
 //! marker. Window-server-observable attributes (existence, sizing,
 //! `_MOTIF_WM_HINTS` undecorated) are asserted via `x11rb`.
 //!
-//! NFR-3: with no compositor the app logs `NoCompositor` and continues without
+//! With no compositor the app logs `NoCompositor` and continues without
 //! panicking.
 #![cfg(all(target_os = "linux", feature = "ci_platform_tests"))]
 
@@ -19,7 +19,7 @@ use std::time::Duration;
 use common::{RunningApp, TestDisplay, find_windows};
 
 #[test]
-#[ignore = "quarantined (DC-10/DC-13): intermittently times out on the Ubuntu 24.04 CI runner -- slow app boot under load races the harness boot-marker timeout (flaky, not deterministic; not yet root-caused). Run locally with --run-ignored all"]
+#[ignore = "quarantined: the app sometimes boots too slowly on the Ubuntu 24.04 CI runner and misses the boot-marker timeout (flaky, cause unknown); see docs/verification/README.md. Run locally with --run-ignored all"]
 fn overlay_window_is_undecorated_and_clickthrough() {
     let Some(display) = TestDisplay::launch() else {
         return;
@@ -72,10 +72,10 @@ fn overlay_window_is_undecorated_and_clickthrough() {
 }
 
 #[test]
-#[ignore = "quarantined (DC-10/DC-13): intermittently times out on the Ubuntu 24.04 CI runner -- slow app boot under load races the harness boot-marker timeout (flaky, not deterministic; not yet root-caused). Run locally with --run-ignored all"]
+#[ignore = "quarantined: the app sometimes boots too slowly on the Ubuntu 24.04 CI runner and misses the boot-marker timeout (flaky, cause unknown); see docs/verification/README.md. Run locally with --run-ignored all"]
 fn overlay_no_compositor_logs_warn_and_continues() {
     // A dedicated display WITHOUT picom: the app must log NoCompositor and keep
-    // running (no panic), proving NFR-3.
+    // running (no panic).
     let Some(display) = TestDisplay::launch_without_compositor() else {
         return;
     };

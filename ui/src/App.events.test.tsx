@@ -16,8 +16,8 @@ const mockedOnZoomChanged = vi.mocked(onZoomChanged);
 const mockedOnModeChanged = vi.mocked(onModeChanged);
 
 /**
- * Engine→panel event subscription tests (FR-8, AC-3.1). We capture the
- * callbacks the App registers and invoke them to simulate engine-originated
+ * Engine→panel event subscription tests. We capture the callbacks the App
+ * registers and invoke them to simulate engine-originated
  * `zoom_changed`/`mode_changed` events, then assert the store reflects them.
  */
 describe('App event subscriptions', () => {

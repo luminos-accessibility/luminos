@@ -109,7 +109,7 @@ pub trait WindowManager: Send + Sync {
     ///
     /// The X11 backend returns `None`: it controls an externally-owned window
     /// and the wgpu surface is built by `luminos-app` from the owned Tauri
-    /// window, not through this trait (AD-3).
+    /// window, not through this trait.
     fn raw_window_handle(&self) -> Option<&dyn raw_window_handle::HasWindowHandle>;
 
     /// Returns the raw display handle for wgpu surface creation, or `None` when

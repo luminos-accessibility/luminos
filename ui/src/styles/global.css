@@ -1,8 +1,9 @@
 /*
  * Global styles for the Luminos control panel.
  *
- * Accessibility is a hard requirement (WCAG 2.1 AA, NFR-4); the panel's users
- * are low-vision, so an inaccessible panel is a critical bug. Concretely:
+ * Accessibility is a hard requirement (WCAG 2.2 AA, A11Y-01 in docs/BRD.md); the
+ * panel's users have low vision, so an inaccessible panel is a critical bug.
+ * Concretely:
  *   - all sizing is in `rem` (respects the user's root font size);
  *   - `prefers-reduced-motion: reduce` is honored (see the media query below);
  *   - `prefers-contrast: more` strengthens borders (see the media query below);

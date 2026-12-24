@@ -9,8 +9,8 @@ import tseslint from 'typescript-eslint';
  * ESLint flat config (ESLint 9) for the Luminos control panel.
  *
  * Layers: JS recommended → typescript-eslint recommended → React Hooks
- * recommended → jsx-a11y recommended. The jsx-a11y layer is a hard gate
- * (story 006 FR-9 / AC-3.1): accessibility lint must stay clean.
+ * recommended → jsx-a11y recommended. The jsx-a11y layer must stay clean: the
+ * panel has to work for everyone (A11Y-01 in docs/BRD.md).
  */
 export default tseslint.config(
   globalIgnores(['dist', 'coverage', 'src/ipc/bindings.ts']),

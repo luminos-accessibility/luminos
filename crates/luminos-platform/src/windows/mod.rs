@@ -1,1 +1,1 @@
-// Windows backend (E2+).
+// Windows backend: not built yet, arrives with E17.

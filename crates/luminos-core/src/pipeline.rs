@@ -115,7 +115,7 @@ impl InputProcessingTask {
     ///
     /// - `MouseMoved` -> `StateManager::update_mouse_position()` + notify
     /// - `KeyEvent` -> `HotkeyMatcher::match_event()` + `dispatch_hotkey()` + notify
-    /// - `MouseButton` / `Scroll` -> ignored (not in E03 scope)
+    /// - `MouseButton` / `Scroll` -> ignored (no feature uses them)
     pub(crate) fn dispatch_event<N: EventNotifier>(
         event: &InputEvent,
         state_manager: &StateManager,
@@ -134,7 +134,7 @@ impl InputProcessingTask {
                 }
             }
             InputEvent::MouseButton { .. } | InputEvent::Scroll { .. } => {
-                // Ignored in E03. Future epics may handle these.
+                // Ignored: no feature uses clicks or scrolling.
             }
         }
     }
@@ -203,7 +203,7 @@ mod tests {
     }
 
     // ---------------------------------------------------------------
-    // T003 -- dispatch_event tests
+    // dispatch_event tests
     // ---------------------------------------------------------------
 
     #[test]
@@ -355,7 +355,7 @@ mod tests {
     }
 
     // ---------------------------------------------------------------
-    // T004 -- run() tests
+    // run() tests
     // ---------------------------------------------------------------
 
     #[test]
@@ -415,7 +415,7 @@ mod tests {
     }
 
     // ---------------------------------------------------------------
-    // T005 -- spawn() and join() tests
+    // spawn() and join() tests
     // ---------------------------------------------------------------
 
     #[test]
@@ -479,7 +479,7 @@ mod tests {
     }
 
     // ---------------------------------------------------------------
-    // T006 -- Send assertion
+    // Send assertion
     // ---------------------------------------------------------------
 
     #[test]
@@ -489,7 +489,7 @@ mod tests {
     }
 
     // ---------------------------------------------------------------
-    // T003 -- EventNotifier trait tests
+    // EventNotifier trait tests
     // ---------------------------------------------------------------
 
     #[test]
@@ -579,7 +579,7 @@ mod integration_tests {
     }
 
     // ---------------------------------------------------------------
-    // T007 -- Mouse move via xdotool updates state
+    // Mouse move via xdotool updates state
     // ---------------------------------------------------------------
 
     #[test]
@@ -681,7 +681,7 @@ mod integration_tests {
     }
 
     // ---------------------------------------------------------------
-    // T008 -- Hotkey via xdotool
+    // Hotkey via xdotool
     // ---------------------------------------------------------------
 
     #[test]
@@ -861,7 +861,7 @@ mod integration_tests {
     }
 
     // ---------------------------------------------------------------
-    // T009 -- Graceful shutdown and ArcSwap load latency
+    // Graceful shutdown and ArcSwap load latency
     // ---------------------------------------------------------------
 
     #[test]
@@ -926,7 +926,7 @@ mod integration_tests {
     }
 
     // ---------------------------------------------------------------
-    // T010 -- Frame timing under rapid mouse movement
+    // Frame timing under rapid mouse movement
     // ---------------------------------------------------------------
 
     #[test]

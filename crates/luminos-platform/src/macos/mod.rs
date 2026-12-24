@@ -1,1 +1,1 @@
-// macOS backend (E2+).
+// macOS backend: not built yet, arrives with E12.

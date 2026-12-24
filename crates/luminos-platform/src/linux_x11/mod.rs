@@ -1,15 +1,14 @@
-// Linux X11 backend (E2+).
+// Linux X11 backend.
 
 pub(crate) mod capture;
 pub mod input;
 pub mod keymap;
 pub mod window;
 
-// XcbCapture is not yet wired into PlatformBackends (pending Story 005).
-// Suppress dead_code warning until then.
+// `luminos-app` uses these types directly; nothing builds a `PlatformBackends`
+// from them yet. No code inside this crate uses the re-exports.
 #[allow(unused_imports)]
 pub use capture::XcbCapture;
 pub use input::X11InputMonitor;
-// X11WindowManager is not yet wired into PlatformBackends (pending Story 002 integration).
 #[allow(unused_imports)]
 pub use window::X11WindowManager;

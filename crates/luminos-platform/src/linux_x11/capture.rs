@@ -1,7 +1,7 @@
 //! X11 screen capture backend using xcap (XCB protocol).
 
-// XcbCapture is not yet wired into PlatformBackends (pending Story 005).
-// The struct and its methods appear unused because the parent module is private.
+// This module is crate-private and nothing inside the crate uses `XcbCapture`;
+// `luminos-app` reaches it through the re-export in the parent module.
 #![allow(dead_code)]
 
 use std::sync::Arc;
@@ -18,18 +18,20 @@ use crate::traits::types::{CaptureFrame, DisplayInfo, PixelFormat, ScreenRect};
 /// Supports full-display and region-specific capture in `Rgba8` pixel format
 /// (xcap internally converts X11's native BGRA to RGBA).
 ///
-/// # Self-Capture Prevention (RISK-002)
+/// # Self-Capture Prevention
 ///
-/// When window IDs are configured via [`set_excluded_windows()`](ScreenCapture::set_excluded_windows),
-/// the implementation excludes those windows from captured frames via an
+/// When window IDs are configured via
+/// [`set_excluded_windows()`](ScreenCapture::set_excluded_windows), the
+/// implementation excludes those windows from captured frames via an
 /// unmap/remap cycle: the windows are unmapped before capture and remapped
-/// immediately after.
+/// immediately after. This makes them flicker; E5 is to replace it.
 ///
 /// # Performance
 ///
-/// Uses the non-SHM capture path (`xcb_get_image`), which performs a full
-/// X server round-trip per capture. Typical latency: 1-5ms for small regions,
-/// up to 8ms for full `1080p` display. `XShm` optimization is planned for Phase 1.
+/// Uses the non-SHM capture path (`xcb_get_image`), which performs a full X
+/// server round-trip per capture. Expected latency, not yet measured on real
+/// hardware: 1-5ms for small regions, up to 8ms for a full `1080p` display.
+/// Shared-memory capture (`XShm`) is the known remedy if that proves too slow.
 pub struct XcbCapture {
     /// Window IDs to exclude from capture (e.g., magnification overlay).
     /// Set via the `set_excluded_windows()` trait method.
@@ -287,9 +289,9 @@ impl ScreenCapture for XcbCapture {
         &self,
         _buffer_size: usize,
     ) -> Result<tokio::sync::mpsc::Receiver<DisplayChangeEvent>, CaptureError> {
-        // Phase 0: RandR event monitoring is not yet implemented.
-        // Return BackendUnavailable per the trait's fallback contract (AC-5.2).
-        // The core engine gracefully falls back to periodic list_displays() polling.
+        // RandR event monitoring is not implemented yet, so return
+        // BackendUnavailable as the trait allows. Callers would have to poll
+        // list_displays() instead; nothing subscribes to display changes today.
         Err(CaptureError::BackendUnavailable {
             reason: "X11 display change events not yet implemented".into(),
         })
@@ -313,7 +315,7 @@ impl ScreenCapture for XcbCapture {
 mod tests {
     use super::*;
 
-    // ── T004: Region validation unit tests (no X11 required) ──
+    // ── Region validation unit tests (no X11 required) ──
 
     fn display_bounds() -> ScreenRect {
         ScreenRect {
@@ -460,7 +462,7 @@ mod tests {
         ));
     }
 
-    // ── T008: Display change subscription error tests ──
+    // ── Display change subscription error tests ──
 
     #[test]
     fn xcb_capture_subscribe_display_changes_error_is_descriptive() {
@@ -474,7 +476,7 @@ mod tests {
         );
     }
 
-    // ── T012: Error propagation verification ──
+    // ── Error propagation verification ──
 
     #[test]
     fn xcb_capture_error_display_format() {
@@ -512,7 +514,7 @@ mod integration_tests {
     use super::*;
     use std::time::Instant;
 
-    // ── T003: Constructor and display enumeration ──
+    // ── Constructor and display enumeration ──
 
     #[test]
     fn xcb_capture_new_succeeds() {
@@ -572,7 +574,7 @@ mod integration_tests {
         }
     }
 
-    // ── T005: Full-display capture ──
+    // ── Full-display capture ──
 
     /// Returns the primary display ID, falling back to the first display
     /// when no monitor reports `is_primary` (common under Xvfb).
@@ -676,7 +678,7 @@ mod integration_tests {
         ));
     }
 
-    // ── T006: Region-specific capture ──
+    // ── Region-specific capture ──
 
     #[test]
     fn xcb_capture_region_correct_dimensions() {
@@ -749,7 +751,7 @@ mod integration_tests {
         );
     }
 
-    // ── T007: Self-capture prevention ──
+    // ── Self-capture prevention ──
 
     #[test]
     fn xcb_capture_without_exclusion_returns_valid_data() {
@@ -774,7 +776,7 @@ mod integration_tests {
         );
     }
 
-    // ── T008: Display change subscription ──
+    // ── Display change subscription ──
 
     #[test]
     fn xcb_capture_subscribe_display_changes_returns_backend_unavailable() {
@@ -782,7 +784,7 @@ mod integration_tests {
         let result = capture.subscribe_display_changes(16);
         assert!(
             matches!(result, Err(CaptureError::BackendUnavailable { .. })),
-            "subscribe_display_changes should return BackendUnavailable in Phase 0"
+            "subscribe_display_changes should return BackendUnavailable"
         );
         if let Err(CaptureError::BackendUnavailable { reason }) = result {
             assert!(
@@ -792,7 +794,7 @@ mod integration_tests {
         }
     }
 
-    // ── T009: Full pipeline integration test ──
+    // ── Full pipeline integration test ──
 
     #[test]
     fn xcb_capture_integration_full_pipeline() {
@@ -826,7 +828,7 @@ mod integration_tests {
         assert_eq!(region_frame.format, PixelFormat::Rgba8);
     }
 
-    // ── T011: Capture performance benchmarks ──
+    // ── Capture performance benchmarks ──
     // These are performance benchmarks, not functional tests. They assert
     // timing thresholds that are only meaningful on real hardware, not on
     // CI runners with software-rendered Xvfb (where full-display capture

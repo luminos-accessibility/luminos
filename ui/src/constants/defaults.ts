@@ -5,9 +5,9 @@ import type { AppSettings } from '../types/settings';
  * (`luminos-core::config::schema`). Used as the hydration fallback when the
  * `get_current_settings` IPC call fails, so the panel never renders blank.
  *
- * These values MUST track the Rust defaults; the schema's accept test and the
- * `default_settings_are_valid_against_schema` test guard against drift, and
- * story 005's bindings/round-trip is the cross-language check.
+ * These values MUST track the Rust defaults. The schema test
+ * `app_settings_schema_accepts_default_settings` checks only their shape; no
+ * test compares the values with Rust, so change both sides together.
  */
 export const DEFAULT_SETTINGS: AppSettings = {
   magnification: {

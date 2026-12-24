@@ -141,7 +141,7 @@ async fn render_frame_offscreen(method: InterpolationMethod) -> Option<Renderer>
     Some(renderer)
 }
 
-// ── T007: Renderer constructor tests ────────────────────────────────
+// ── Renderer constructor tests ──────────────────────────────────────
 
 #[tokio::test]
 async fn renderer_new_bilinear_succeeds() {
@@ -211,7 +211,7 @@ async fn renderer_new_frame_timings_empty() {
     );
 }
 
-// ── T008: handle_capture_failure and resize ─────────────────────────
+// ── handle_capture_failure and resize ───────────────────────────────
 
 #[tokio::test]
 async fn renderer_handle_capture_failure_allows_subsequent_render() {
@@ -281,7 +281,7 @@ async fn renderer_resize_zero_ignored() {
     // If the renderer panicked or broke, subsequent operations would fail
 }
 
-// ── T010: Shader variant selection ──────────────────────────────────
+// ── Shader variant selection ────────────────────────────────────────
 
 #[tokio::test]
 async fn renderer_bilinear_shader_creates_pipeline() {
@@ -343,11 +343,11 @@ mod platform_integration {
 
     /// Creates a throwaway winit window to stand in as a real X11 surface target.
     ///
-    /// Story E04/002: `X11WindowManager` no longer owns a window (it controls
-    /// the tao/Tauri overlay window by XID and `raw_window_handle()` is `None`);
-    /// the surface-from-overlay-window coverage moved to `luminos-app`. These
-    /// GPU-pipeline tests create their own window. winit in a *test* is fine —
-    /// FR-1 only forbids a second event loop in the shipping path.
+    /// `X11WindowManager` cannot supply one: it controls the tao/Tauri overlay
+    /// window by XID and its `raw_window_handle()` is `None`. Creating a
+    /// surface from the real overlay window is covered in `luminos-app`. winit
+    /// in a *test* is fine — only the shipping path must not have a second
+    /// event loop.
     #[allow(deprecated)]
     fn create_test_window() -> Window {
         let event_loop = EventLoop::builder()
@@ -407,12 +407,10 @@ mod platform_integration {
         )
     }
 
-    // ── T009: Full pipeline capture-to-present ──────────────────────
+    // ── Full pipeline capture-to-present ────────────────────────────
 
     /// End-to-end test: create overlay, capture frame, render through
     /// magnification shader, present to surface.
-    ///
-    /// Traces to: AC-1.1, AC-7.1, AC-7.2, AC-7.3
     #[tokio::test]
     async fn render_pipeline_capture_to_present() {
         let (_wm, _instance, surface, _adapter, device, queue, format, width, height) =
@@ -439,17 +437,15 @@ mod platform_integration {
             result.err()
         );
 
-        // AC-7.3: FrameTimings should have at least one recorded frame
+        // FrameTimings should have at least one recorded frame
         assert!(
             renderer.frame_timings().p99() > Duration::ZERO,
             "frame_timings should have at least one recorded frame"
         );
     }
 
-    /// After a successful render, `handle_capture_failure` + render with
-    /// stale texture should work without error.
-    ///
-    /// Traces to: AC-3.1, AC-3.2
+    /// After a successful render, `handle_capture_failure` + render with stale
+    /// texture should work without error.
     #[tokio::test]
     async fn render_pipeline_stale_frame_recovery() {
         let (_wm, _instance, surface, _adapter, device, queue, format, width, height) =
@@ -484,9 +480,9 @@ mod platform_integration {
         );
     }
 
-    // ── T010: Shader variant selection (on surface) ─────────────────
+    // ── Shader variant selection (on surface) ───────────────────────
 
-    /// Traces to: AC-4.1
+    /// The bilinear shader renders to a real surface.
     #[tokio::test]
     async fn render_pipeline_bilinear_shader_renders() {
         let (_wm, _instance, surface, _adapter, device, queue, format, width, height) =
@@ -511,7 +507,7 @@ mod platform_integration {
         );
     }
 
-    /// Traces to: AC-4.2
+    /// The bicubic shader renders to a real surface.
     #[tokio::test]
     async fn render_pipeline_bicubic_shader_renders() {
         let (_wm, _instance, surface, _adapter, device, queue, format, width, height) =
@@ -536,9 +532,9 @@ mod platform_integration {
         );
     }
 
-    // ── T012: Resize and surface reconfiguration ────────────────────
+    // ── Resize and surface reconfiguration ──────────────────────────
 
-    /// Traces to: AC-5.1, AC-5.2
+    /// Rendering goes on after the renderer and the surface change size.
     #[tokio::test]
     async fn render_pipeline_resize_and_render() {
         let (_wm, _instance, surface, adapter, device, queue, format, width, height) =
@@ -586,7 +582,7 @@ mod platform_integration {
         );
     }
 
-    /// Traces to: AC-5.1 (zero-dimension guard)
+    /// A resize to zero is ignored, so rendering goes on at the old size.
     #[tokio::test]
     async fn render_pipeline_resize_zero_dimensions_ignored() {
         let (_wm, _instance, surface, _adapter, device, queue, format, width, height) =

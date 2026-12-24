@@ -14,9 +14,9 @@ import { onModeChanged, onZoomChanged } from './ipc/events';
  * Rendered inside `ToastProvider` so hydration failures can raise a toast.
  *
  * - On mount, calls `getCurrentSettings`; on failure, hydrates with
- *   `DEFAULT_SETTINGS` and raises an error toast (never blank — AC-1.2).
- * - Subscribes to `zoom_changed`/`mode_changed` so hotkey-originated engine
- *   changes keep the store in sync, and unsubscribes on unmount (FR-8).
+ *   `DEFAULT_SETTINGS` and raises an error toast, so the panel is never blank.
+ * - Subscribes to `zoom_changed`/`mode_changed` so changes made outside the
+ *   panel, such as a zoom by hotkey, reach the store; unsubscribes on unmount.
  */
 const PanelRoot = (): JSX.Element => {
   const hydrate = useSettingsStore((state) => state.hydrate);

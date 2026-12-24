@@ -1,18 +1,17 @@
-//! The seven Phase-0 Tauri IPC commands (story E04/005).
+//! The seven Tauri IPC commands.
 //!
 //! Each `#[tauri::command] #[specta::specta]` entry point is a thin async
 //! wrapper that retrieves the per-field seams from the managed
 //! [`LuminosHandle`] and delegates to a synchronous, runtime-free inner `fn`
-//! (the `*_inner` functions). Splitting the logic out lets the command bodies be
-//! unit-tested in-process without spinning up a full Tauri runtime (constructing
-//! a `tauri::State<LuminosHandle>` requires a live `AppHandle`), per the DESIGN
-//! testing strategy.
+//! (the `*_inner` functions). Splitting the logic out lets the command bodies
+//! be unit-tested in-process without spinning up a full Tauri runtime
+//! (constructing a `tauri::State<LuminosHandle>` requires a live `AppHandle`).
 //!
-//! Wiring (real engine types, reconciled per HLP Integration Points):
+//! Wiring:
 //! - reads go straight off `app_state.load()` / the frame-timing slot;
 //! - mutations go through `luminos_core::StateManager` (RCU on the shared
 //!   `Arc<ArcSwap<AppState>>`), then wake the loop via the `AppNotifier`
-//!   dirty flag (AD-4);
+//!   dirty flag;
 //! - persistence locks the `config` mutex and delegates to `ConfigManager`.
 //!
 //! Commands return `Result<T, String>` (Tauri convention); no `unwrap`/`expect`.
@@ -31,22 +30,22 @@ use crate::handle::LuminosHandle;
 use crate::notifier::AppNotifier;
 
 /// Message returned when a persistence command runs but no `ConfigManager` was
-/// seeded (startup hit `NoConfigDir`). Matches the story-006 contract.
+/// seeded (startup hit `NoConfigDir`).
 const CONFIG_UNAVAILABLE: &str = "config unavailable";
 
 // ---------------------------------------------------------------------------
-// Read commands (FR-1, FR-2)
+// Read commands
 // ---------------------------------------------------------------------------
 
-/// FR-1: returns the engine's current settings (a clone of
-/// `AppState.settings`). No wake (a read does not mutate state).
+/// Returns the engine's current settings (a clone of `AppState.settings`). No
+/// wake (a read does not mutate state).
 fn get_current_settings_inner(app_state: &ArcSwap<AppState>) -> AppSettings {
     app_state.load().settings.clone()
 }
 
-/// FR-2: returns the latest frame-timing summary. Never errors — a poisoned
-/// lock yields the last-known value rather than propagating (AC-1.1). Returns a
-/// zeroed/last-known summary until story 003's loop has presented a frame.
+/// Returns the latest frame-timing summary. Never errors — a poisoned lock
+/// yields the last-known value rather than propagating. Returns a zeroed
+/// summary until the render loop has presented a frame.
 fn get_frame_timings_inner(slot: &Mutex<FrameTimingSummary>) -> FrameTimingSummary {
     match slot.lock() {
         Ok(guard) => guard.clone(),
@@ -55,12 +54,12 @@ fn get_frame_timings_inner(slot: &Mutex<FrameTimingSummary>) -> FrameTimingSumma
 }
 
 // ---------------------------------------------------------------------------
-// Mutation commands (FR-3, FR-4)
+// Mutation commands
 // ---------------------------------------------------------------------------
 
-/// FR-3: clamps `level` to `[1.5, 20]` via `StateManager::update_zoom_level`,
-/// then wakes the loop. Rejects `NaN` explicitly (clamp would silently pass it
-/// through) — NFR-2 server-side validation.
+/// Clamps `level` to `[1.5, 20]` via `StateManager::update_zoom_level`, then
+/// wakes the loop. Rejects `NaN` explicitly (clamp would silently pass it
+/// through): every value the webview sends is checked here (SEC-04).
 fn set_zoom_level_inner(
     app_state: &Arc<ArcSwap<AppState>>,
     notifier: &AppNotifier,
@@ -74,9 +73,9 @@ fn set_zoom_level_inner(
     Ok(())
 }
 
-/// FR-4: writes the magnification mode via `StateManager` (RCU on
-/// `settings.magnification.mode`), then wakes the loop. The enum is validated by
-/// deserialization at the IPC boundary.
+/// Writes the magnification mode via `StateManager` (RCU on
+/// `settings.magnification.mode`), then wakes the loop. The enum is validated
+/// by deserialization at the IPC boundary.
 fn set_magnification_mode_inner(
     app_state: &Arc<ArcSwap<AppState>>,
     notifier: &AppNotifier,
@@ -86,8 +85,8 @@ fn set_magnification_mode_inner(
     notifier.notify_state_changed();
 }
 
-/// FR-4: flips `is_active` via `StateManager`, wakes the loop, and returns the
-/// new active state read back from `AppState`.
+/// Flips `is_active` via `StateManager`, wakes the loop, and returns the new
+/// active state read back from `AppState`.
 fn toggle_magnification_inner(app_state: &Arc<ArcSwap<AppState>>, notifier: &AppNotifier) -> bool {
     StateManager::new(Arc::clone(app_state)).toggle_magnification();
     notifier.notify_state_changed();
@@ -95,12 +94,12 @@ fn toggle_magnification_inner(app_state: &Arc<ArcSwap<AppState>>, notifier: &App
 }
 
 // ---------------------------------------------------------------------------
-// Persistence commands (FR-5)
+// Persistence commands
 // ---------------------------------------------------------------------------
 
-/// FR-5: persists the current `AppState.settings` via `ConfigManager::save`.
-/// Returns `Err("config unavailable")` when no manager was seeded (no wake — a
-/// save does not change `AppState`).
+/// Persists the current `AppState.settings` via `ConfigManager::save`. Returns
+/// `Err("config unavailable")` when no manager was seeded (no wake — a save
+/// does not change `AppState`).
 fn save_settings_inner(
     app_state: &ArcSwap<AppState>,
     config: &Mutex<Option<ConfigManager>>,
@@ -113,8 +112,8 @@ fn save_settings_inner(
     manager.save(&settings).map_err(|e| e.to_string())
 }
 
-/// FR-5: resets settings to defaults via `ConfigManager::reset`, applies the
-/// defaults to the live `AppState` (so the render loop and a subsequent
+/// Resets settings to defaults via `ConfigManager::reset`, applies the defaults
+/// to the live `AppState` (so the render loop and a subsequent
 /// `get_current_settings` agree), wakes the loop, and returns the defaults.
 fn reset_settings_inner(
     app_state: &Arc<ArcSwap<AppState>>,
@@ -223,7 +222,7 @@ mod tests {
         (dir, Arc::new(Mutex::new(Some(manager))))
     }
 
-    // ---- T003: read commands --------------------------------------------
+    // ---- Read commands --------------------------------------------------
 
     #[test]
     fn get_current_settings_returns_state() {
@@ -247,7 +246,7 @@ mod tests {
         assert_eq!(summary.target_fps, 60);
     }
 
-    // ---- T004: mutation commands ----------------------------------------
+    // ---- Mutation commands ----------------------------------------------
 
     #[test]
     fn set_zoom_level_clamps() {
@@ -312,7 +311,7 @@ mod tests {
         assert!(!after_second, "second toggle returns false");
     }
 
-    // ---- T005: persistence commands -------------------------------------
+    // ---- Persistence commands -------------------------------------------
 
     #[test]
     fn save_settings_delegates_to_config() {

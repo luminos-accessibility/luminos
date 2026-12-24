@@ -10,8 +10,8 @@ const renderPage = (activePage: PageId): JSX.Element => {
   switch (activePage) {
     case 'magnification':
       return <MagnificationPage />;
-    // Other pages are disabled in the sidebar in Phase 0 and cannot become
-    // active; they arrive in later epics. Fall back to the magnification page.
+    // The other pages are not built yet: they are disabled in the sidebar and
+    // cannot become active. Fall back to the magnification page.
     default:
       return <MagnificationPage />;
   }
@@ -19,9 +19,9 @@ const renderPage = (activePage: PageId): JSX.Element => {
 
 /**
  * Application shell: a two-pane layout with the `Sidebar` `<nav>` landmark and
- * a `<main>` content landmark holding the active page's outlet. Phase 0 routes
- * only the Magnification page; `renderPage` extends to new pages without
- * changing the landmark structure (FR-7).
+ * a `<main>` content landmark holding the active page's outlet. Magnification
+ * is the only page so far; `renderPage` extends to new pages without changing
+ * the landmark structure.
  */
 export const Shell = (): JSX.Element => {
   const activePage = useNavigationStore((state) => state.activePage);

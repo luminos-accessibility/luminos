@@ -156,7 +156,7 @@ pub fn x11_mods_to_modifiers(mods_effective: u32) -> Modifiers {
 mod tests {
     use super::*;
 
-    // ── T003: x11_keysym_to_key_code tests ──────────────────────────────
+    // ── x11_keysym_to_key_code tests ────────────────────────────────────
 
     #[test]
     fn keymap_keysym_a_lowercase() {
@@ -280,7 +280,7 @@ mod tests {
         assert_eq!(x11_keysym_to_key_code(0), KeyCode::Unknown(0));
     }
 
-    // ── T004: x11_mods_to_modifiers tests ───────────────────────────────
+    // ── x11_mods_to_modifiers tests ─────────────────────────────────────
 
     #[test]
     fn keymap_mods_none() {

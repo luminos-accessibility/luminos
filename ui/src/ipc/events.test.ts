@@ -7,7 +7,7 @@ import { onModeChanged, onZoomChanged } from './events';
 /**
  * IPC event-wrapper tests. We mock at the Tauri boundary with event mocking
  * enabled (`shouldMockEvents`, Tauri >= 2.7.0), emit the raw engine events,
- * and assert the wrappers forward the payload to the callback (FR-8).
+ * and assert the wrappers forward the payload to the callback.
  */
 describe('ipc/events', () => {
   beforeEach(() => {

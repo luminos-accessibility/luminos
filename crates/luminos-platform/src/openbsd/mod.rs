@@ -1,1 +1,1 @@
-// OpenBSD backend (E2+).
+// OpenBSD backend: not built yet, arrives with E15.

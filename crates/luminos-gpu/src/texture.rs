@@ -338,7 +338,7 @@ mod tests {
         Some((device, queue))
     }
 
-    // ── T002: over_allocate helper and SOURCE_TEXTURE_FORMAT ────────
+    // ── over_allocate helper and SOURCE_TEXTURE_FORMAT ──────────────
 
     #[test]
     fn texture_over_allocate_small() {
@@ -371,7 +371,7 @@ mod tests {
         assert_eq!(SOURCE_TEXTURE_FORMAT, wgpu::TextureFormat::Rgba8UnormSrgb);
     }
 
-    // ── T003: SourceTextureManager constructor ──────────────────────
+    // ── SourceTextureManager constructor ────────────────────────────
 
     #[tokio::test]
     async fn texture_manager_new_initial_dimensions() {
@@ -414,7 +414,7 @@ mod tests {
         assert_eq!(manager.stale_frame_count(), 0);
     }
 
-    // ── T004: upload method ─────────────────────────────────────────
+    // ── Upload method ───────────────────────────────────────────────
 
     #[tokio::test]
     async fn texture_manager_upload_updates_dimensions() {
@@ -506,7 +506,7 @@ mod tests {
         assert_eq!(manager.stale_frame_count(), 0);
     }
 
-    // ── T005: stale frame tracking ──────────────────────────────────
+    // ── Stale frame tracking ────────────────────────────────────────
 
     #[tokio::test]
     async fn texture_manager_stale_count_increments() {
@@ -575,7 +575,7 @@ mod tests {
         let _view = manager.texture_view();
     }
 
-    // ── T006: texture_view and current_dimensions accessors ─────────
+    // ── texture_view and current_dimensions accessors ───────────────
 
     #[tokio::test]
     async fn texture_manager_texture_view_returns_reference() {
@@ -627,7 +627,7 @@ mod tests {
         );
     }
 
-    // ── T007: GPU texture creation and upload integration tests ─────
+    // ── GPU texture creation and upload integration tests ───────────
 
     #[tokio::test]
     async fn texture_integration_create_and_upload() {
@@ -665,7 +665,7 @@ mod tests {
         assert_eq!(manager.current_dimensions(), (64, 64));
     }
 
-    // ── T008: Reallocation integration tests ────────────────────────
+    // ── Reallocation integration tests ──────────────────────────────
 
     #[tokio::test]
     async fn texture_integration_reallocation() {
@@ -719,7 +719,7 @@ mod tests {
         assert_eq!(manager.current_dimensions(), (256, 256));
     }
 
-    // ── T009: Upload performance benchmarks ─────────────────────────
+    // ── Upload performance benchmarks ───────────────────────────────
 
     #[tokio::test]
     #[ignore = "benchmark: requires GPU and is not run in CI"]

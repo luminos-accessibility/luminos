@@ -9,10 +9,9 @@ import {
 
 /**
  * Sidebar navigation. Rendered inside the `Shell`'s `<nav>` landmark. The
- * active page is marked with `aria-current="page"`; Phase 0 disables all
- * pages except Magnification (they arrive in later epics). Every entry is a
- * real `<button>`, so the list is keyboard-navigable and screen-reader labeled
- * (FR-7, AC-3.1).
+ * active page is marked with `aria-current="page"`. All pages except
+ * Magnification are disabled because they are not built yet. Every entry is a
+ * real `<button>`, so the list is keyboard-navigable and screen-reader labeled.
  */
 export const Sidebar = (): JSX.Element => {
   const activePage = useNavigationStore((state) => state.activePage);

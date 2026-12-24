@@ -1,20 +1,20 @@
-//! Story E04/003 subprocess integration tests: live full-screen magnification.
+//! Subprocess integration tests: live full-screen magnification.
 //!
 //! These spawn the real `luminos-app` binary under a dedicated `Xvfb` + `picom`
 //! (the `tests/common` harness) and assert via structured log markers and
 //! `xdotool`-driven input. They cover the loop-glue wiring: the capture driver,
 //! the input pipeline (cursor tracking + hotkeys), and the capture→render path.
 //!
-//! GPU caveat (DC-10): under a headless `Xvfb` there is no surface-compatible
-//! wgpu adapter, so `OverlayGpu` device init fails and the live magnify
-//! *present* cannot run (`overlay GPU init failed`). The magnify SHADER
-//! pipeline is covered by offscreen wgpu unit tests
+//! GPU caveat: under a headless `Xvfb` there is no surface-compatible wgpu
+//! adapter, so `OverlayGpu` device init fails and the live magnify *present*
+//! cannot run (`overlay GPU init failed`). The magnify SHADER pipeline is
+//! covered by offscreen wgpu unit tests
 //! (`overlay_gpu_renderer_summary_zeroed_before_render`, `luminos-gpu`'s
 //! `shader_output`). Here we assert that:
 //!   - the capture driver + input pipeline are wired (`capture_driver=ready`,
 //!     `input_pipeline=ready`),
 //!   - cursor movement updates the tracked viewport (`state mouse=...`),
-//!   - Phase-0 hotkeys mutate state (`state zoom=...`/`active=...`),
+//!   - the default hotkeys mutate state (`state zoom=...`/`active=...`),
 //!   - the loop survives the capture/render attempts without panicking
 //!     (the heartbeat keeps advancing and the process exits cleanly).
 #![cfg(all(target_os = "linux", feature = "ci_platform_tests"))]
@@ -59,10 +59,10 @@ fn xdotool_available() -> bool {
         .is_ok()
 }
 
-/// AC-1.1 (capture path wired): the capture driver and input pipeline come up,
-/// and the loop keeps running through capture/render attempts without crashing.
+/// Capture path wired: the capture driver and input pipeline come up, and the
+/// loop keeps running through capture/render attempts without crashing.
 #[test]
-#[ignore = "quarantined (DC-10/DC-13): intermittently times out on the Ubuntu 24.04 CI runner -- slow app boot under load races the harness boot-marker timeout (flaky, not deterministic; not yet root-caused). Run locally with --run-ignored all"]
+#[ignore = "quarantined: the app sometimes boots too slowly on the Ubuntu 24.04 CI runner and misses the boot-marker timeout (flaky, cause unknown); see docs/verification/README.md. Run locally with --run-ignored all"]
 fn live_magnification_capture_path_wired() {
     let Some(display) = TestDisplay::launch() else {
         return;
@@ -93,11 +93,11 @@ fn live_magnification_capture_path_wired() {
     assert_eq!(code, Some(0), "app should exit cleanly (0)");
 }
 
-/// AC-2.1 (viewport follows cursor): moving the pointer past the dead zone
-/// shifts the tracked `mouse_position` in `AppState`, which the loop reads each
-/// frame to compute the capture region.
+/// Viewport follows cursor: moving the pointer past the dead zone shifts the
+/// tracked `mouse_position` in `AppState`, which the loop reads each frame to
+/// compute the capture region.
 #[test]
-#[ignore = "quarantined (DC-10/DC-13): intermittently times out on the Ubuntu 24.04 CI runner -- slow app boot under load races the harness boot-marker timeout (flaky, not deterministic; not yet root-caused). Run locally with --run-ignored all"]
+#[ignore = "quarantined: the app sometimes boots too slowly on the Ubuntu 24.04 CI runner and misses the boot-marker timeout (flaky, cause unknown); see docs/verification/README.md. Run locally with --run-ignored all"]
 fn live_cursor_moves_viewport() {
     if !xdotool_available() {
         eprintln!("SKIP: xdotool not available");
@@ -128,11 +128,11 @@ fn live_cursor_moves_viewport() {
     let _ = app.terminate_and_wait(Duration::from_secs(10));
 }
 
-/// AC-1.2 (zoom reflected): a zoom-in hotkey raises `zoom_level`, which the
-/// loop reads on the next frame (the region shrinks). Verified via the state
-/// log: zoom goes 2 → 3.
+/// Zoom reflected: a zoom-in hotkey raises `zoom_level`, which the loop reads
+/// on the next frame (the region shrinks). Verified via the state log: zoom
+/// goes 2 → 3.
 #[test]
-#[ignore = "quarantined (DC-10/DC-13): intermittently times out on the Ubuntu 24.04 CI runner -- slow app boot under load races the harness boot-marker timeout (flaky, not deterministic; not yet root-caused). Run locally with --run-ignored all"]
+#[ignore = "quarantined: the app sometimes boots too slowly on the Ubuntu 24.04 CI runner and misses the boot-marker timeout (flaky, cause unknown); see docs/verification/README.md. Run locally with --run-ignored all"]
 fn live_zoom_change_reflected_next_frame() {
     if !xdotool_available() {
         eprintln!("SKIP: xdotool not available");
@@ -160,10 +160,10 @@ fn live_zoom_change_reflected_next_frame() {
     let _ = app.terminate_and_wait(Duration::from_secs(10));
 }
 
-/// AC-3.1 (hotkeys drive state): each Phase-0 hotkey mutates `AppState`.
-/// Zoom-in (→3), zoom-out (→2), toggle (active true), reset (→2 after a change).
+/// Hotkeys drive state: each default hotkey mutates `AppState`. Zoom-in (→3),
+/// zoom-out (→2), toggle (active true), reset (→2 after a change).
 #[test]
-#[ignore = "quarantined (DC-10/DC-13): intermittently times out on the Ubuntu 24.04 CI runner -- slow app boot under load races the harness boot-marker timeout (flaky, not deterministic; not yet root-caused). Run locally with --run-ignored all"]
+#[ignore = "quarantined: the app sometimes boots too slowly on the Ubuntu 24.04 CI runner and misses the boot-marker timeout (flaky, cause unknown); see docs/verification/README.md. Run locally with --run-ignored all"]
 fn live_hotkeys_drive_state() {
     if !xdotool_available() {
         eprintln!("SKIP: xdotool not available");

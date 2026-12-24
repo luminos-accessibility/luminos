@@ -1,19 +1,20 @@
 //! Single tao/Tauri event loop hosting the control panel and the GPU overlay.
 //!
-//! This is the RISK-001 linchpin: ONE event loop (`tauri::App::run`) drives both
-//! the control-panel webview and a transparent, click-through magnification
-//! overlay whose wgpu surface is built from the overlay window's owned handle.
+//! ONE event loop (`tauri::App::run`) drives both the control-panel webview and
+//! a transparent, click-through magnification overlay whose wgpu surface is
+//! built from the overlay window's owned handle. The background is in
+//! `docs/research/event-loop.md`.
 //!
-//! Redraw cadence (FR-5/AC-2.3): Tauri's `run` exposes no `ControlFlow`/`Poll`
-//! and `WebviewWindow` has no `request_redraw()`. tao's GTK3 backend does not
-//! emit `RunEvent::MainEventsCleared` at a steady rate on its own (tao #635),
-//! and a bare `run_on_main_thread(|| {})` does not reliably provoke one. The
-//! spike's chosen, empirically-stable mechanism: a ~60 Hz timer thread marshals
-//! the *heartbeat itself* onto the main thread via
-//! `AppHandle::run_on_main_thread` (which runs the closure reliably), where it
-//! sets the shared `Arc<AtomicBool>` dirty flag and advances the `redraw=N`
-//! counter. The opportunistic GPU present then happens in whatever
-//! `MainEventsCleared` that main-thread task provokes, gated on the dirty flag.
+//! Redraw cadence: Tauri's `run` exposes no `ControlFlow`/`Poll` and
+//! `WebviewWindow` has no `request_redraw()`. tao's GTK3 backend does not emit
+//! `RunEvent::MainEventsCleared` at a steady rate on its own (tao #635), and a
+//! bare `run_on_main_thread(|| {})` does not reliably provoke one. What proved
+//! stable in experiments: a ~60 Hz timer thread marshals the *heartbeat itself*
+//! onto the main thread via `AppHandle::run_on_main_thread` (which runs the
+//! closure reliably), where it sets the shared `Arc<AtomicBool>` dirty flag and
+//! advances the `redraw=N` counter. The opportunistic GPU present then happens
+//! in whatever `MainEventsCleared` that main-thread task provokes, gated on the
+//! dirty flag.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -59,8 +60,8 @@ pub fn run() -> Result<(), AppError> {
     let dirty = Arc::new(AtomicBool::new(true));
     let notifier = AppNotifier::new(Arc::clone(&dirty));
 
-    // Seed the real application state from disk (correction #1: ConfigManager
-    // is real). On failure, warn and fall back to defaults.
+    // Seed the application state from the settings on disk. On failure, warn
+    // and fall back to defaults.
     let (mut state, config) = match luminos_core::seed_initial_state() {
         Ok((state, manager)) => (state, Some(manager)),
         Err(e) => {
@@ -78,10 +79,10 @@ pub fn run() -> Result<(), AppError> {
         log::info!("LUMINOS_FORCE_ACTIVE=1: seeding is_active=true for the live magnify path");
     }
 
-    // Test-only hook (story 007): force `minimize_to_tray` so the minimize-to-tray
+    // Test-only hook: force `minimize_to_tray` so the minimize-to-tray
     // subprocess test is deterministic regardless of the seeded config on the
-    // host (the default is environment-dependent once a real config.toml exists).
-    // Gated by an env var so it never affects production, mirroring
+    // host (the default is environment-dependent once a real config.toml
+    // exists). Gated by an env var so it never affects production, mirroring
     // `LUMINOS_FORCE_ACTIVE`.
     match std::env::var("LUMINOS_FORCE_MINIMIZE_TO_TRAY").as_deref() {
         Ok("1") => {
@@ -100,9 +101,10 @@ pub fn run() -> Result<(), AppError> {
     let builder_state = Arc::clone(&app_state);
     let builder_notifier = notifier.clone();
 
-    // The tauri-specta IPC handler owns the command + event surface (story 005).
-    // In debug builds it also regenerates `ui/src/ipc/bindings.ts`; the CI
-    // bindings-up-to-date check diffs the committed file against a fresh export.
+    // The tauri-specta IPC handler owns the command + event surface. In debug
+    // builds it also regenerates `ui/src/ipc/bindings.ts`; the CI
+    // bindings-up-to-date check diffs the committed file against a fresh
+    // export.
     let ipc = crate::ipc::build_ipc_handler();
     #[cfg(debug_assertions)]
     if let Err(e) = crate::ipc::export_bindings(&ipc) {
@@ -114,11 +116,12 @@ pub fn run() -> Result<(), AppError> {
     let app = tauri::Builder::default()
         .invoke_handler(ipc.invoke_handler())
         .setup(move |app| {
-            // Register the tauri-specta events so `Event::emit(app)` reaches the
-            // webview's listeners (story 005 panel-sync channel, AD-5).
+            // Register the tauri-specta events so `Event::emit(app)` reaches
+            // the webview's listeners and the panel follows engine-side
+            // changes.
             ipc.mount_events(app);
 
-            // Register managed state holding the real ArcSwap (FR-6).
+            // Register managed state holding the live ArcSwap.
             let handle = LuminosHandle::new(
                 Arc::clone(&builder_state),
                 config,
@@ -127,16 +130,16 @@ pub fn run() -> Result<(), AppError> {
             );
             app.manage(handle);
 
-            // AC-3.1 (state half): prove managed state is retrievable from a
-            // Tauri command context and reads the live `AppState`.
+            // Prove that managed state is retrievable from a Tauri command
+            // context and reads the live `AppState`.
             probe_managed_state(app.handle());
 
             setup_overlay_window(app)?;
 
-            // Story 007 (D6): create the system tray. Linux-only this epic. The
-            // returned icon is STASHED on the handle so it outlives `setup`
-            // (dropping a `TrayIcon` removes it). On no SNI host it degrades to
-            // `None` (warn logged inside `init_tray`); never aborts startup.
+            // Create the system tray (Linux only so far). The returned icon is
+            // STASHED on the handle so it outlives `setup` (dropping a
+            // `TrayIcon` removes it). On no SNI host it degrades to `None`
+            // (warn logged inside `init_tray`); never aborts startup.
             #[cfg(target_os = "linux")]
             init_tray_into_handle(app);
 
@@ -154,7 +157,7 @@ pub fn run() -> Result<(), AppError> {
 }
 
 /// Retrieves the managed [`LuminosHandle`] the way a Tauri command would and
-/// logs proof that it is reachable and reads the live `AppState` (AC-3.1).
+/// logs proof that it is reachable and reads the live `AppState`.
 fn probe_managed_state(app: &tauri::AppHandle) {
     let Some(handle) = app.try_state::<LuminosHandle>() else {
         log::error!("managed_state probe failed: LuminosHandle not registered");
@@ -174,10 +177,10 @@ fn probe_managed_state(app: &tauri::AppHandle) {
 }
 
 /// Opens the transparent, click-through overlay window sized to the primary
-/// monitor (FR-2, FR-3, AC-2.2).
+/// monitor.
 fn setup_overlay_window(app: &tauri::App) -> Result<(), AppError> {
     if !compositor_running() {
-        // NFR-3: warn and continue opaque rather than panic. The typed
+        // Warn and continue opaque rather than panic. The typed
         // `AppError::NoCompositor` is the single source of the message; it is
         // logged (not returned) because absence of a compositor is non-fatal.
         log::warn!(
@@ -211,12 +214,12 @@ fn setup_overlay_window(app: &tauri::App) -> Result<(), AppError> {
     Ok(())
 }
 
-/// Creates the system tray (story 007, D6) and stashes the live icon on the
-/// managed [`LuminosHandle`] so it outlives `setup`.
+/// Creates the system tray and stashes the live icon on the managed
+/// [`LuminosHandle`] so it outlives `setup`.
 ///
-/// Non-fatal end to end (FR-3): `init_tray` returns `Ok(None)` where no SNI
-/// host exists, and any unexpected error is logged and swallowed here rather
-/// than aborting startup — the control panel stays visible regardless.
+/// Non-fatal end to end: `init_tray` returns `Ok(None)` where no SNI host
+/// exists, and any unexpected error is logged and swallowed here rather than
+/// aborting startup — the control panel stays visible regardless.
 #[cfg(target_os = "linux")]
 fn init_tray_into_handle(app: &tauri::App) {
     use tauri::Manager as _;
@@ -224,7 +227,7 @@ fn init_tray_into_handle(app: &tauri::App) {
     let tray = match crate::tray::init_tray(app) {
         Ok(tray) => tray,
         Err(e) => {
-            // Per FR-3 the tray must never abort startup; an error here is the
+            // A missing tray must never abort startup; an error here is the
             // belt-and-braces guard for a future hard-failure mode.
             log::warn!("tray init error: '{e}'; keeping control panel visible");
             None
@@ -240,7 +243,7 @@ fn init_tray_into_handle(app: &tauri::App) {
     }
 }
 
-/// `.on_window_event` handler implementing minimize-to-tray (story 007, FR-2).
+/// `.on_window_event` handler implementing minimize-to-tray (US-4.3).
 ///
 /// Intercepts `CloseRequested` on the `control-panel` window ONLY: when
 /// `minimize_to_tray` is enabled it prevents the close and hides the window
@@ -304,13 +307,12 @@ fn primary_monitor_bounds(app: &tauri::App) -> (u32, u32, i32, i32) {
 
 /// Drives the single event loop. Returns the process exit code.
 ///
-/// FR-1 INVARIANT (RISK-001): this `tauri::App::run` is the ONE AND ONLY event
-/// loop in the shipping binary. Do NOT instantiate a `winit::EventLoop` here or
-/// anywhere reachable from `main` — in particular never call the
-/// `luminos_platform` overlay-creation paths (e.g. `X11WindowManager::create_overlay`,
-/// which spins up an ephemeral winit `EventLoop`). A second event loop is
-/// impossible alongside Tauri on macOS and silently breaks the cross-platform
-/// design. The overlay is a second tao/Tauri window (see `setup_overlay_window`).
+/// INVARIANT: this `tauri::App::run` is the ONE AND ONLY event loop in the
+/// shipping binary. Do NOT instantiate a `winit::EventLoop` here or anywhere
+/// reachable from `main`. A second event loop is impossible alongside Tauri on
+/// macOS and silently breaks the cross-platform design. The overlay is a second
+/// tao/Tauri window (see `setup_overlay_window`); `X11WindowManager` only
+/// controls that window by its X11 id and runs no loop of its own.
 fn run_event_loop(
     app: tauri::App,
     dirty: Arc<AtomicBool>,
@@ -318,8 +320,9 @@ fn run_event_loop(
     app_state: Arc<ArcSwap<AppState>>,
 ) -> i32 {
     let mut overlay_gpu: Option<OverlayGpu> = None;
-    // Capture driver owns the X11 capture backend + the per-frame TrackingEngine
-    // (story-003 §1: tracking lives in the render loop, not the input pipeline).
+    // Capture driver owns the X11 capture backend + the per-frame
+    // TrackingEngine. Tracking lives in the render loop, not the input
+    // pipeline, because it must advance exactly once per rendered frame.
     #[cfg(target_os = "linux")]
     let mut capture_driver: Option<crate::capture_driver::CaptureDriver> = None;
     let redraw_count = Arc::new(AtomicU64::new(0));
@@ -339,15 +342,14 @@ fn run_event_loop(
         Arc::clone(&redraw_count),
     );
 
-    // Optional debug wake thread (T012): after an idle delay, set the flag via
-    // the notifier to prove the wake path end-to-end.
+    // Optional debug wake thread: after an idle delay, set the flag via the
+    // notifier to prove the wake path end-to-end.
     let debug_handle = maybe_spawn_debug_notifier(notifier.clone(), Arc::clone(&shutdown));
 
     let cadence_handle = std::sync::Mutex::new(Some(cadence_handle));
     let debug_handle = std::sync::Mutex::new(debug_handle);
-    // Input pipeline slot (story 003 / T006). Linux-only; the X11 input monitor
-    // + processor thread are stored so they outlive `Ready` and can be retired
-    // on shutdown.
+    // Input pipeline slot. Linux-only; the X11 input monitor + processor thread
+    // are stored so they outlive `Ready` and can be retired on shutdown.
     #[cfg(target_os = "linux")]
     let input_pipeline = std::sync::Mutex::new(None);
 
@@ -356,13 +358,13 @@ fn run_event_loop(
     // on change rather than every 60 Hz tick.
     let mut state_log_last: Option<(i32, i32, u32, bool)> = None;
 
-    // Last `(zoom_bits, mode)` emitted to the webview (story 005, FR-6). The
-    // loop emits `ZoomChangedEvent`/`ModeChangedEvent` only on a delta so the
-    // panel's Zustand store stays in sync after an engine-origin (hotkey)
-    // change. It is origin-agnostic: a UI-origin command also moves through the
-    // SAME ArcSwap, so the panel may receive a redundant echo of a value it just
-    // set — idempotent and harmless (AD-5 deviation; see SUBTASKS). `None` until
-    // the first observation so the very first frame does not spuriously emit.
+    // Last `(zoom_bits, mode)` emitted to the webview. The loop emits
+    // `ZoomChangedEvent`/`ModeChangedEvent` only on a delta so the panel's
+    // Zustand store stays in sync after an engine-origin (hotkey) change. It is
+    // origin-agnostic: a UI-origin command also moves through the SAME ArcSwap,
+    // so the panel may receive a redundant echo of a value it just set —
+    // idempotent and harmless. `None` until the first observation so the very
+    // first frame does not spuriously emit.
     let mut last_emit: Option<(u32, luminos_types::MagnificationMode)> = None;
 
     app.run(move |app_handle, event| match event {
@@ -377,15 +379,15 @@ fn run_event_loop(
                     None
                 }
             };
-            // Story 002: bind the platform WindowManager to the overlay's X11
-            // window id (same realized overlay window, no re-open). Errors are
-            // logged, not fatal (the overlay still renders).
+            // Bind the platform WindowManager to the overlay's X11 window id
+            // (same realized overlay window, no re-open). Errors are logged,
+            // not fatal (the overlay still renders).
             #[cfg(target_os = "linux")]
             {
                 init_window_manager(app_handle);
-                // Story 003: build the capture driver (with self-capture
-                // exclusion) AFTER the manager binds the overlay XID, then spawn
-                // the input pipeline so cursor/hotkeys drive state.
+                // Build the capture driver (with self-capture exclusion) AFTER
+                // the manager binds the overlay XID, then spawn the input
+                // pipeline so cursor/hotkeys drive state.
                 capture_driver = init_capture_driver(app_handle);
                 if let Some(pipeline) = init_input_pipeline(app_handle, &notifier)
                     && let Ok(mut slot) = input_pipeline.lock()
@@ -400,13 +402,12 @@ fn run_event_loop(
                 // logs the live AppState each tick so subprocess tests can
                 // assert that the input pipeline's cursor/hotkey writes landed,
                 // even where no surface-compatible GPU adapter exists under
-                // headless Xvfb (DC-10) so the magnify path cannot run.
+                // headless Xvfb, so the magnify path cannot run.
                 log_state_if_enabled(&app_state, &mut state_log_last);
 
-                // Story 005 (FR-6): emit zoom/mode events to the webview on a
-                // delta so the panel stays in sync after a hotkey change. The
-                // input thread has no AppHandle, so emission lives here in the
-                // render loop (AD-5 deviation; see SUBTASKS).
+                // Emit zoom/mode events to the webview on a delta so the panel
+                // stays in sync after a hotkey change. The input thread has no
+                // AppHandle, so emission lives here in the render loop.
                 emit_state_events(app_handle, &app_state, &mut last_emit);
 
                 #[cfg(target_os = "linux")]
@@ -415,7 +416,7 @@ fn run_event_loop(
                 present_if_ready(overlay_gpu.as_mut(), &app_state);
 
                 // Publish the latest frame-timing summary to the handle so the
-                // story-005 `get_frame_timings` command reads live data (FR-6).
+                // `get_frame_timings` command reads live data.
                 if let Some(gpu) = overlay_gpu.as_ref()
                     && let Some(handle) = app_handle.try_state::<LuminosHandle>()
                 {
@@ -437,14 +438,13 @@ fn run_event_loop(
             log::info!("shutdown=requested; joining background threads");
             join_thread_slot(&cadence_handle);
             join_thread_slot(&debug_handle);
-            // Retire the input pipeline. We DROP (detach) rather than join:
-            // the X11 XI2 monitor thread owns the channel Sender and only
-            // releases it on a connection error or on the next event after
-            // its Receiver closes — and the Receiver is owned by the
-            // processor thread, which only exits once the Sender drops. That
-            // circular ownership means a blocking `join()` can hang at
-            // shutdown, so we detach both daemon threads and let process
-            // exit reap them (story-003 Deviations / RISK note).
+            // Retire the input pipeline. We DROP (detach) rather than join: the
+            // X11 XI2 monitor thread owns the channel Sender and only releases
+            // it on a connection error or on the next event after its Receiver
+            // closes — and the Receiver is owned by the processor thread, which
+            // only exits once the Sender drops. That circular ownership means a
+            // blocking `join()` can hang at shutdown, so we detach both daemon
+            // threads and let process exit reap them.
             #[cfg(target_os = "linux")]
             if let Ok(mut slot) = input_pipeline.lock()
                 && slot.take().is_some()
@@ -461,14 +461,14 @@ fn run_event_loop(
 }
 
 /// Builds the capture driver at `Ready`, excluding the overlay window from
-/// capture once (self-capture prevention, DC-6). Non-fatal: on failure it logs
-/// the typed error and returns `None` (the overlay then presents clear frames).
+/// capture once (self-capture prevention). Non-fatal: on failure it logs the
+/// typed error and returns `None` (the overlay then presents clear frames).
 ///
-/// Empirical self-capture decision (story-003 §C): when
-/// `LUMINOS_NO_EXCLUDE=1` is set, the overlay XID is NOT passed to
-/// `set_excluded_windows`, skipping the per-frame unmap/remap flicker + perf
-/// cost — use only after confirming the transparent overlay does not
-/// self-capture in the AC-1.1 screenshot.
+/// Exclusion hides and re-shows the overlay for every captured frame, which
+/// makes it flicker and costs time. When `LUMINOS_NO_EXCLUDE=1` is set, the
+/// overlay XID is NOT passed to `set_excluded_windows` and that cost goes away
+/// — use it only where a screenshot shows that the transparent overlay does not
+/// capture itself.
 #[cfg(target_os = "linux")]
 fn init_capture_driver(
     app_handle: &tauri::AppHandle,
@@ -525,9 +525,9 @@ fn capture_screen_bounds(app_handle: &tauri::AppHandle) -> luminos_types::Screen
 
 /// Spawns the X11 input pipeline at `Ready`: an `X11InputMonitor` feeding an
 /// `InputProcessingTask` that mutates the SAME `AppState` `ArcSwap` the loop
-/// reads, waking the loop via the `AppNotifier` (FR-4/FR-5). Non-fatal: on
-/// failure it logs and returns `None` (magnification still renders; cursor
-/// tracking/hotkeys are simply inert).
+/// reads, waking the loop via the `AppNotifier`. Non-fatal: on failure it logs
+/// and returns `None` (magnification still renders; cursor tracking/hotkeys are
+/// simply inert).
 #[cfg(target_os = "linux")]
 fn init_input_pipeline(
     app_handle: &tauri::AppHandle,
@@ -556,7 +556,7 @@ fn init_input_pipeline(
     };
 
     // The StateManager MUST wrap the SAME Arc<ArcSwap<AppState>> as the loop so
-    // input writes are visible to the render's lock-free load() (story-003 §B).
+    // input writes are visible to the render's lock-free load().
     let state_manager = luminos_core::StateManager::new(Arc::clone(&handle.app_state));
     let task = match luminos_core::InputProcessingTask::spawn(
         rx,
@@ -590,7 +590,7 @@ fn init_overlay_gpu(app_handle: &tauri::AppHandle) -> Result<OverlayGpu, AppErro
         .map_or(FALLBACK_SIZE, |s| (s.width, s.height));
 
     // Bake the interpolation method + target fps from the seeded settings.
-    // Phase 0 fixes interpolation at startup (Renderer has no runtime switch).
+    // Interpolation is fixed at startup (Renderer has no runtime switch).
     let (method, target_fps) = if let Some(handle) = app_handle.try_state::<LuminosHandle>() {
         let s = handle.app_state.load();
         (
@@ -610,13 +610,14 @@ fn init_overlay_gpu(app_handle: &tauri::AppHandle) -> Result<OverlayGpu, AppErro
     Ok(gpu)
 }
 
-/// Binds the platform `WindowManager` to the overlay's X11 window id (story
-/// 002) and stores it on the managed [`LuminosHandle`] for story 003.
+/// Binds the platform `WindowManager` to the overlay's X11 window id and stores
+/// it on the managed [`LuminosHandle`], where the capture driver reads the id
+/// of the window to exclude.
 ///
 /// Non-fatal: on any failure it logs the typed error and returns; the overlay
 /// still renders (the bridge only adds trait-level control, not the surface).
 /// When `LUMINOS_SELF_CAPTURE_PROBE=1`, it also exercises the shipped
-/// `set_excluded_windows` hook against a real capture (T009 / RISK-002).
+/// `set_excluded_windows` hook against a real capture (`probe_self_capture`).
 #[cfg(target_os = "linux")]
 fn init_window_manager(app_handle: &tauri::AppHandle) {
     use tauri::Manager as _;
@@ -654,7 +655,7 @@ fn init_window_manager(app_handle: &tauri::AppHandle) {
     handle.set_window_manager(manager);
 
     if let Some(xid) = handle.overlay_window_id() {
-        log::info!("overlay_window_id_exposed={xid} (reachable via LuminosHandle for story 003)");
+        log::info!("overlay_window_id_exposed={xid} (reachable via LuminosHandle)");
     }
 
     if std::env::var("LUMINOS_SELF_CAPTURE_PROBE").as_deref() == Ok("1") {
@@ -677,11 +678,11 @@ fn overlay_display_bounds(overlay: &tauri::WebviewWindow) -> luminos_platform::t
     }
 }
 
-/// T009 / RISK-002: exercises the shipped `set_excluded_windows(&[overlay_xid])`
-/// hook and captures one frame, logging a `self_capture_probe=` finding. This is
-/// the seam story 003 wires into the render loop; here it only proves the hook
-/// runs without panicking and records observed flicker behavior. Test-gated by
-/// `LUMINOS_SELF_CAPTURE_PROBE` so it never runs in production.
+/// Exercises the shipped `set_excluded_windows(&[overlay_xid])` hook and
+/// captures one frame, logging a `self_capture_probe=` result. The render loop
+/// uses the same hook through `CaptureDriver`; this probe only proves that it
+/// runs without panicking. Test-gated by `LUMINOS_SELF_CAPTURE_PROBE` so it
+/// never runs in production.
 #[cfg(target_os = "linux")]
 fn probe_self_capture(overlay_xid: Option<u64>) {
     use luminos_platform::traits::ScreenCapture as _;
@@ -709,8 +710,7 @@ fn probe_self_capture(overlay_xid: Option<u64>) {
     match capture.capture_frame(&display.id, None) {
         Ok(frame) => log::info!(
             "self_capture_probe=ok excluded_xid='{xid}' frame='{}x{}' \
-             (RISK-002 finding: unmap/remap exclusion ran; flicker is the \
-             documented cost under tao/GTK3 — see Shared Context)",
+             (unmap/remap exclusion ran; the overlay flickers while it does)",
             frame.width,
             frame.height
         ),
@@ -723,13 +723,13 @@ fn probe_self_capture(overlay_xid: Option<u64>) {
 
 /// Presents one frame when a GPU surface exists (Linux: live magnification).
 ///
-/// Reads `AppState` lock-free (`ArcSwap`). If magnification is inactive, presents
-/// a transparent clear frame (`inactive_clear`). Otherwise captures the region
-/// around the tracked viewport at the current zoom and magnifies it
+/// Reads `AppState` lock-free (`ArcSwap`). If magnification is inactive,
+/// presents a transparent clear frame (`inactive_clear`). Otherwise captures
+/// the region around the tracked viewport at the current zoom and magnifies it
 /// (`magnify_present`); on capture failure it reuses the last frame
-/// (`capture_failed`, FR-7) and never panics. Where no presentable adapter
-/// exists (e.g. Xvfb), the present is a no-op (`present_skipped`) and the render
-/// logic is covered by the offscreen unit test. The loop *cadence* is measured
+/// (`capture_failed`) and never panics. Where no presentable adapter exists
+/// (e.g. Xvfb), the present is a no-op (`present_skipped`) and the render logic
+/// is covered by the offscreen unit test. The loop *cadence* is measured
 /// separately by the marshaled heartbeat (see `spawn_cadence_timer`).
 #[cfg(target_os = "linux")]
 fn present_if_ready(
@@ -743,7 +743,7 @@ fn present_if_ready(
 
     let state = app_state.load();
 
-    // Inactive / toggle-off: present a transparent clear frame (T008).
+    // Inactive / toggle-off: present a transparent clear frame.
     if !state.is_active {
         present_clear(gpu);
         return;
@@ -760,7 +760,7 @@ fn present_if_ready(
     let mouse = state.mouse_position;
 
     // Compute the region first (advances tracking) so its origin is observable
-    // even when the present itself fails under headless software GL (DC-10).
+    // even when the present itself fails under headless software GL.
     let region = capture_driver.region_for_state(mouse, viewport, zoom);
     log::debug!(
         "magnify_region zoom='{zoom}' mouse='{},{}' region='{}x{}@{},{}'",
@@ -775,8 +775,8 @@ fn present_if_ready(
     match capture_driver.capture_region(region) {
         Ok(frame) => {
             // `magnify_capture` proves capture→frame succeeded; the present may
-            // still fail under headless Xvfb (EGL surfaceless, DC-10), in which
-            // case `render` logs the error but the loop must not panic (FR-7).
+            // still fail under headless Xvfb (EGL surfaceless), in which case
+            // the error is logged here and the loop must not panic.
             log::debug!("magnify_capture frame='{}x{}'", frame.width, frame.height);
             match gpu.render(&frame) {
                 Ok(()) => log::debug!("magnify_present zoom='{zoom}'"),
@@ -784,7 +784,7 @@ fn present_if_ready(
             }
         }
         Err(e) => {
-            // FR-7: reuse the last source texture; never panic.
+            // Reuse the last source texture; never panic.
             gpu.handle_capture_failure();
             log::warn!("capture_failed: '{e}' (reusing last frame)");
         }
@@ -805,8 +805,8 @@ fn present_if_ready(gpu: Option<&mut OverlayGpu>, app_state: &ArcSwap<AppState>)
 /// Logs the live `AppState` (`state mouse='x,y' zoom='Z' active='B'`) when it
 /// changes, gated by `LUMINOS_LOG_STATE=1`. Test-only observability: lets the
 /// subprocess tests assert the input pipeline's cursor/hotkey writes landed,
-/// independent of the GPU path (which cannot run under headless Xvfb, DC-10).
-/// `last` de-dups so it logs on change, not every tick.
+/// independent of the GPU path (which cannot run under headless Xvfb). `last`
+/// de-dups so it logs on change, not every tick.
 fn log_state_if_enabled(app_state: &ArcSwap<AppState>, last: &mut Option<(i32, i32, u32, bool)>) {
     if std::env::var("LUMINOS_LOG_STATE").as_deref() != Ok("1") {
         return;
@@ -832,15 +832,16 @@ fn log_state_if_enabled(app_state: &ArcSwap<AppState>, last: &mut Option<(i32, i
 }
 
 /// Emits `ZoomChangedEvent`/`ModeChangedEvent` to the webview when the live
-/// `(zoom, mode)` changes (story 005, FR-6 / AC-2.2).
+/// `(zoom, mode)` changes, so that a change made by shortcut shows in the panel
+/// (US-4.1).
 ///
 /// `last` de-dups so an event fires only on a real delta, not every 60 Hz tick.
 /// Emission is origin-agnostic — it reads `AppState` and cannot tell a
 /// hotkey-origin change from a UI-origin one, so the panel may receive a
 /// redundant echo of a value it just set via a command (idempotent: the store
-/// already holds that value). This is the AD-5 deviation recorded in SUBTASKS;
-/// the alternative (origin tagging) is deferred. The very first observation
-/// seeds `last` without emitting, so startup does not spuriously notify.
+/// already holds that value). Tagging each change with its origin would avoid
+/// the echo but is not worth the extra state. The very first observation seeds
+/// `last` without emitting, so startup does not spuriously notify.
 fn emit_state_events(
     app_handle: &tauri::AppHandle,
     app_state: &ArcSwap<AppState>,

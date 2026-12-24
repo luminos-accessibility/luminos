@@ -3,7 +3,7 @@
 //! Exposes the building blocks of the single-event-loop Tauri application so
 //! they can be unit-tested in-process (the binary `main` wires them into the
 //! `tauri::Builder` and the `App::run` callback). See
-//! `specs/E04-tauri-control-panel/001-app-shell-event-loop/` for the design.
+//! `docs/design/control-panel.md` for the design.
 
 #[cfg(feature = "tauri")]
 pub mod app;

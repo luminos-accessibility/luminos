@@ -14,9 +14,9 @@ pub mod mock;
 #[cfg(any(target_os = "linux", target_os = "openbsd"))]
 pub(crate) mod common;
 
-// Platform backends -- only the relevant platform is compiled.
-// On Linux, BOTH x11 and wayland modules are compiled; runtime selection
-// chooses the active backend (see doc-02 Section 5.3).
+// Platform backends -- only the relevant platform is compiled. On Linux, BOTH
+// x11 and wayland modules are compiled. The wayland module is empty until E8,
+// which also adds choosing the backend at run time.
 
 #[cfg(target_os = "linux")]
 pub mod linux_x11;
@@ -61,8 +61,9 @@ mod tests {
     use super::*;
 
     /// Verifies that `PlatformBackends` has five fields with correct types.
-    /// This is a compile-only test -- if it compiles, the struct shape is correct.
-    /// Full construction requires mock implementations from Story 003.
+    /// This is a compile-only test -- if it compiles, the struct shape is
+    /// correct. Nothing builds the struct yet: `luminos-app` uses the X11 types
+    /// directly.
     #[allow(dead_code)]
     fn platform_backends_struct_has_five_fields(backends: PlatformBackends) {
         let _: Box<dyn ScreenCapture> = backends.capture;

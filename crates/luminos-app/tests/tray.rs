@@ -1,4 +1,4 @@
-//! Story E04/007 subprocess tests: the system tray (D6) + minimize-to-tray.
+//! Subprocess tests: the system tray + minimize-to-tray (US-4.3).
 //!
 //! `tauri::App::run` never returns and owns the main thread, so the running app
 //! cannot be asserted in-process. Each test spawns the real `luminos-app`
@@ -7,12 +7,12 @@
 //! X11 window tree (`x11rb`, which sees WM-less windows that `xdotool --name`
 //! does not).
 //!
-//! **Tier note (per `IMPLEMENTATION_NOTES` §G):** the GRACEFUL-DEGRADE path is the
-//! AC-load-bearing test and is locally runnable — a headless Xvfb never has an
-//! SNI host, so `tray=degraded` is the deterministic outcome there. The
-//! tray-PRESENT path needs a real D-Bus session + an appindicator/SNI host,
-//! which a bare Xvfb lacks; that test asserts only the no-panic + clean-exit
-//! invariant (the visible-icon proof is manual/dogfood, recorded in the matrix).
+//! The GRACEFUL-DEGRADE test is the one that matters most and is locally
+//! runnable — a headless Xvfb never has an SNI host, so `tray=degraded` is the
+//! deterministic outcome there. The tray-PRESENT path needs a real D-Bus
+//! session + an appindicator/SNI host, which a bare Xvfb lacks; that test
+//! asserts only the no-panic + clean-exit invariant (that the icon is visible
+//! can only be checked by hand, see docs/verification/README.md).
 //!
 //! Tests gracefully SKIP when `Xvfb` is unavailable. Linux + the
 //! `ci_platform_tests` feature only.
@@ -27,14 +27,14 @@ use x11rb::connection::Connection;
 use x11rb::protocol::xproto::{AtomEnum, ClientMessageEvent, ConnectionExt, EventMask, PropMode};
 use x11rb::wrapper::ConnectionExt as _;
 
-/// AC-1.1 / FR-3 (the KEY requirement): with no SNI host (headless Xvfb, and we
-/// additionally unset `$DBUS_SESSION_BUS_ADDRESS` to force the deterministic
-/// degrade pre-check), the app logs `tray=degraded`, keeps the control-panel
-/// window visible, and exits cleanly — it NEVER panics or vanishes silently.
+/// The KEY requirement: with no SNI host (headless Xvfb, and we additionally
+/// unset `$DBUS_SESSION_BUS_ADDRESS` to force the deterministic degrade
+/// pre-check), the app logs `tray=degraded`, keeps the control-panel window
+/// visible, and exits cleanly — it NEVER panics or vanishes silently.
 ///
 /// This is locally runnable (no SNI host required — its absence is the point).
 #[test]
-#[ignore = "quarantined (DC-10/DC-13): intermittently times out on the Ubuntu 24.04 CI runner -- slow app boot under load races the harness boot-marker timeout (flaky, not deterministic; not yet root-caused). Run locally with --run-ignored all"]
+#[ignore = "quarantined: the app sometimes boots too slowly on the Ubuntu 24.04 CI runner and misses the boot-marker timeout (flaky, cause unknown); see docs/verification/README.md. Run locally with --run-ignored all"]
 fn tray_absent_host_degrades() {
     let Some(display) = TestDisplay::launch() else {
         return;
@@ -86,14 +86,14 @@ fn tray_absent_host_degrades() {
     );
 }
 
-/// AC-1.1 / FR-1: with a session bus present, the tray init runs to a definitive
-/// outcome (`tray=ready` OR `tray=degraded`) and the app neither panics nor
-/// blocks startup. Under a bare Xvfb with no real SNI host this typically logs
+/// With a session bus present, the tray init runs to a definitive outcome
+/// (`tray=ready` OR `tray=degraded`) and the app neither panics nor blocks
+/// startup. Under a bare Xvfb with no real SNI host this typically logs
 /// `tray=degraded` even though a bus is present — so we assert the INVARIANT
-/// (no panic, panel visible, clean exit), not the visible icon. The
-/// icon-on-screen proof is manual/dogfood (recorded in the epic matrix).
+/// (no panic, panel visible, clean exit), not the visible icon. The icon on
+/// screen can only be checked by hand.
 #[test]
-#[ignore = "quarantined (DC-10/DC-13): intermittently times out on the Ubuntu 24.04 CI runner -- slow app boot under load races the harness boot-marker timeout (flaky, not deterministic; not yet root-caused). Run locally with --run-ignored all"]
+#[ignore = "quarantined: the app sometimes boots too slowly on the Ubuntu 24.04 CI runner and misses the boot-marker timeout (flaky, cause unknown); see docs/verification/README.md. Run locally with --run-ignored all"]
 fn tray_init_reaches_definite_outcome_without_panic() {
     let Some(display) = TestDisplay::launch() else {
         return;
@@ -127,13 +127,13 @@ fn tray_init_reaches_definite_outcome_without_panic() {
     );
 }
 
-/// AC-1.1 / FR-2: with `minimize_to_tray` enabled, a close request on the
-/// control-panel window is intercepted — the window hides but the process keeps
-/// running (it does not exit). Asserts via the `minimize_to_tray=hidden` marker
-/// and a clean SIGTERM exit afterwards (proving the app was still alive to
-/// receive it). The overlay is never touched.
+/// With `minimize_to_tray` enabled, a close request on the control-panel window
+/// is intercepted — the window hides but the process keeps running (it does not
+/// exit). Asserts via the `minimize_to_tray=hidden` marker and a clean SIGTERM
+/// exit afterwards (proving the app was still alive to receive it). The overlay
+/// is never touched.
 #[test]
-#[ignore = "quarantined (DC-10/DC-13): intermittently times out on the Ubuntu 24.04 CI runner -- slow app boot under load races the harness boot-marker timeout (flaky, not deterministic; not yet root-caused). Run locally with --run-ignored all"]
+#[ignore = "quarantined: the app sometimes boots too slowly on the Ubuntu 24.04 CI runner and misses the boot-marker timeout (flaky, cause unknown); see docs/verification/README.md. Run locally with --run-ignored all"]
 fn minimize_to_tray_hides_window_keeps_running() {
     let Some(display) = TestDisplay::launch() else {
         return;
@@ -198,13 +198,13 @@ fn minimize_to_tray_hides_window_keeps_running() {
     );
 }
 
-/// Story 008 / AC-8: with `minimize_to_tray` DISABLED, a close request on the
-/// control-panel window must quit the WHOLE app — not just close that one window
-/// while the overlay (the second tao window) keeps the event loop alive. Asserts
-/// the process exits ON ITS OWN (no SIGTERM) after a `WM_DELETE_WINDOW`, and that
+/// With `minimize_to_tray` DISABLED, a close request on the control-panel
+/// window must quit the WHOLE app — not just close that one window while the
+/// overlay (the second tao window) keeps the event loop alive. Asserts the
+/// process exits ON ITS OWN (no SIGTERM) after a `WM_DELETE_WINDOW`, and that
 /// it logged the "exiting app" decision and a clean shutdown.
 #[test]
-#[ignore = "quarantined (DC-10/DC-13): intermittently times out on the Ubuntu 24.04 CI runner -- slow app boot under load races the harness boot-marker timeout (flaky, not deterministic; not yet root-caused). Run locally with --run-ignored all"]
+#[ignore = "quarantined: the app sometimes boots too slowly on the Ubuntu 24.04 CI runner and misses the boot-marker timeout (flaky, cause unknown); see docs/verification/README.md. Run locally with --run-ignored all"]
 fn close_quits_app_when_minimize_to_tray_disabled() {
     let Some(display) = TestDisplay::launch() else {
         return;
@@ -240,11 +240,11 @@ fn close_quits_app_when_minimize_to_tray_disabled() {
     };
 
     // Under a WM-less Xvfb the app's GTK WM_PROTOCOLS handler may not be wired
-    // up the instant the window maps, so a single `WM_DELETE_WINDOW` can be lost
-    // before `CloseRequested` is hooked. Re-send until the close handler logs its
-    // (info-level, always-visible) quit decision — that marker is the
+    // up the instant the window maps, so a single `WM_DELETE_WINDOW` can be
+    // lost before `CloseRequested` is hooked. Re-send until the close handler
+    // logs its (info-level, always-visible) quit decision — that marker is the
     // deterministic proof the fix ran; exit code/timing under headless software
-    // GL teardown (DC-10) is noisy and is NOT the load-bearing assertion.
+    // GL teardown is noisy and is NOT the load-bearing assertion.
     let mut decided = false;
     for _ in 0..30 {
         if !send_wm_delete(&display.display, panel_id) {

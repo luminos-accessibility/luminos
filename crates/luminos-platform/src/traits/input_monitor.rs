@@ -212,9 +212,9 @@ pub enum InputError {
 ///
 /// # Platform Considerations
 ///
-/// The unmaintained `rdev` crate was evaluated and rejected in favor of
-/// native per-platform backends (see Epic E03). The table below lists the
-/// backend each platform uses (or will use).
+/// The unmaintained `rdev` crate was evaluated and rejected in favor of native
+/// per-platform backends. The table below lists the backend each platform uses
+/// (or will use).
 ///
 /// | Platform | Backend |
 /// |----------|---------|

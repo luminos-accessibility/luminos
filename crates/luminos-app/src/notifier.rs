@@ -2,10 +2,10 @@
 //!
 //! Tauri's `WebviewWindow` has no `request_redraw()` and `App::run` exposes no
 //! `ControlFlow`/`Poll`, so a redraw cannot be marshaled the way winit does.
-//! Instead [`AppNotifier`] holds a shared `Arc<AtomicBool>` "render-dirty" flag:
-//! [`AppNotifier::notify_state_changed`] sets it, and the `App::run` callback
-//! reads-and-clears it each `MainEventsCleared` (see `main.rs`). The flag is
-//! `Send + Sync`, so input/IPC worker threads (stories 003/005) set it with no
+//! Instead [`AppNotifier`] holds a shared `Arc<AtomicBool>` "render-dirty"
+//! flag: [`AppNotifier::notify_state_changed`] sets it, and the `App::run`
+//! callback reads-and-clears it each `MainEventsCleared` (see `app.rs`). The
+//! flag is `Send + Sync`, so input/IPC worker threads set it with no
 //! main-thread marshaling.
 
 use std::sync::Arc;
@@ -95,7 +95,7 @@ pub(crate) mod tests {
 
     #[test]
     fn app_notifier_usable_as_dyn_event_notifier() {
-        // Worker threads (003/005) only ever see `EventNotifier`.
+        // Worker threads only ever see `EventNotifier`.
         let notifier = generate_test_notifier();
         let flag = notifier.dirty_flag();
         let dynamic: Box<dyn EventNotifier> = Box::new(notifier);
