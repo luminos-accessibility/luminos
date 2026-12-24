@@ -180,7 +180,7 @@ committed and compared in CI (D-21). More in
 
 Found on 2026-12-23. Until the first two are repaired, neither zoom nor global shortcuts
 can be called working. The [E5 plan](plans/epic-05-implementation-plan.md) repairs
-them all, these two first after the dependencies; details are in [rendering.md](design/rendering.md) and
+them all, these two first; details are in [rendering.md](design/rendering.md) and
 [platform-backends.md](design/platform-backends.md).
 
 - **The zoom level hardly changes the picture** (US-2.1). `texture.rs` allocates the

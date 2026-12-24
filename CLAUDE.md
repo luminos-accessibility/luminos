@@ -14,8 +14,8 @@ Things that are easy to get wrong:
 
 - "Built" is not "works". Two defects keep the magnifier from being usable on a real
   desktop although all tests pass: the zoom level hardly changes the picture, and
-  input stops while another window has the focus. E5 repairs them first
-  (ST-1, ST-2), after the rest of ST-11.
+  input stops while another window has the focus. E5 repairs them next
+  (ST-1, ST-2); the npm part of ST-11 can run beside them.
 - Nothing saves the settings: the `save_settings` command exists, but the control
   panel never calls it (ST-9).
 - CI can break without a change of ours: it takes the newest Rust, the newest Ubuntu image
