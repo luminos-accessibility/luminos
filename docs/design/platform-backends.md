@@ -60,7 +60,7 @@ X id from the application and works on it through `x11rb`.
 
 ### Capture
 
-`XcbCapture` uses `xcap` 0.9.4, which asks the X server for a copy of the root
+`XcbCapture` uses `xcap` 0.9.11, which asks the X server for a copy of the root
 window (`GetImage`). For each frame it lists the monitors, checks the region, hides
 the overlay, captures and shows the overlay again. Each step opens connections of its
 own to the X server, and `xcap` converts every pixel to RGBA on the processor. The
@@ -215,8 +215,7 @@ panel.
   GPU and crop there.
 - `xcap` describes its Wayland support as "not fully supported in some special
   scenarios" ([README](https://github.com/nashaofu/xcap)). Use the portal and PipeWire
-  directly: `ashpd` for the portal, declared behind the feature `wayland` and unused
-  so far, and the `pipewire` crate.
+  directly: `ashpd` for the portal and the `pipewire` crate.
 
 ### Pointer and shortcuts
 
@@ -265,8 +264,8 @@ panel.
 
 OpenBSD runs X11 (xenocara), so the X11 back end carries over, with limits:
 
-- **`xcap` does not build there.** Version 0.9.4 supports Linux, macOS, Windows and
-  Android. If E5 captures through `x11rb`, this obstacle is gone. Our X11 module is
+- **`xcap` does not build there.** Version 0.9.11 supports Linux, macOS, Windows,
+  Android and OpenHarmony. If E5 captures through `x11rb`, this obstacle is gone. Our X11 module is
   also compiled for Linux only.
 - **A screen reader exists.** Orca 51.2 and at-spi2-core are in the ports tree
   ([Orca](https://github.com/openbsd/ports/tree/master/x11/gnome/orca),
@@ -310,7 +309,7 @@ OpenBSD runs X11 (xenocara), so the X11 back end carries over, with limits:
 | macOS              | Accessibility API  | `AXFocusedUIElementChanged`    | `AXSelectedTextChanged`   | Needs the Accessibility permission; positions in points     |
 | Windows            | UI Automation      | Focus-changed event            | Text pattern selection    | Some applications answer slowly; ask off the main thread    |
 
-- `atspi` 0.30.0 is a dependency already and not used. Its D-Bus calls are
+- `atspi` 0.30.0 is the crate to use. Its D-Bus calls are
   asynchronous, so the tracker needs a thread of its own that sends to a channel. It
   must never hold up a frame.
 - **On Wayland** no interface tells one program where another program's window is
@@ -326,13 +325,13 @@ OpenBSD runs X11 (xenocara), so the X11 back end carries over, with limits:
 Versions on crates.io on 2026-12-23. The pins and their reasons are in
 [TECH_STACK.md](../TECH_STACK.md).
 
-| Library           | Newest (date)       | Pinned  | Verdict                                                                                                                                           |
-| ----------------- | ------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `xcap`            | 0.11.0 (2026-12-22) | 0.9.4   | In use. New connections for every capture, no shared memory, sizes divided by the scale. Replace on X11 in E5                                     |
-| `x11rb`           | 0.14.0 (2026-07-16) | 0.13.2  | In use for windows and input; can do the capture as well                                                                                          |
-| `rdev`            | 0.5.3 (2023-06-26)  | —       | Rejected: no release for three years; [its `listen` does not work on Wayland](https://github.com/Narsil/rdev), its `grab` needs the `input` group |
-| `ashpd`           | 0.14.3 (2026-11-21) | 0.13.11 | For the portals in E8                                                                                                                             |
-| `pipewire`        | 0.10.1 (2026-08-19) | —       | For the capture in E8                                                                                                                             |
-| `atspi`           | 0.30.0 (2026-05-06) | 0.30.0  | For the focus in E7                                                                                                                               |
-| `gtk-layer-shell` | 0.8.2 (2024-12-09)  | —       | GTK 3, as Tauri uses, so it could turn the overlay into a layer surface. Not tested                                                               |
-| `windows-capture` | 2.0.1 (2026-08-08)  | —       | A candidate for E17. Not evaluated                                                                                                                |
+| Library           | Newest (date)       | Pinned | Verdict                                                                                                                                           |
+| ----------------- | ------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `xcap`            | 0.11.0 (2026-12-22) | 0.9.11 | In use. New connections for every capture, no shared memory, sizes divided by the scale. Replace on X11 in E5                                     |
+| `x11rb`           | 0.14.0 (2026-07-16) | 0.13.2 | In use for windows and input; can do the capture as well                                                                                          |
+| `rdev`            | 0.5.3 (2023-06-26)  | —      | Rejected: no release for three years; [its `listen` does not work on Wayland](https://github.com/Narsil/rdev), its `grab` needs the `input` group |
+| `ashpd`           | 0.14.3 (2026-11-21) | —      | For the portals in E8                                                                                                                             |
+| `pipewire`        | 0.10.1 (2026-08-19) | —      | For the capture in E8                                                                                                                             |
+| `atspi`           | 0.30.0 (2026-05-06) | —      | For the focus in E7                                                                                                                               |
+| `gtk-layer-shell` | 0.8.2 (2024-12-09)  | —      | GTK 3, as Tauri uses, so it could turn the overlay into a layer surface. Not tested                                                               |
+| `windows-capture` | 2.0.1 (2026-08-08)  | —      | A candidate for E17. Not evaluated                                                                                                                |

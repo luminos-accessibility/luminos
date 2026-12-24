@@ -24,8 +24,7 @@ use for the IPC types, brings it too.
 
 ## Our workaround
 
-`deny.toml` ignores RUSTSEC-2024-0436. The reason written there, wgpu and metal, is
-wrong for Linux.
+`deny.toml` ignores RUSTSEC-2024-0436.
 
 Guarded by `cargo deny check` in the `lint` and `security` jobs.
 

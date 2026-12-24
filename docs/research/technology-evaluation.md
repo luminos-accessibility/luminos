@@ -18,14 +18,14 @@ What Luminos uses today, with exact versions, is in
 
 ## Short answer
 
-| Area           | Chosen in March 2026                           | In the code today                                    | Verdict        |
-| -------------- | ---------------------------------------------- | ---------------------------------------------------- | -------------- |
-| Framework      | Tauri 2 with React, for the control panel only | Tauri 2.11.2, which also owns the overlay window     | Kept, wider    |
-| GPU layer      | wgpu 28                                        | wgpu 29.0.3                                          | Kept           |
-| Screen capture | xcap instead of scap                           | xcap 0.9.4 on X11                                    | Kept, doubtful |
-| Windowing      | winit for the overlay                          | tao, through Tauri, with x11rb for X11 properties    | Replaced       |
-| X11 input      | rdev                                           | x11rb with XInput2                                   | Replaced       |
-| Speech         | Kokoro through sherpa-rs, espeak-ng beside it  | Nothing built; the pinned sherpa-rs is now abandoned | Open           |
+| Area           | Chosen in March 2026                           | In the code today                                     | Verdict        |
+| -------------- | ---------------------------------------------- | ----------------------------------------------------- | -------------- |
+| Framework      | Tauri 2 with React, for the control panel only | Tauri 2.11.2, which also owns the overlay window      | Kept, wider    |
+| GPU layer      | wgpu 28                                        | wgpu 29.0.3                                           | Kept           |
+| Screen capture | xcap instead of scap                           | xcap on X11                                           | Kept, doubtful |
+| Windowing      | winit for the overlay                          | tao, through Tauri, with x11rb for X11 properties     | Replaced       |
+| X11 input      | rdev                                           | x11rb with XInput2                                    | Replaced       |
+| Speech         | Kokoro through sherpa-rs, espeak-ng beside it  | Nothing built; sherpa-rs was abandoned and is removed | Open           |
 
 The main idea held: a webview for the settings, a native GPU surface for the
 magnified view, and one interface per platform service. Two of the libraries
@@ -133,8 +133,8 @@ December.
 
 ### Not built
 
-`luminos-tts` is an empty crate. sherpa-rs, cpal, arboard and atspi are declared and
-pinned, but no code calls them. No macOS, OpenBSD, Windows or Wayland back end
+`luminos-tts` is an empty crate. cpal and arboard are declared and
+pinned, but no code calls them. sherpa-rs, atspi and ashpd were too, until 2026-12-23. No macOS, OpenBSD, Windows or Wayland back end
 exists, and CI runs on Linux only.
 
 ### What moved outside
@@ -145,9 +145,9 @@ Checked on crates.io on 2026-12-23 [1]:
 | ----------- | ------ | ------ | ------------- | -------------------------------------------------------------- |
 | tauri       | 2.x    | 2.11.2 | 2.13.1        | 3.0.0-alpha.7 exists; its wry runtime still uses tao and GTK 3 |
 | wgpu        | 28.0.0 | 29.0.3 | 31.0.1        | Six major versions between July 2025 and December 2026         |
-| xcap        | 0.9.1  | 0.9.4  | 0.11.0        | Released 2026-12-22; still without shared memory on X11 [2]    |
+| xcap        | 0.9.1  | 0.9.11 | 0.11.0        | Released 2026-12-22; still without shared memory on X11 [2]    |
 | x11rb       | —      | 0.13.2 | 0.14.0        |                                                                |
-| sherpa-rs   | 0.6.8  | 0.6.8  | 0.6.8         | **Deprecated**, repository archived [3]                        |
+| sherpa-rs   | 0.6.8  | —      | 0.6.8         | **Deprecated**, repository archived [3]                        |
 | sherpa-onnx | —      | —      | 2.0.4         | The official Rust interface that replaces sherpa-rs            |
 
 ## What the evaluation got wrong
@@ -170,8 +170,8 @@ Checked on crates.io on 2026-12-23 [1]:
 
 2. **Kokoro's size.** The 4-bit file is 305 MB, not about 80 MB. The smallest one is
    86 MB (`q8f16`), the 8-bit one 92 MB, the full one 326 MB [5].
-3. **xcap on OpenBSD.** It was "expected to work". xcap 0.9.4 has code for Linux, macOS,
-   Windows and Android only and selects it by operating system, so it cannot be
+3. **xcap on OpenBSD.** It was "expected to work". xcap 0.9.11 has code for Linux, macOS,
+   Windows, Android and OpenHarmony only and selects it by operating system, so it cannot be
    built there, although
    [our manifest](../../crates/luminos-platform/Cargo.toml) lists it for OpenBSD.
 4. **Multisampling for smooth text.** It smooths the edges of shapes, not of what is
@@ -194,7 +194,7 @@ Checked on crates.io on 2026-12-23 [1]:
 - **Choose the speech stack again when E10 is planned.** Start from the official
   `sherpa-onnx` crate. Measure Kokoro and Piper on the slowest supported computer in
   the spike R6 asks for, and let a slow computer use the lighter voice.
-- **Remove what is declared but unused** until its epic arrives. Unused dependencies
+- **Remove what is declared but unused** until its epic arrives. cpal and arboard are left. Unused dependencies
   are built, audited and upgraded for nothing (SEC-07).
 - **Upgrade wgpu and Tauri between epics** (R12). The longer the wait, the more
   majors at once.

@@ -172,7 +172,7 @@ of them wrong. These numbers are a proposal, to be settled when the spike is pla
   from the two GPL ones, keeping their copyright notices. Today's choice is bilinear or
   bicubic, in a single pass ([shaders](../../crates/luminos-gpu/src/shaders/mod.rs)).
 - **E7:** the `FocusTracker` interface has no text, fonts or character positions, and no
-  implementation. The pinned `atspi` crate can ask for all three.
+  implementation. The `atspi` crate can ask for all three.
 - **E13:** plan C on top of D, with a switch and exceptions per application. Do not
   read the unlicensed project's source while writing ours.
 

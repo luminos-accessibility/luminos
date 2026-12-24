@@ -2,7 +2,7 @@
 
 | Field  | Value                                                                                                                                                                     |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Status | Not started. Decisions P-01 to P-09 are proposals until ST-1 begins                                                                                                       |
+| Status | ST-11 in progress, the rest not started. Decisions P-01 to P-09 are proposals until ST-1 begins                                                                           |
 | Owner  | Renato Oliveira                                                                                                                                                           |
 | Scope  | BRD §9.5 (US-5.1 to US-5.4), the repairs of US-2.1, US-3.1 and US-3.2, plus every global requirement for what E5 delivers, and the measurements the BRD asks for (R4, R5) |
 | Inputs | [BRD.md](../BRD.md), [TECH_STACK.md](../TECH_STACK.md), [rendering](../design/rendering.md), [platform back ends](../design/platform-backends.md)                         |
@@ -39,10 +39,9 @@ What is broken, found on 2026-12-23 by running the shipped crates:
   on and off about ten times a second (A11Y-07.3).
 - **Settings are lost at exit** (US-4.2). The engine can save them, but the control
   panel never asks it to.
-- **Dependencies have known vulnerabilities.** `cargo deny` and `cargo audit` fail with
-  the advisories of 2026-12-23, and Clippy has new lints, so the next CI run stops at
-  `lint`
-  ([TECH_STACK.md](../TECH_STACK.md#73-state-on-2026-12-23)).
+- **npm packages have known vulnerabilities**, and no job in CI looks for them
+  ([TECH_STACK.md](../TECH_STACK.md#73-state-on-2026-12-23)). The Rust side was repaired
+  on 2026-12-23.
 
 What is missing:
 
@@ -206,13 +205,14 @@ integrated GPU at 1.5x, 5x, 10x and 20x in all three modes, at 1080p and 4K. The
 results, met or not, go to `docs/verification/E5.md`, with the pass with Orca and
 the keyboard-only pass.
 
-**ST-11 Dependencies without known holes** (SEC-07)
+**ST-11 Dependencies without known holes** (SEC-07, US-1.1.2)
 
-Remove what nothing uses: `sherpa-rs`, which brings six of the findings (D-34), `atspi` and
-`ashpd`. Upgrade the rest as TECH_STACK.md §7.3 lists, npm packages included, and drop the
-ignored advisories that were withdrawn. Tauri can stay. CI then also runs the checks of `ui/` and an audit of the npm packages
-(US-1.1.2). The same change repairs what a newer Clippy reports in two test files, and
-formats five files in `ui/`. Done when `cargo deny`, `cargo audit` and CI pass.
+Done on 2026-12-23: the unused `sherpa-rs`, `atspi` and `ashpd` are gone, the rest has
+repaired versions, and `cargo deny`, `cargo audit`, Clippy and all of CI pass.
+
+Open: upgrade the npm packages that TECH_STACK.md §7.3 names, of which Vite is old enough
+from 2026-12-30; format five files in `ui/`; and let CI run the checks of `ui/` and an
+audit of the npm packages. Done when those pass too.
 
 **ST-12 Failing safely** (A11Y-01.4, A11Y-02.3, A11Y-04.2, A11Y-06.2, US-4.3.1, NFR-08)
 
@@ -232,25 +232,25 @@ purpose, and with a session bus but no tray. The layout is checked by hand at 40
 
 ## 5. Order and status
 
-ST-11 comes first, as CI checks nothing else until it is done. ST-1 and ST-2 follow and
+ST-11 comes first: its open part is short, and Vite is one of the findings. ST-1 and ST-2 follow and
 are independent of each other, and so are ST-3 and ST-4. ST-5 to ST-8 build on ST-4, in
 order. ST-9 fits anywhere. ST-10 comes last, but its measuring tool helps S1, so it is
 started first if S1 needs it.
 
-| Story | Depends on       | Status      |
-| ----- | ---------------- | ----------- |
-| ST-1  | —                | Not started |
-| ST-2  | —                | Not started |
-| ST-3  | —                | Not started |
-| ST-4  | —                | Not started |
-| ST-5  | ST-4             | Not started |
-| ST-6  | ST-5             | Not started |
-| ST-7  | ST-4             | Not started |
-| ST-8  | ST-7             | Not started |
-| ST-9  | —                | Not started |
-| ST-10 | ST-3, ST-6, ST-7 | Not started |
-| ST-11 | —                | Not started |
-| ST-12 | ST-1             | Not started |
+| Story | Depends on       | Status                           |
+| ----- | ---------------- | -------------------------------- |
+| ST-1  | —                | Not started                      |
+| ST-2  | —                | Not started                      |
+| ST-3  | —                | Not started                      |
+| ST-4  | —                | Not started                      |
+| ST-5  | ST-4             | Not started                      |
+| ST-6  | ST-5             | Not started                      |
+| ST-7  | ST-4             | Not started                      |
+| ST-8  | ST-7             | Not started                      |
+| ST-9  | —                | Not started                      |
+| ST-10 | ST-3, ST-6, ST-7 | Not started                      |
+| ST-11 | —                | In progress: Rust done, npm open |
+| ST-12 | ST-1             | Not started                      |
 
 ## 6. Verification
 

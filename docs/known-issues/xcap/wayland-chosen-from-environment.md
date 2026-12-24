@@ -3,7 +3,7 @@
 | Field               | Value                                                                                                 |
 | ------------------- | ----------------------------------------------------------------------------------------------------- |
 | Fix belongs in      | xcap                                                                                                  |
-| Affects             | xcap 0.9.4, the version we use, up to 0.10.2; Linux                                                   |
+| Affects             | xcap 0.9.11, the version we use, and every one from 0.9.4 to 0.10.2; Linux                            |
 | Who is hurt         | Every X11 program that is started from a Wayland session                                              |
 | Upstream            | Fixed, newer version: 0.11.0 of 2026-12-22. We found no report                                        |
 | Evidence            | Seen in our app and in our tests; read in xcap's source                                               |
@@ -36,7 +36,7 @@ Guarded by `env_plan_scrubs_wayland_hints_on_wayland_session` and
 
 ## References
 
-- [The check in 0.9.4](https://github.com/nashaofu/xcap/blob/v0.9.4/src/linux/utils.rs),
+- [The check in 0.9.11](https://github.com/nashaofu/xcap/blob/v0.9.11/src/linux/utils.rs),
   `wayland_detect`
 - [The check in 0.11.0](https://github.com/nashaofu/xcap/blob/v0.11.0/src/linux/wayland/mod.rs),
   `is_session`

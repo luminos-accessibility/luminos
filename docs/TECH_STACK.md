@@ -207,7 +207,7 @@ No code exists. The choices were checked again on 2026-12-23 (sources in §13):
 
 | Part                         | State in December 2026                                                                                                      | Consequence                                                             |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| sherpa-rs                    | Archived and marked deprecated; last release 0.6.8, 2025-10-05; MIT                                                         | Our pin has to go (D-34)                                                |
+| sherpa-rs                    | Archived and marked deprecated; last release 0.6.8, 2025-10-05; MIT                                                         | Removed on 2026-12-23 (D-34)                                            |
 | sherpa-onnx                  | Active: 2.0.4 of 2026-12-09, with an official Rust crate; Apache-2.0                                                        | Replaces sherpa-rs                                                      |
 | espeak-ng inside sherpa-onnx | Removed with 2.0.0 (October 2026). Callers may pass phonemes; its own Kokoro word lists cover English and Chinese only      | Our own espeak-ng process is now the way to every other language (D-35) |
 | Kokoro-82M                   | Apache-2.0. Model unchanged since 2025-04-10. The 8-bit file is 92 MB, the full one 326 MB                                  | Usable, but quiet: plan for a second model                              |
@@ -328,8 +328,7 @@ Most fields exist ahead of their feature:
   each with its lock file.
 - **Profiles:** `dev`; `release` (thin link-time optimisation); `dist` for what we will
   ship (optimised for size, no unwinding, stripped). It is
-  not used yet, and does not build while sherpa-rs is a dependency
-  ([packaging](design/packaging.md#dist-does-not-build)).
+  not used yet, but it builds ([packaging](design/packaging.md#1-what-the-tree-contains)).
 
 | Feature of `luminos-app`         | Default | Meaning                                                                 |
 | -------------------------------- | ------- | ----------------------------------------------------------------------- |
@@ -393,50 +392,42 @@ with `git config core.hooksPath .githooks`.
 - **An ignored advisory needs its reason** in `deny.toml`.
 - **A new dependency gets a decision** in §10 before it is used.
 
-Not covered by the rules yet: the Rust toolchain (`stable`), the GitHub Actions (pinned
+Not covered by the rules yet: the Rust toolchain (`stable`), the runner image
+(`ubuntu-latest`), the GitHub Actions (pinned
 by major version, not by commit) and the Cargo tools CI installs, except `tauri-driver`.
 
 ### 7.2 Ignored advisories
 
-All eighteen are about crates without a maintainer, not about a known hole.
+All eight are about crates without a maintainer, not about a known hole.
 
-| Advisory                                  | Crate                | Comes through                               | Why it is ignored                                                                                                                 |
-| ----------------------------------------- | -------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| RUSTSEC-2024-0436                         | `paste`              | `specta`; `image`, used by xcap and arboard | Runs at build time only. Replaced upstream, but not in the versions we use. `deny.toml` still names wgpu, which no longer uses it |
-| RUSTSEC-2026-0192                         | `ttf-parser`         | winit                                       | No fixed version. Goes when our unused winit code goes                                                                            |
-| RUSTSEC-2024-0411 to 0420 (ten)           | GTK 3 bindings       | Tauri                                       | Tauri needs GTK 3 on Linux. **Withdrawn on 2026-08-14**, as the bindings are maintained again: remove these entries               |
-| RUSTSEC-2024-0370                         | `proc-macro-error`   | Tauri, GTK 3 bindings                       | Runs at build time only                                                                                                           |
-| RUSTSEC-2025-0075, 0080, 0081, 0098, 0100 | five `unic-*` crates | Tauri, `urlpattern`                         | Unicode tables; waits for Tauri                                                                                                   |
+| Advisory                                  | Crate                | Comes through                               | Why it is ignored                                                          |
+| ----------------------------------------- | -------------------- | ------------------------------------------- | -------------------------------------------------------------------------- |
+| RUSTSEC-2024-0436                         | `paste`              | `specta`; `image`, used by xcap and arboard | Runs at build time only. Replaced upstream, but not in the versions we use |
+| RUSTSEC-2026-0192                         | `ttf-parser`         | winit                                       | No fixed version. Goes when our unused winit code goes                     |
+| RUSTSEC-2024-0370                         | `proc-macro-error`   | Tauri, GTK 3 bindings                       | Runs at build time only                                                    |
+| RUSTSEC-2025-0075, 0080, 0081, 0098, 0100 | five `unic-*` crates | Tauri, `urlpattern`                         | Unicode tables; waits for Tauri                                            |
 
 ### 7.3 State on 2026-12-23
 
-**Both checks fail with today's advisory database**, so the next CI run will stop at
-`lint`. `cargo audit` reports 16 vulnerabilities in 8 crates; the licence check passes.
+**The Rust side is clean.** `cargo deny` and `cargo audit` pass with that day's advisory
+database. Before, `cargo audit` reported 16 vulnerabilities in 8 crates. What repaired them:
 
-| Findings | Crate                                     | Comes through                                                                              | Way out                 |
-| -------- | ----------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------- |
-| 6        | `rustls`, `rustls-webpki`, `webpki-roots` | The build script of sherpa-rs                                                              | Remove sherpa-rs (D-34) |
-| 4        | `quick-xml` (two versions)                | `xcb`, below xcap; `plist`, `wayland-scanner` and `zbus_xml`, below Tauri, winit and atspi | Update the lock file    |
-| 3        | `serde_json`                              | Our own pin                                                                                | 1.0.157, of 2026-12-07  |
-| 2        | `cookie`, `url`                           | Tauri                                                                                      | Update the lock file    |
-| 1        | `crossbeam-epoch`                         | `image`, through xcap                                                                      | Update the lock file    |
+- the unused `sherpa-rs`, `atspi` and `ashpd` are gone until their epics;
+- `serde_json`, `tokio` and `xcap` have new pins (§11.1);
+- the lock file has repaired versions of `quick-xml`, `cookie`, `url` and
+  `crossbeam-epoch`, chosen one by one, because a plain `cargo update` also takes
+  versions younger than two weeks.
 
-`cargo deny` also stops at our `tokio` pin (unsound, fixed in 1.53.3) and at three
-unmaintained D-Bus crates below `atspi`, `ashpd` and xcap. No version of those three is
-fixed: remove the unused `atspi` and `ashpd` until E7 and E8, and take xcap 0.9.9 or
-newer, which does not need them. Tauri can stay at 2.11.2 for all of this. That was tried
-on the lock file only; nothing was compiled. `cargo audit` will still warn of unsound
-crates, among them tao 0.35.3 (RUSTSEC-2026-0717), which only a newer Tauri replaces.
+Warnings remain that stop neither check: `tao` 0.35.3 and `glib` 0.18 are unsound in
+places (RUSTSEC-2026-0717, RUSTSEC-2024-0429) and wait for a newer Tauri; `chrono` has no
+maintainer; and `owned_ttf_parser` 0.25.1 was withdrawn by its author, while 0.25.3 of 2026-12-11
+is too young for our rule and does not compile with the `ab_glyph` we have.
 
-On the npm side the OSV database lists 18 affected package versions in `ui/` and 21 in
+**The npm side is not** (ST-11). There the OSV database lists 18 affected package versions in `ui/` and 21 in
 `e2e/`, most of them indirect. The direct ones, all in `ui/`:
 `zod` 4.4.3 (high, fixed in 4.6.6), `vite` 6.4.2 (critical for a development server that
 is open to the network; ours listens on localhost; fixed in 6.4.6 of 2026-12-16, too
 young for our rule until 2026-12-30) and `vitest` 4.1.7 (moderate, fixed in 4.1.12).
-
-**The build already downloads a binary.** sherpa-rs fetches a prebuilt native library
-when `luminos-tts` is compiled, checked against a checksum in the crate, although no code
-uses it. One more reason to remove it now instead of in E10.
 
 ## 8. Adoption by epic
 
@@ -521,7 +512,7 @@ changes gets a new row, and the old row says which one replaced it.
 | D-35 | **Planned, confirm in E10.** espeak-ng as a separate process turns text into phonemes                                                                                               | A crash in it cannot stop magnification (SEC-06). Rejected: linking it. sherpa-onnx 2 no longer contains it and accepts phonemes from outside (§3.8).                                                                                                                                                                                                                                                                                                                           |
 | D-36 | **Planned, confirm in E10.** cpal plays the audio, rubato resamples it                                                                                                              | cpal covers ALSA, PipeWire, CoreAudio and WASAPI. It does not resample, and Kokoro speaks at 24 kHz. PipeWire needs 0.18 or newer. It lists no sndio, so OpenBSD needs a back end of its own (E15).                                                                                                                                                                                                                                                                             |
 | D-37 | **Planned, confirm in E10 (Piper) and E11 (the system's voice).** The system's voice when no model is installed, and Piper voices for slow computers and for languages Kokoro lacks | Speech without a download (US-11.5), and a way out for computers too slow for Kokoro (R6).                                                                                                                                                                                                                                                                                                                                                                                      |
-| D-38 | **Planned, confirm in E7.** AT-SPI2 through the `atspi` crate finds the focus and the text cursor                                                                                   | It is the accessibility interface of Linux, and the crate speaks D-Bus without a C library. Applications that report nothing fall back to the pointer (R8). Its newest version, 0.30.0, still brings the unmaintained D-Bus crates of §7.3, so E7 has to settle that with `cargo deny`.                                                                                                                                                                                         |
+| D-38 | **Planned, confirm in E7.** AT-SPI2 through the `atspi` crate finds the focus and the text cursor                                                                                   | It is the accessibility interface of Linux, and the crate speaks D-Bus without a C library. Applications that report nothing fall back to the pointer (R8). Its newest version, 0.30.0, still brings three unmaintained D-Bus crates (RUSTSEC-2026-0370 to 0372), so E7 has to settle that with `cargo deny`.                                                                                                                                                                   |
 | D-39 | **Planned, confirm in E8.** Desktop portals (`ashpd`) and PipeWire on Wayland, and layer-shell where the compositor has it                                                          | Portals are the way Wayland desktops give out the screen and global shortcuts. GNOME has no layer-shell, so S2 must find what replaces it. Neither keeps the overlay out of its own capture, so for full-screen and lens S2 also examines steering the desktop's own magnifier (R2).                                                                                                                                                                                            |
 | D-40 | **Planned, confirm in E9.** Tauri's bundler makes deb, rpm and AppImage; updates are signed and only looked for when the user agrees                                                | One tool we already have. An update check is network access, so it is never silent (SEC-02). Flatpak and Snap are not formats it makes.                                                                                                                                                                                                                                                                                                                                         |
 
@@ -535,7 +526,7 @@ crates.io that day, for orientation, not a recommendation.
 | Crate               | Pinned      | Newest                  | For                                         | Used by                                            |
 | ------------------- | ----------- | ----------------------- | ------------------------------------------- | -------------------------------------------------- |
 | `serde`             | 1.0.228     | 1.0.230                 | Reading and writing settings and IPC values | types, core, gpu, app                              |
-| `serde_json`        | 1.0.149     | 1.0.157                 | IPC values                                  | tests only                                         |
+| `serde_json`        | 1.0.157     | 1.0.157                 | IPC values                                  | tests only                                         |
 | `toml`              | 1.1.2       | 1.2.3                   | `config.toml`                               | core                                               |
 | `arc-swap`          | 1.9.1       | 1.9.5                   | Shared state (D-18)                         | core, app                                          |
 | `crossbeam-channel` | 0.5.15      | 0.5.17                  | Channels                                    | nothing yet                                        |
@@ -545,9 +536,8 @@ crates.io that day, for orientation, not a recommendation.
 | `bytemuck`          | 1.25.0      | 1.25.2                  | Shader uniforms                             | gpu                                                |
 | `wgpu`              | 29.0.3      | 31.0.1                  | GPU (D-08)                                  | gpu, app                                           |
 | `winit`             | 0.30.13     | 0.30.13                 | Windowing                                   | an unused trait implementation (core); tests (gpu) |
-| `xcap`              | 0.9.4       | 0.11.0                  | Screen capture (D-11)                       | platform; tests (gpu)                              |
+| `xcap`              | 0.9.11      | 0.11.0                  | Screen capture (D-11)                       | platform; tests (gpu)                              |
 | `image`             | 0.25.10     | 0.25.10                 | Image type of xcap                          | declared, not used directly                        |
-| `sherpa-rs`         | 0.6.8       | 0.6.8                   | Speech, abandoned upstream                  | nothing; to be removed (D-34)                      |
 | `cpal`              | 0.17.3      | 0.18.2                  | Audio output (D-36)                         | nothing yet (E10)                                  |
 | `arboard`           | 3.6.1       | 3.7.0                   | Clipboard                                   | nothing yet (E11)                                  |
 | `tauri`             | 2.11.2      | 2.13.1                  | Application, windows, tray (D-03)           | app                                                |
@@ -556,17 +546,15 @@ crates.io that day, for orientation, not a recommendation.
 | `specta-typescript` | 0.0.12      | 0.0.16                  | Typed IPC                                   | app                                                |
 | `specta`            | 2.0.0-rc.25 | 2.0.0-rc.29 (candidate) | Typed IPC                                   | types, core, gpu, app                              |
 | `x11rb`             | 0.13.2      | 0.14.0                  | X11 (D-13, D-15)                            | platform, app; tests (gpu)                         |
-| `atspi`             | 0.30.0      | 0.30.0                  | Focus tracking (D-38)                       | nothing yet (E7)                                   |
-| `tokio`             | 1.52.3      | 1.55.0                  | One channel type; feature `sync` only       | core, platform; tests (gpu)                        |
+| `tokio`             | 1.53.3      | 1.55.0                  | One channel type; feature `sync` only       | core, platform; tests (gpu)                        |
 | `raw-window-handle` | 0.6.2       | 0.6.2                   | Window handle for wgpu                      | platform, app                                      |
 | `pollster`          | 0.4.0       | 1.0.3                   | Waits for wgpu at start-up                  | app                                                |
 | `libc`              | 0.2.186     | 0.2.192                 | Signal handler (D-29)                       | app                                                |
 | `directories`       | 6.0.0       | 6.0.0                   | Location of the settings                    | core                                               |
 | `tempfile`          | 3.27.0      | 3.27.0                  | Temporary files                             | tests                                              |
-| `ashpd`             | 0.13.11     | 0.14.3                  | Desktop portals (D-39)                      | nothing yet (E8); optional feature `wayland`       |
 
 Pulled in by Tauri: tao 0.35.3, wry 0.55.1, webkit2gtk 2.0.2, gtk 0.18.2 (GTK 3) and
-tray-icon 0.23.1. `Cargo.lock` holds 801 packages, the workspace included.
+tray-icon 0.23.1. `Cargo.lock` holds 739 packages, the workspace included.
 
 ### 11.2 npm and tools
 
@@ -592,7 +580,7 @@ tray-icon 0.23.1. `Cargo.lock` holds 801 packages, the workspace included.
 
 | Left out                               | Why                                                                                                                                                              |
 | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| sherpa-rs                              | Abandoned; still in the manifest, unused (D-34)                                                                                                                  |
+| sherpa-rs                              | Abandoned; it was in the manifest until 2026-12-23, unused (D-34)                                                                                                |
 | A second event loop (winit)            | D-06. The crate remains for an unused trait implementation and for tests                                                                                         |
 | rdev                                   | No passive listening on Wayland, one maintainer, no release since 2023 (D-13)                                                                                    |
 | scap                                   | No direct X11 path (D-11)                                                                                                                                        |

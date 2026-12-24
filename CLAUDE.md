@@ -14,12 +14,12 @@ Things that are easy to get wrong:
 
 - "Built" is not "works". Two defects keep the magnifier from being usable on a real
   desktop although all tests pass: the zoom level hardly changes the picture, and
-  input stops while another window has the focus. E5 repairs them right after the
-  dependencies (ST-11, then ST-1 and ST-2).
+  input stops while another window has the focus. E5 repairs them first
+  (ST-1, ST-2), after the rest of ST-11.
 - Nothing saves the settings: the `save_settings` command exists, but the control
   panel never calls it (ST-9).
-- The next CI run stops at `lint`: Clippy has new lints and our dependencies have new
-  advisories. Until ST-11 is done, run the other checks locally.
+- CI can break without a change of ours: it takes the newest Rust, the newest Ubuntu image
+  and the advisories of the day. Look at the last run on `main` before you blame a change.
 - The control panel offers Lens and Docked, but the engine draws full-screen only.
 - Frame time, start-up time and memory were never measured on real hardware. Do not
   write that a target is met; `docs/verification/` says what was checked.

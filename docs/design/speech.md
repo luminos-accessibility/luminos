@@ -13,7 +13,7 @@ and §2 says what the spike has to decide.
 
 | Where                                   | What                                                                                                                 |
 | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `crates/luminos-tts`                    | A crate with a doc comment. It pins `sherpa-rs` 0.6.8 and `cpal` 0.17.3 and uses neither                             |
+| `crates/luminos-tts`                    | A crate with a doc comment. It pins `cpal` 0.17.3 and does not use it                                                |
 | `luminos-platform`, trait `TtsEngine`   | Speak, stop, voice, rate, pitch, list voices, is speaking. `speak` returns when playback begins                      |
 | `luminos-platform`, trait `AudioOutput` | Play and stop samples, volume, name of the default device                                                            |
 | Mocks                                   | `MockTtsEngine` (never reports that it is speaking) and `MockAudioOutput`                                            |

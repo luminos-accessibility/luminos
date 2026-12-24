@@ -7,12 +7,12 @@
 | Who is hurt         | Nobody today. A defect found in one of them would not be repaired                          |
 | Upstream            | Fixed, newer version: 2.13.0                                                               |
 | Evidence            | RustSec advisories; read in our dependency tree and in the manifests of the newer versions |
-| Drop the workaround | With the upgrade to Tauri 2.13. The ten entries for GTK 3 can go now                       |
+| Drop the workaround | With the upgrade to Tauri 2.13                                                             |
 
 ## What goes wrong
 
-`cargo deny` fails on crates that RustSec lists as unmaintained. Three groups come with
-Tauri:
+`cargo deny` fails on crates that RustSec lists as unmaintained. Two groups come with
+Tauri; a third, the GTK 3 bindings, was listed until 2026-08-14:
 
 | Crates                     | Advisories                                   | Comes through                       | State on 2026-12-23                                                  |
 | -------------------------- | -------------------------------------------- | ----------------------------------- | -------------------------------------------------------------------- |
@@ -23,13 +23,11 @@ Tauri:
 ## Example
 
 Remove the entries from `deny.toml` and run `cargo deny check advisories`. It reports
-`proc-macro-error` and the `unic` crates. It no longer reports the GTK 3 bindings.
+`proc-macro-error` and the `unic` crates.
 
 ## Our workaround
 
-`deny.toml` ignores the sixteen advisories, each with a reason. The reasons for the GTK
-3 bindings are out of date, since they wait for a move to GTK 4 that is no longer
-needed.
+`deny.toml` ignores the six advisories that are left, each with a reason.
 
 Guarded by `cargo deny check` in the `lint` and `security` jobs.
 

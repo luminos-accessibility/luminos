@@ -18,18 +18,12 @@ This is the researched plan. What a version means and where it is written is in
 | Icons                         | One PNG of 512 x 512. No `.icns`, no `.ico`, no smaller sizes                                          |
 | Tauri CLI                     | 2.11.2, a development dependency of `ui/`                                                              |
 | Profile `release`             | Optimised for speed, thin LTO                                                                          |
-| Profile `dist`                | Optimised for size, full LTO, one codegen unit, `panic = "abort"`, no symbols. **Does not build**      |
+| Profile `dist`                | Optimised for size, full LTO, one codegen unit, `panic = "abort"`, no symbols. Not used yet            |
 | CI                            | Tests only ([ci.yml](../../.github/workflows/ci.yml))                                                  |
 
-### `dist` does not build
-
-`cargo build --profile dist` stops with a panic in the build script of
-`sherpa-rs-sys` 0.6.8, which looks for a directory named after the built-in profile.
-The crate is the unused speech dependency, and its project is archived
-([speech](speech.md#2-findings-that-change-the-plan)). Removing `sherpa-rs` from
-`luminos-tts` should repair the profile, which was not tried, and ends the download
-of a prebuilt library by the build. The official crate builds with a custom profile;
-that was tried with 2.0.4.
+`dist` builds since the unused `sherpa-rs` was removed on 2026-12-23; its build script knew
+only Cargo's own profiles. The official `sherpa-onnx` crate, tried with 2.0.4, builds
+with `dist` too.
 
 ### A trial
 
