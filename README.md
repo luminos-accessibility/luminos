@@ -49,7 +49,8 @@ Built, for Linux with X11:
 
 - A control panel with the zoom level, and a tray icon.
 
-Known defects, which the [current plan](docs/plans/epic-05-implementation-plan.md) fixes:
+Known defects, which the [current plan](docs/plans/epic-05-implementation-plan.md) and
+the work on Wayland fix:
 
 - The zoom level hardly changes the size of the picture.
 - Shortcuts and pointer tracking stop while another window is in use.
@@ -63,8 +64,10 @@ Known defects, which the [current plan](docs/plans/epic-05-implementation-plan.m
 
 | Epics      | What they bring                                                                                      |
 | ---------- | ---------------------------------------------------------------------------------------------------- |
+| First      | Two repairs: a zoom level that works, and settings that are kept                                     |
+| E8         | Wayland, which current GNOME and KDE Plasma need                                                     |
 | E5 to E7   | Lens and docked modes; colours and pointer aids; following the keyboard focus and your own shortcuts |
-| E8, E9     | Wayland; packages to install. Version 1.0.0 follows                                                  |
+| E9         | Packages to install. Version 1.0.0 follows                                                           |
 | E10, E11   | A natural voice, on your computer, that reads what you see or select                                 |
 | E12 to E16 | macOS; sharp text at high zoom; text in images; OpenBSD; several monitors, presets and a setup guide |
 | E17 to E20 | Windows; plugins; organisations and languages                                                        |

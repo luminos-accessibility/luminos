@@ -55,11 +55,11 @@ Built by the Tauri bundler, which makes all three formats natively. `cargo-deb` 
 `cargo-generate-rpm` were considered; they would describe the same package a second
 time.
 
-| Format   | For                | Notes                                                                                                              |
-| -------- | ------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| deb      | Ubuntu LTS, Debian | Depends on WebKitGTK 4.1, GTK 3, `libayatana-appindicator3-1`, and from E10 `espeak-ng`                            |
-| rpm      | Fedora             | The same under Fedora's names                                                                                      |
-| AppImage | Everything else    | Carries WebKitGTK with it. Tauri's documentation expects more than 70 MB [1]; NFR-05 does not count the web engine |
+| Format   | For                | Notes                                                                                   |
+| -------- | ------------------ | --------------------------------------------------------------------------------------- |
+| deb      | Ubuntu LTS, Debian | Depends on WebKitGTK 4.1, GTK 3, `libayatana-appindicator3-1`, and from E10 `espeak-ng` |
+| rpm      | Fedora             | The same under Fedora's names                                                           |
+| AppImage | Everything else    | Carries WebKitGTK with it. Tauri's documentation expects more than 70 MB [1]            |
 
 - **Ubuntu 22.04 to 26.04 all have the libraries.** Their espeak-ng differs: 1.50,
   1.51 and 1.52. [Speech](speech.md) was tried with 1.52 only.
@@ -145,7 +145,7 @@ the updater's key means that no installed copy can update any more.
 1. Check that the four version fields and the changelog agree with the tag.
 2. Run the whole CI.
 3. Build on the oldest supported Ubuntu with `tauri build -- --profile dist`; without
-   the argument the CLI takes `release`. Fail above the size budget.
+   the argument the CLI takes `release`. Record the size of each package.
 4. Install each package on a clean Ubuntu LTS and Fedora, start it, upgrade from the
    release before, remove it.
 5. Sign, attest, write the component lists and `SHA256SUMS`.
@@ -163,7 +163,7 @@ Rules for it:
   paths removed from the binary.
 
 **Measure what ships.** `dist` optimises for size, and frame times (NFR-01) may differ
-from `release`. The package is 4.6 MB of 50, so there is room for `opt-level = 3`; decide by
+from `release`. The package is only 4.6 MB, so there is room for `opt-level = 3`; decide by
 measuring. `panic = "abort"` ends magnification when any thread panics, which matters
 from E10 on ([speech](speech.md#4-isolation-and-recovery-sec-06-us-1014)).
 
@@ -204,7 +204,7 @@ release page and sends nothing about the user.
 - An apt and a dnf repository would update deb and rpm users properly. They mean
   hosting and another key; decide after 1.0.0.
 
-## 9. Size budget (NFR-05: 50 MB without voices)
+## 9. Size
 
 | Part                                            | Size on Linux x86_64                            |
 | ----------------------------------------------- | ----------------------------------------------- |
@@ -212,10 +212,9 @@ release page and sends nothing about the user.
 | sherpa-onnx and ONNX Runtime, linked statically | up to 32.5 MB, measured as a small test program |
 | espeak-ng with the data of all languages        | about 14 MB, where it is not a dependency       |
 
-The first two make 44.1 MB on disk. All three make about 58 MB, so a bundled espeak-ng
-should carry only the languages of the voices offered. NFR-05 counts the download, and that is far
-smaller: the first two parts come to about 17 MB as a deb or rpm, which Tauri packs with
-gzip, and all three to about 24 MB.
+No limit is set. The first two make 44.1 MB on disk and all three about 58 MB. As a deb
+or rpm, which Tauri packs with gzip, that is about 17 MB and 24 MB. A bundled espeak-ng
+should carry only the languages of the voices offered.
 
 ## 10. Sources
 

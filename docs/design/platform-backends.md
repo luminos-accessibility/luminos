@@ -234,7 +234,7 @@ panel.
 - **GNOME has a D-Bus interface for assistive technology**, with key grabs and the
   pointer position
   ([org.freedesktop.a11y](https://gitlab.gnome.org/GNOME/mutter/-/blob/main/data/dbus-interfaces/org.freedesktop.a11y.xml)).
-  Mutter's source admits only Orca's bus name. Ask upstream before E8.
+  Mutter's source admits only Orca's bus name. Ask upstream as part of S2.
 
 ## 5. macOS (E12)
 

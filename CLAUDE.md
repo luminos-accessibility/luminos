@@ -5,19 +5,22 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project status
 
 E1 to E4 are built: a full-screen magnifier for Linux X11 with pointer tracking,
-global shortcuts, a control panel, a settings file and a tray icon. E5, the lens and
-docked modes, is next; its stories and status are in
-`docs/plans/epic-05-implementation-plan.md`. Nothing has been released: there are no
+global shortcuts, a control panel, a settings file and a tray icon. Next come two
+repairs, ST-1 and ST-13 in `docs/plans/epic-05-implementation-plan.md`, with the open npm
+part of ST-11 beside them, and then E8,
+Wayland, whose plan does not exist yet. The rest of E5, the lens and docked modes, follows
+E8. Nothing has been released: there are no
 tags and no packages, and 1.0.0 follows E9 (`VERSIONING.md`).
 
 Things that are easy to get wrong:
 
 - "Built" is not "works". Two defects keep the magnifier from being usable on a real
   desktop although all tests pass: the zoom level hardly changes the picture, and
-  input stops while another window has the focus. E5 repairs them next
-  (ST-1, ST-2); the npm part of ST-11 can run beside them.
+  input stops while another window has the focus. The first is repaired
+  next (ST-1), as Wayland needs it too; the second concerns X11 and waits until after E8
+  (ST-2).
 - Nothing saves the settings: the `save_settings` command exists, but the control
-  panel never calls it (ST-9).
+  panel never calls it (ST-13, before E8).
 - CI can break without a change of ours: it takes the newest Rust, the newest Ubuntu image
   and the advisories of the day. Look at the last run on `main` before you blame a change.
 - The control panel offers Lens and Docked, but the engine draws full-screen only.
@@ -37,7 +40,8 @@ works beside the user's screen reader.
 reviews and commits:
 
 - Global requirements every epic must meet: `A11Y-*`, `SEC-*`, `NFR-*`.
-- Epics `E1` to `E20`, delivered in order. An epic's acceptance criteria are its
+- Epics `E1` to `E20`, delivered in the order of the table in BRD §9: E8 (Wayland) comes
+  before E5 to E7. An epic's acceptance criteria are its
   user stories, `US-<epic>.<n>`. Risks are `R<n>`, open questions `OQ-<n>`.
 
 `docs/TECH_STACK.md` records the architecture, the languages, libraries and tools,
@@ -61,7 +65,7 @@ The rest of `docs/`:
   in the folder of the project where the fix belongs. Add one with every new
   workaround, and look through a dependency's folder when upgrading it.
 
-Platforms arrive in this order (BRD §7.1): Linux X11, Linux Wayland (E8), macOS
+Platforms arrive in this order (BRD §7.1): Linux X11, Linux Wayland (E8, next), macOS
 (E12), OpenBSD (E15), Windows (E17, E18). Don't build ahead for later platforms, and
 don't make choices that block them.
 
@@ -169,7 +173,9 @@ you change it, change this section too.
   above `debug`.
 - **Dependencies are pinned to exact versions** at least two weeks old, with their lock
   files, and must be compatible with GPLv3 (SEC-07). No version ranges, no automatic
-  updates. An ignored advisory needs its reason in `deny.toml`.
+  updates. Only a version that repairs a
+  confirmed advisory may be younger, and the commit names the advisory. An ignored
+  advisory needs its reason in `deny.toml`.
 
 ## Things that surprise
 

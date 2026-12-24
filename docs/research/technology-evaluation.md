@@ -39,10 +39,10 @@ The control panel is a settings window. It has to be accessible and quick to
 build, not fast. Tauri gives it a system webview, typed calls into Rust, a tray
 icon and packaging.
 
-| Alternative                       | Why it lost                                                                                                                                                              |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Native Rust UI (iced, egui, GPUI) | Fewer ready-made controls for a settings window. The overlay gains nothing from them, as it draws with wgpu.                                                             |
-| Electron                          | Ships a browser with every copy: a larger download (NFR-05) and more memory. The memory and size figures quoted in March came from a forum post and were not reproduced. |
+| Alternative                       | Why it lost                                                                                                                                                     |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Native Rust UI (iced, egui, GPUI) | Fewer ready-made controls for a settings window. The overlay gains nothing from them, as it draws with wgpu.                                                    |
+| Electron                          | Ships a browser with every copy: a larger download and more memory. The memory and size figures quoted in March came from a forum post and were not reproduced. |
 
 ### GPU layer: wgpu
 
@@ -206,9 +206,8 @@ Checked on crates.io on 2026-12-23 [1]:
 
 - Frame, capture and start-up times on the reference hardware: E5.
 - Whether Kokoro, or any neural voice, meets NFR-04 on a low-end laptop: E10.
-- The size of the speech runtime against NFR-05 (R7): a test program was 32.5 MB on disk
-  ([packaging](../design/packaging.md#9-size-budget-nfr-05-50-mb-without-voices)); no
-  package was built with it.
+- The size of a package with the speech runtime. A test program was 32.5 MB on disk
+  ([packaging](../design/packaging.md#9-size)); no package was built with it.
 - Languages. Kokoro 1.0 lists American and British English, Japanese, Mandarin,
   Spanish, French, Hindi, Italian and Brazilian Portuguese [6]. Arabic, in which one
   of our personas needs the interface, is not among them.

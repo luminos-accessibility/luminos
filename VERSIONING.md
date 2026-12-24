@@ -25,7 +25,7 @@ Test releases before a version carry a suffix: `0.9.0-alpha.1`, `-beta.1`, `-rc.
 | Version         | Content                                                                                               |
 | --------------- | ----------------------------------------------------------------------------------------------------- |
 | `0.1.0`         | The version in the tree since E1. Never tagged or published                                           |
-| `0.5.0`–`0.9.0` | E5 to E9, one minor version per epic                                                                  |
+| `0.5.0`–`0.9.0` | E8, E5, E6, E7 and E9, in this order, one minor version per epic                                      |
 | **`1.0.0`**     | The first stable release: complete magnification on Linux, X11 and Wayland, installable from packages |
 | `1.x`           | E10 and later                                                                                         |
 

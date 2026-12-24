@@ -274,7 +274,8 @@ magnification. Do not base a plan on them.
    offer is one tool, with speech, that is the same on every system.
 2. **The evidence supports Linux first, and makes Wayland urgent.** Linux has no
    combined tool. But current GNOME and Plasma have no X11 session, so until E8
-   Luminos can only serve people on older releases and other desktops.
+   Luminos can only serve people on older releases and other desktops. That is why E8 now
+   comes before E5 to E7.
 3. **Speech belongs in the magnifier.** At work, about half of magnifier users use
    it there. This supports E10 and E11.
 4. **Pointer aids and colours come before sharper text.** At work, 82.9% of the users of

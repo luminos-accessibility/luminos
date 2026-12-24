@@ -6,7 +6,7 @@
 | Covers       | The speech engine (E10) and reading aloud (E11)                         |
 | Built        | Nothing that makes a sound: two traits, their mocks, the settings types |
 
-This is a researched design, not a description. E10 starts with a spike (R6, R7),
+This is a researched design, not a description. E10 starts with a spike (R6),
 and §2 says what the spike has to decide.
 
 ## 1. What exists
@@ -94,7 +94,7 @@ ONNX files.
    and accept the wait. If so, that Piper voice is the one NFR-04 is measured with.
 2. Phonemes from espeak-ng for everything, or only for unknown words. By listening.
 3. Whether synthesis runs in its own process (§4).
-4. Size and memory of the result (§5, NFR-03, NFR-05).
+4. Size and memory of the result (§5, NFR-03).
 
 ## 3. Pipeline
 
@@ -221,7 +221,7 @@ play their own sound and bypass our pipeline, so volume and highlighting differ.
 **Runtime size.** A small test program with sherpa-onnx linked statically is
 32.5 MB with `dist` settings, and the application without speech 11.6 MB. Together
 that is about 44 MB on disk, before espeak-ng's 13.6 MB of data, and about 17 MB as a
-deb or rpm, which is what NFR-05 counts ([packaging](packaging.md)). R7 looks manageable.
+deb or rpm ([packaging](packaging.md#9-size)).
 
 ## 6. Latency budget (NFR-04)
 

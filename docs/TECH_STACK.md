@@ -33,7 +33,7 @@ real hardware (R5), so no choice below is proven to meet its target.
 | Settings                 | One TOML file, replaced atomically                                                  | Built, but nothing saves on its own (§5.2) | Readable, and safe in a power cut (D-25)                                                                          |
 | Checks                   | Clippy pedantic, nextest, Vitest with axe, WebdriverIO, GitHub Actions              | Built                                      | Every layer is tested without a real display (§6)                                                                 |
 | Focus tracking           | AT-SPI2 through `atspi`                                                             | Planned, E7                                | The accessibility interface of Linux (D-38)                                                                       |
-| Wayland                  | Desktop portals, PipeWire, layer-shell                                              | Planned, E8                                | Should do for the docked strip, except on GNOME; full-screen and lens may need the desktop's own magnifier (D-39) |
+| Wayland                  | Desktop portals, PipeWire, layer-shell                                              | Next, E8                                   | Should do for the docked strip, except on GNOME; full-screen and lens may need the desktop's own magnifier (D-39) |
 | Packages                 | Tauri bundler: deb, rpm, AppImage                                                   | Planned, E9                                | A tool we already have (D-40)                                                                                     |
 | Speech                   | Kokoro or Piper voices through `sherpa-onnx`; espeak-ng as a separate process; cpal | Planned, E10                               | A natural voice on the device, with a compatible licence (D-34, D-35, D-36)                                       |
 
@@ -180,7 +180,7 @@ committed and compared in CI (D-21). More in
 
 Found on 2026-12-23. Until the first two are repaired, neither zoom nor global shortcuts
 can be called working. The [E5 plan](plans/epic-05-implementation-plan.md) repairs
-them all, these two first; details are in [rendering.md](design/rendering.md) and
+them all: the first one before E8, the input after it. Details are in [rendering.md](design/rendering.md) and
 [platform-backends.md](design/platform-backends.md).
 
 - **The zoom level hardly changes the picture** (US-2.1). `texture.rs` allocates the
@@ -222,8 +222,8 @@ No code exists. The choices were checked again on 2026-12-23 (sources in §13):
   ([speech](design/speech.md#2-findings-that-change-the-plan)). S3 decides on the slowest
   supported computer (R6).
 - **Size looks manageable.** The runtime and the application without speech make about
-  44 MB on disk and about 17 MB as a deb or rpm, which is what NFR-05 counts
-  ([packaging](design/packaging.md#9-size-budget-nfr-05-50-mb-without-voices)) (R7).
+  44 MB on disk and about 17 MB as a deb or rpm
+  ([packaging](design/packaging.md#9-size)).
 - **The build downloads code.** The build script of the `sherpa-onnx` crate fetches a
   native library from GitHub unless told otherwise, and we found no checksum
   in it. Point `SHERPA_ONNX_ARCHIVE_DIR` at a directory with an archive whose hash we
@@ -301,10 +301,10 @@ The pipeline, voices and reading order are in [speech.md](design/speech.md).
   `save_settings` and `reset_settings` commands write, and the control panel calls
   neither. US-4.2 and NFR-06 are therefore not met.
 - **A new field breaks old files.** The settings have no default per field, so a file
-  that lacks one counts as damaged and every setting returns to its default. The first
-  epic that adds a setting has to add those defaults too.
+  that lacks one counts as damaged and every setting returns to its default. ST-13
+  adds those defaults.
 - **An unreadable file** (permissions, not UTF-8) gives the defaults, and saving is
-  switched off for that run.
+  switched off for that run. ST-13 repairs the second case and reports the first.
 - **`minimize_to_tray` has no control** in the control panel; it is set in the file.
 
 Most fields exist ahead of their feature:
@@ -385,9 +385,11 @@ with `git config core.hooksPath .githooks`.
 ### 7.1 Rules (SEC-07)
 
 - **Exact versions** in every manifest (`=1.2.3` in Cargo, no `^` or `~` in npm), at least
-  two weeks old, with committed lock files (D-30).
-- **No automatic upgrades.** Upgrades are planned between epics (R12). A security fix does
-  not wait for that.
+  two weeks old, with committed lock files (D-41).
+- **No automatic upgrades.** Upgrades are planned between epics (R12).
+- **A security fix does not wait,** neither for the next upgrade nor for the two weeks, when
+  a confirmed advisory says that the version we use is affected. The commit and §7.3 name
+  the advisory. A withdrawn or merely outdated version is no such case.
 - **Licences:** `deny.toml` lists what is compatible with GPLv3; anything else fails CI.
 - **An ignored advisory needs its reason** in `deny.toml`.
 - **A new dependency gets a decision** in §10 before it is used.
@@ -428,30 +430,30 @@ Together with `ab_glyph` 0.2.33 it does, and both are old enough from 2026-12-26
 **The npm side is not** (ST-11). There the OSV database lists 18 affected package versions in `ui/` and 21 in
 `e2e/`, most of them indirect. The direct ones, all in `ui/`:
 `zod` 4.4.3 (high, fixed in 4.6.6), `vite` 6.4.2 (critical for a development server that
-is open to the network; ours listens on localhost; fixed in 6.4.6 of 2026-12-16, too
-young for our rule until 2026-12-30) and `vitest` 4.1.7 (moderate, fixed in 4.1.12).
+is open to the network; ours listens on localhost; fixed in 6.4.6 of 2026-11-09;
+the advisory is GHSA-p4f5-76q4-ffq7 of 2026-12-16) and `vitest` 4.1.7 (moderate, fixed in 4.1.12).
 
 ## 8. Adoption by epic
 
-| Epic     | Joins                                                                                                                                                                       |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| E1 to E4 | **Built.** Everything in §11 except what is marked unused there                                                                                                             |
-| E5       | X11 struts for the docked strip, a lens in the shader, raw input events and key grabs, and what S1 recommends for capture (XComposite or shared memory, both through x11rb) |
-| E6       | Colour filters and pointer aids in WGSL; a setting for the scaling method                                                                                                   |
-| E7       | AT-SPI2 through `atspi` (D-38); shortcuts from the settings                                                                                                                 |
-| E8       | `ashpd`, PipeWire and layer-shell (D-39); D-27 ends                                                                                                                         |
-| E9       | Tauri bundler, signatures, a software bill of materials, signed updates (D-40); profiles                                                                                    |
-| E10      | `sherpa-onnx`, Kokoro and Piper voices, espeak-ng, cpal, rubato (D-34 to D-37)                                                                                              |
-| E11      | Reading text through AT-SPI2; `arboard` for the selection; speech-dispatcher as fallback (D-37)                                                                             |
-| E12      | macOS: ScreenCaptureKit, `AXUIElement`, Metal, the system voices; notarised disk image                                                                                      |
-| E13      | Font rendering, if S4 says so                                                                                                                                               |
-| E14      | Text recognition: Tesseract, or the one of the system; image descriptions on the device                                                                                     |
-| E15      | OpenBSD: the X11 back ends again, sndio, a port. xcap does not build there                                                                                                  |
-| E16      | RandR for several monitors                                                                                                                                                  |
-| E17      | Windows: Windows.Graphics.Capture or DXGI, DirectX 12, AppBar                                                                                                               |
-| E18      | Windows: UI Automation, SAPI voices, a signed installer                                                                                                                     |
-| E19      | Plugins. The mechanism is undecided: native libraries or WebAssembly                                                                                                        |
-| E20      | Translations; per-application profiles; a configuration file for organisations (OQ-4)                                                                                       |
+| Epic     | Joins                                                                                                                                                                                                                             |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E1 to E4 | **Built.** Everything in §11 except what is marked unused there                                                                                                                                                                   |
+| E8       | `ashpd`, PipeWire and layer-shell (D-39); D-27 ends                                                                                                                                                                               |
+| E5       | X11 struts for the docked strip, on Wayland the space the layer shell reserves (D-39), a lens in the shader, raw input events and key grabs, and what S1 recommends for capture (XComposite or shared memory, both through x11rb) |
+| E6       | Colour filters and pointer aids in WGSL; a setting for the scaling method                                                                                                                                                         |
+| E7       | AT-SPI2 through `atspi` (D-38); shortcuts from the settings                                                                                                                                                                       |
+| E9       | Tauri bundler, signatures, a software bill of materials, signed updates (D-40); profiles                                                                                                                                          |
+| E10      | `sherpa-onnx`, Kokoro and Piper voices, espeak-ng, cpal, rubato (D-34 to D-37)                                                                                                                                                    |
+| E11      | Reading text through AT-SPI2; `arboard` for the selection; speech-dispatcher as fallback (D-37)                                                                                                                                   |
+| E12      | macOS: ScreenCaptureKit, `AXUIElement`, Metal, the system voices; notarised disk image                                                                                                                                            |
+| E13      | Font rendering, if S4 says so                                                                                                                                                                                                     |
+| E14      | Text recognition: Tesseract, or the one of the system; image descriptions on the device                                                                                                                                           |
+| E15      | OpenBSD: the X11 back ends again, sndio, a port. xcap does not build there                                                                                                                                                        |
+| E16      | RandR for several monitors                                                                                                                                                                                                        |
+| E17      | Windows: Windows.Graphics.Capture or DXGI, DirectX 12, AppBar                                                                                                                                                                     |
+| E18      | Windows: UI Automation, SAPI voices, a signed installer                                                                                                                                                                           |
+| E19      | Plugins. The mechanism is undecided: native libraries or WebAssembly                                                                                                                                                              |
+| E20      | Translations; per-application profiles; a configuration file for organisations (OQ-4)                                                                                                                                             |
 
 From E11 on these are candidates, confirmed when the epic is planned. More in
 [platform-backends.md](design/platform-backends.md) and
@@ -460,15 +462,15 @@ From E11 on these are candidates, confirmed when the epic is planned. More in
 ## 9. Spikes
 
 A spike answers one question before a plan relies on it. Its report goes to
-`docs/spikes/`.
+`docs/spikes/`. S2 is the next one, because E8 comes before E5 to E7.
 
-| ID  | Question                                                                                                                                                                                                                   | For | Blocks                                  |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | --------------------------------------- |
-| S1  | How does the overlay stay out of its own capture without being hidden, on Xfce, a tiling window manager and an older KDE Plasma, and how long does each way of capturing take?                                             | E5  | US-5.4, NFR-01; R3, R4                  |
-| S2  | Per compositor family (GNOME, KDE Plasma, wlroots): can Luminos capture without seeing itself, stay on top, let clicks through and receive global shortcuts? Can the permission dialog be read before magnification works? | E8  | US-8.1, US-8.2; R2                      |
-| S3  | On the slowest supported computer: how soon does Kokoro start to speak, how soon does a Piper voice, how much memory do they take, and what does the runtime add to the package?                                           | E10 | US-10.1, NFR-03, NFR-04, NFR-05; R6, R7 |
-| S4  | Can text be found through the accessibility interface and drawn again in the right place, font and size, and in how many applications?                                                                                     | E13 | The scope of E13; R1                    |
-| S5  | Do NVDA and JAWS keep working with a click-through overlay above everything, and do they see it?                                                                                                                           | E17 | The design of E17, US-18.2; R9          |
+| ID  | Question                                                                                                                                                                                                                   | For | Blocks                         |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ------------------------------ |
+| S1  | How does the overlay stay out of its own capture without being hidden, on Xfce, a tiling window manager and an older KDE Plasma, and how long does each way of capturing take?                                             | E5  | US-5.4, NFR-01; R3, R4         |
+| S2  | Per compositor family (GNOME, KDE Plasma, wlroots): can Luminos capture without seeing itself, stay on top, let clicks through and receive global shortcuts? Can the permission dialog be read before magnification works? | E8  | US-8.1, US-8.2; R2             |
+| S3  | On the slowest supported computer: how soon does Kokoro start to speak, how soon does a Piper voice, how much memory do they take, and what does the runtime add to the package?                                           | E10 | US-10.1, NFR-03, NFR-04; R6    |
+| S4  | Can text be found through the accessibility interface and drawn again in the right place, font and size, and in how many applications?                                                                                     | E13 | The scope of E13; R1           |
+| S5  | Do NVDA and JAWS keep working with a click-through overlay above everything, and do they see it?                                                                                                                           | E17 | The design of E17, US-18.2; R9 |
 
 ## 10. Decision log
 
@@ -479,7 +481,7 @@ changes gets a new row, and the old row says which one replaced it.
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | D-01 | Luminos is GPLv3 (`GPL-3.0-only`)                                                                                                                                                   | Everyone may use, study, change and share it. espeak-ng is GPL-3.0 too, so combining the two needs no legal construction. The price: libraries and models with a licence that is not compatible are out (SEC-07).                                                                                                                                                                                                                                                               |
 | D-02 | The engine is written in Rust                                                                                                                                                       | No garbage collector in the frame path, memory safety in a program that sees the screen and the keyboard, and direct access to every platform interface we need.                                                                                                                                                                                                                                                                                                                |
-| D-03 | Tauri 2 for the control panel                                                                                                                                                       | A system webview, typed calls into Rust, a tray icon and packaging. Rejected: Electron, which ships a browser with every copy (NFR-05); native Rust interfaces (iced, egui, GPUI), whose accessibility was less certain.                                                                                                                                                                                                                                                        |
+| D-03 | Tauri 2 for the control panel                                                                                                                                                       | A system webview, typed calls into Rust, a tray icon and packaging. Rejected: Electron, which ships a browser with every copy; native Rust interfaces (iced, egui, GPUI), whose accessibility was less certain.                                                                                                                                                                                                                                                                 |
 | D-04 | React and TypeScript for the control panel                                                                                                                                          | Native HTML controls reach the accessibility tree without work of ours, and axe and Testing Library can check them (A11Y-01).                                                                                                                                                                                                                                                                                                                                                   |
 | D-05 | Two windows: a webview for the settings, a GPU surface for the view                                                                                                                 | The view must not pass through a webview (NFR-01). Rejected: both in one window; they fight for the surface and flicker ([tauri#9220](https://github.com/tauri-apps/tauri/issues/9220), closed as not planned).                                                                                                                                                                                                                                                                 |
 | D-06 | One event loop, `tauri::App::run`                                                                                                                                                   | Rejected: a winit loop of its own for the overlay, as E2 had it. On macOS two such loops displace each other. Reasons and evidence: [event-loop.md](research/event-loop.md).                                                                                                                                                                                                                                                                                                    |
@@ -506,7 +508,7 @@ changes gets a new row, and the old row says which one replaced it.
 | D-27 | On a Wayland session Luminos forces X11 and runs through XWayland, until E8                                                                                                         | It starts instead of failing, but capture is limited there. Someone who sets `GDK_BACKEND` keeps their choice.                                                                                                                                                                                                                                                                                                                                                                  |
 | D-28 | Closing the control panel quits, unless `minimize_to_tray` is on; the tray is optional                                                                                              | Without a tray a hidden panel cannot be reached again, and Luminos cannot always tell that there is none ([known issue](known-issues/tray-icon/missing-tray-not-reported.md)); ST-12 repairs what it can.                                                                                                                                                                                                                                                                       |
 | D-29 | SIGTERM and SIGINT set a flag that the timer thread checks                                                                                                                          | tao does not turn them into an exit. Rejected: blocking the signals and waiting for them, which stops GTK from opening windows.                                                                                                                                                                                                                                                                                                                                                 |
-| D-30 | Exact versions at least two weeks old, with lock files; `cargo deny` and `cargo audit` in CI                                                                                        | SEC-07. A bad release is usually found within days. The price is that we upgrade by hand (R12).                                                                                                                                                                                                                                                                                                                                                                                 |
+| D-30 | **Replaced by D-41.** Exact versions at least two weeks old, with lock files; `cargo deny` and `cargo audit` in CI                                                                  | SEC-07. A bad release is usually found within days. The price is that we upgrade by hand (R12).                                                                                                                                                                                                                                                                                                                                                                                 |
 | D-31 | Scripts are TypeScript, run by Node without a build step or dependencies                                                                                                            | One language beside Rust for everything around the engine. Rejected: Python, a third toolchain.                                                                                                                                                                                                                                                                                                                                                                                 |
 | D-32 | WebdriverIO with `tauri-driver` for the end-to-end tests                                                                                                                            | Drives the real webview and the real engine. It has no driver for the webview of macOS, so E12 needs another way.                                                                                                                                                                                                                                                                                                                                                               |
 | D-33 | The 19 tests that start the real application are ignored in CI                                                                                                                      | They start too slowly on the hosted runners, and a job that fails at random hides real failures. They run locally; see [verification](verification/README.md).                                                                                                                                                                                                                                                                                                                  |
@@ -517,6 +519,7 @@ changes gets a new row, and the old row says which one replaced it.
 | D-38 | **Planned, confirm in E7.** AT-SPI2 through the `atspi` crate finds the focus and the text cursor                                                                                   | It is the accessibility interface of Linux, and the crate speaks D-Bus without a C library. Applications that report nothing fall back to the pointer (R8). Its newest version, 0.30.0, still brings three unmaintained D-Bus crates (RUSTSEC-2026-0370 to 0372), so E7 has to settle that with `cargo deny`.                                                                                                                                                                   |
 | D-39 | **Planned, confirm in E8.** Desktop portals (`ashpd`) and PipeWire on Wayland, and layer-shell where the compositor has it                                                          | Portals are the way Wayland desktops give out the screen and global shortcuts. GNOME has no layer-shell, so S2 must find what replaces it. Neither keeps the overlay out of its own capture, so for full-screen and lens S2 also examines steering the desktop's own magnifier (R2).                                                                                                                                                                                            |
 | D-40 | **Planned, confirm in E9.** Tauri's bundler makes deb, rpm and AppImage; updates are signed and only looked for when the user agrees                                                | One tool we already have. An update check is network access, so it is never silent (SEC-02). Flatpak and Snap are not formats it makes.                                                                                                                                                                                                                                                                                                                                         |
+| D-41 | Exact versions with lock files, at least two weeks old, or younger if they repair a confirmed advisory; `cargo deny` and `cargo audit` in CI                                        | SEC-07, the owner's decision of 2026-12-23. As D-30, but a known hole does not stay open only because its repair is new. The price is that we upgrade by hand (R12).                                                                                                                                                                                                                                                                                                            |
 
 ## 11. Versions as pinned today
 
