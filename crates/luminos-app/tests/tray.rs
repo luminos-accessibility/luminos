@@ -17,15 +17,14 @@
 //! Tests gracefully SKIP when `Xvfb` is unavailable. Linux + the
 //! `ci_platform_tests` feature only.
 #![cfg(all(target_os = "linux", feature = "ci_platform_tests"))]
+#![allow(clippy::expect_used)]
 
 mod common;
 
+use std::sync::Arc;
 use std::time::Duration;
 
-use common::{RunningApp, TestDisplay, find_windows};
-use x11rb::connection::Connection;
-use x11rb::protocol::xproto::{AtomEnum, ClientMessageEvent, ConnectionExt, EventMask, PropMode};
-use x11rb::wrapper::ConnectionExt as _;
+use common::{AppHome, RunningApp, TestDisplay, find_windows, send_wm_delete};
 
 /// The KEY requirement: with no SNI host (headless Xvfb, and we additionally
 /// unset `$DBUS_SESSION_BUS_ADDRESS` to force the deterministic degrade
@@ -36,11 +35,14 @@ use x11rb::wrapper::ConnectionExt as _;
 #[test]
 #[ignore = "quarantined: the app sometimes boots too slowly on the Ubuntu 24.04 CI runner and misses the boot-marker timeout (flaky, cause unknown); see docs/verification/README.md. Run locally with --run-ignored all"]
 fn tray_absent_host_degrades() {
+    // Before the display, so that it is removed after it (see `AppHome`).
+    let home = Arc::new(AppHome::new("").expect("a temporary home"));
     let Some(display) = TestDisplay::launch() else {
         return;
     };
     // Force the degrade pre-check: no session bus => provably no SNI host.
-    let mut app = match RunningApp::spawn(&display.display, &[("DBUS_SESSION_BUS_ADDRESS", "")]) {
+    let no_bus = [("DBUS_SESSION_BUS_ADDRESS", "")];
+    let mut app = match RunningApp::spawn_in(&home, &display.display, &no_bus) {
         Ok(app) => app,
         Err(e) => {
             eprintln!("SKIP: could not spawn app: {e}");
@@ -138,14 +140,17 @@ fn minimize_to_tray_hides_window_keeps_running() {
     let Some(display) = TestDisplay::launch() else {
         return;
     };
-    let mut app =
-        match RunningApp::spawn(&display.display, &[("LUMINOS_FORCE_MINIMIZE_TO_TRAY", "1")]) {
-            Ok(app) => app,
-            Err(e) => {
-                eprintln!("SKIP: could not spawn app: {e}");
-                return;
-            }
-        };
+    let mut app = match RunningApp::spawn_with_settings(
+        &display.display,
+        "[settings]\nminimize_to_tray = true\n",
+        &[],
+    ) {
+        Ok(app) => app,
+        Err(e) => {
+            eprintln!("SKIP: could not spawn app: {e}");
+            return;
+        }
+    };
 
     // Wait for the control-panel window to map.
     let mut panel_id = None;
@@ -209,14 +214,13 @@ fn close_quits_app_when_minimize_to_tray_disabled() {
     let Some(display) = TestDisplay::launch() else {
         return;
     };
-    let mut app =
-        match RunningApp::spawn(&display.display, &[("LUMINOS_FORCE_MINIMIZE_TO_TRAY", "0")]) {
-            Ok(app) => app,
-            Err(e) => {
-                eprintln!("SKIP: could not spawn app: {e}");
-                return;
-            }
-        };
+    let mut app = match RunningApp::spawn(&display.display, &[]) {
+        Ok(app) => app,
+        Err(e) => {
+            eprintln!("SKIP: could not spawn app: {e}");
+            return;
+        }
+    };
 
     // Wait for the control-panel window to map.
     let mut panel_id = None;
@@ -280,44 +284,4 @@ fn close_quits_app_when_minimize_to_tray_disabled() {
         !log.contains("panicked"),
         "close-quits must not panic; log:\n{log}"
     );
-}
-
-/// Sends a `WM_DELETE_WINDOW` `ClientMessage` to `window` via the `WM_PROTOCOLS`
-/// mechanism, the standard way to request a graceful close with no running WM.
-/// Returns whether the message was dispatched.
-fn send_wm_delete(display: &str, window: u32) -> bool {
-    let Ok((conn, _)) = x11rb::connect(Some(display)) else {
-        return false;
-    };
-    let Some(wm_protocols) = intern(&conn, b"WM_PROTOCOLS") else {
-        return false;
-    };
-    let Some(wm_delete) = intern(&conn, b"WM_DELETE_WINDOW") else {
-        return false;
-    };
-
-    // Ensure the window advertises WM_DELETE_WINDOW so GTK honors the protocol.
-    let _ = conn.change_property32(
-        PropMode::REPLACE,
-        window,
-        wm_protocols,
-        AtomEnum::ATOM,
-        &[wm_delete],
-    );
-
-    let data = [wm_delete, x11rb::CURRENT_TIME, 0, 0, 0];
-    let event = ClientMessageEvent::new(32, window, wm_protocols, data);
-    let sent = conn
-        .send_event(false, window, EventMask::NO_EVENT, event)
-        .is_ok();
-    let _ = conn.flush();
-    sent
-}
-
-/// Interns an atom by name, returning its id on success.
-fn intern<C: Connection>(conn: &C, name: &[u8]) -> Option<u32> {
-    conn.intern_atom(false, name)
-        .ok()
-        .and_then(|c| c.reply().ok())
-        .map(|r| r.atom)
 }

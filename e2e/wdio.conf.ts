@@ -1,3 +1,4 @@
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -37,6 +38,8 @@ const HEADLESS_WEBKIT_ENV: Readonly<Record<string, string>> = {
   LIBGL_ALWAYS_SOFTWARE: '1',
 };
 
+/** Holds the settings and the runtime files of the app, removed after the session. */
+let home: string | undefined;
 /** The spawned `tauri-driver` child; tracked so it is reliably torn down. */
 let tauriDriver: ChildProcess | undefined;
 /** Set once we intend to stop the driver, so its `exit` is not treated fatal. */
@@ -103,6 +106,14 @@ export const config: WebdriverIO.Config = {
   // Start `tauri-driver` (which in turn launches the system WebKitWebDriver)
   // before the session so it can proxy the WebDriver requests on :4444.
   beforeSession: () => {
+    // Never the settings of the person who runs the suite. The tests run in this
+    // process too, and read the settings file through the same variable.
+    home = mkdtempSync(path.join(os.tmpdir(), 'luminos-e2e-'));
+    const runtimeDir = path.join(home, 'run');
+    mkdirSync(runtimeDir, { mode: 0o700 });
+    process.env['XDG_CONFIG_HOME'] = path.join(home, 'config');
+    process.env['XDG_RUNTIME_DIR'] = runtimeDir;
+
     tauriDriver = spawn(TAURI_DRIVER, [], {
       stdio: [null, process.stdout, process.stderr],
       // Inject the headless-WebKit env so it propagates down the
@@ -127,5 +138,8 @@ export const config: WebdriverIO.Config = {
   // hook above is the belt-and-braces cleanup.
   afterSession: () => {
     closeTauriDriver();
+    if (home !== undefined) {
+      rmSync(home, { recursive: true, force: true });
+    }
   },
 };

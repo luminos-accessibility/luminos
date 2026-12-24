@@ -1,5 +1,9 @@
-import { appSettingsSchema, frameTimingSummarySchema } from '../types/settings';
-import type { AppSettings, FrameTimingSummary } from '../types/settings';
+import {
+  appSettingsSchema,
+  frameTimingSummarySchema,
+  settingsStatusSchema,
+} from '../types/settings';
+import type { AppSettings, FrameTimingSummary, SettingsStatus } from '../types/settings';
 import type { MagnificationMode } from '../types/enums';
 import { commands } from './bindings';
 
@@ -95,16 +99,18 @@ export const getFrameTimings = async (): Promise<FrameTimingSummary> => {
 };
 
 /**
- * Persists the current settings to `config.toml`.
+ * Fetches what the user has to know about the settings file.
+ * @returns The validated {@link SettingsStatus}.
  * @throws {IpcCommandError} If the engine reports an error.
  */
-export const saveSettings = async (): Promise<void> => {
-  unwrap('save_settings', await commands.saveSettings());
+export const getSettingsStatus = async (): Promise<SettingsStatus> => {
+  const raw = unwrap('get_settings_status', await commands.getSettingsStatus());
+  return settingsStatusSchema.parse(raw);
 };
 
 /**
- * Resets settings to defaults and persists them.
- * @returns The validated default {@link AppSettings}.
+ * Returns every setting to its default, except whether the screen is magnified.
+ * @returns The validated new {@link AppSettings}.
  * @throws {IpcCommandError} If the engine reports an error.
  */
 export const resetSettings = async (): Promise<AppSettings> => {

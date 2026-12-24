@@ -16,6 +16,7 @@ describe('settings.schema', () => {
     // PascalCase enum values, null for None options).
     const wirePayload = {
       magnification: {
+        enabled: true,
         zoom_level: 5.0,
         mode: 'FullScreen',
         tracking_mode: 'Cursor',

@@ -30,3 +30,9 @@ pub struct ZoomChangedEvent(pub f32);
 #[derive(Clone, serde::Serialize, serde::Deserialize, specta::Type, tauri_specta::Event)]
 #[tauri_specta(event_name = "mode_changed")]
 pub struct ModeChangedEvent(pub luminos_types::MagnificationMode);
+
+/// Emitted when saving the settings begins to fail and when it works again. Wire name:
+/// `settings_status_changed`; generated TS object key: `events.settingsStatusChanged`.
+#[derive(Clone, serde::Serialize, serde::Deserialize, specta::Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "settings_status_changed")]
+pub struct SettingsStatusChangedEvent(pub crate::settings::SettingsStatus);

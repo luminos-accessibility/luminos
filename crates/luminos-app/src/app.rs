@@ -30,6 +30,7 @@ use crate::compositor::compositor_running;
 use crate::handle::LuminosHandle;
 use crate::notifier::AppNotifier;
 use crate::overlay_gpu::OverlayGpu;
+use crate::settings::Settings;
 
 /// Window label of the overlay (the control panel is `control-panel`, declared
 /// in `tauri.conf.json`).
@@ -43,12 +44,12 @@ const FALLBACK_SIZE: (u32, u32) = (1920, 1080);
 
 /// Builds the Tauri app, opens both windows, and runs the single event loop.
 ///
-/// Never returns on success until the loop exits (then returns `Ok(())`).
+/// When the loop ends, tao ends the process, so whatever has to happen at the end is in
+/// the loop's `Exit` arm.
 ///
 /// # Errors
 ///
-/// Returns [`AppError`] if the Tauri context fails to build or a window cannot
-/// be created during `setup`.
+/// Returns [`AppError`] if Tauri cannot be built.
 pub fn run() -> Result<(), AppError> {
     // Install an async-signal-safe SIGTERM/SIGINT handler. It only sets an
     // atomic; the cadence thread polls it and asks the loop to exit cleanly.
@@ -60,42 +61,8 @@ pub fn run() -> Result<(), AppError> {
     let dirty = Arc::new(AtomicBool::new(true));
     let notifier = AppNotifier::new(Arc::clone(&dirty));
 
-    // Seed the application state from the settings on disk. On failure, warn
-    // and fall back to defaults.
-    let (mut state, config) = match luminos_core::seed_initial_state() {
-        Ok((state, manager)) => (state, Some(manager)),
-        Err(e) => {
-            log::warn!("config seed failed: '{e}'; using defaults");
-            (AppState::default(), None)
-        }
-    };
-
-    // Test-only hook: start with magnification active so subprocess tests can
-    // exercise the live magnify path without first toggling via input (the
-    // input pipeline is covered separately). Gated by an env var so it never
-    // affects production, mirroring `LUMINOS_SELF_CAPTURE_PROBE`/`LUMINOS_DEBUG_NOTIFY`.
-    if std::env::var("LUMINOS_FORCE_ACTIVE").as_deref() == Ok("1") {
-        state.is_active = true;
-        log::info!("LUMINOS_FORCE_ACTIVE=1: seeding is_active=true for the live magnify path");
-    }
-
-    // Test-only hook: force `minimize_to_tray` so the minimize-to-tray
-    // subprocess test is deterministic regardless of the seeded config on the
-    // host (the default is environment-dependent once a real config.toml
-    // exists). Gated by an env var so it never affects production, mirroring
-    // `LUMINOS_FORCE_ACTIVE`.
-    match std::env::var("LUMINOS_FORCE_MINIMIZE_TO_TRAY").as_deref() {
-        Ok("1") => {
-            state.settings.minimize_to_tray = true;
-            log::info!("LUMINOS_FORCE_MINIMIZE_TO_TRAY=1: seeding minimize_to_tray=true");
-        }
-        Ok("0") => {
-            state.settings.minimize_to_tray = false;
-            log::info!("LUMINOS_FORCE_MINIMIZE_TO_TRAY=0: seeding minimize_to_tray=false");
-        }
-        _ => {}
-    }
-
+    let (settings_file, loaded) = crate::settings::read_at_start();
+    let state = AppState::with_settings(loaded.settings.clone());
     let app_state = Arc::new(ArcSwap::from_pointee(state));
 
     let builder_state = Arc::clone(&app_state);
@@ -121,10 +88,13 @@ pub fn run() -> Result<(), AppError> {
             // changes.
             ipc.mount_events(app);
 
+            // From here on every changed setting is saved.
+            let settings = Settings::keep(app.handle(), &builder_state, settings_file, loaded);
+
             // Register managed state holding the live ArcSwap.
             let handle = LuminosHandle::new(
                 Arc::clone(&builder_state),
-                config,
+                settings,
                 builder_notifier.clone(),
                 app.handle().clone(),
             );
@@ -164,16 +134,7 @@ fn probe_managed_state(app: &tauri::AppHandle) {
         return;
     };
     let zoom = handle.app_state.load().settings.magnification.zoom_level;
-    // Handle a poisoned config mutex explicitly rather than masking it as
-    // `false`: a poisoned lock means a holder panicked, which is worth a log.
-    let config_present = match handle.config.lock() {
-        Ok(guard) => guard.is_some(),
-        Err(poisoned) => {
-            log::error!("config mutex poisoned during managed_state probe; treating as absent");
-            poisoned.into_inner().is_some()
-        }
-    };
-    log::info!("managed_state_ok: zoom='{zoom}' config_present='{config_present}'");
+    log::info!("managed_state_ok: zoom='{zoom}'");
 }
 
 /// Opens the transparent, click-through overlay window sized to the primary
@@ -450,6 +411,9 @@ fn run_event_loop(
                 log::info!("input_pipeline=detached");
             }
             overlay_gpu = None; // drop GPU resources before exit
+            if let Some(handle) = app_handle.try_state::<LuminosHandle>() {
+                handle.finish_saving();
+            }
             log::info!("shutdown=clean");
         }
         _ => {}
@@ -555,7 +519,7 @@ fn init_input_pipeline(
 
     // The StateManager MUST wrap the SAME Arc<ArcSwap<AppState>> as the loop so
     // input writes are visible to the render's lock-free load().
-    let state_manager = luminos_core::StateManager::new(Arc::clone(&handle.app_state));
+    let state_manager = handle.state_manager.clone();
     let task = match luminos_core::InputProcessingTask::spawn(
         rx,
         state_manager,
@@ -742,7 +706,7 @@ fn present_if_ready(
     let state = app_state.load();
 
     // Inactive / toggle-off: present a transparent clear frame.
-    if !state.is_active {
+    if !state.is_active() {
         present_clear(gpu);
         return;
     }
@@ -816,7 +780,7 @@ fn log_state_if_enabled(app_state: &ArcSwap<AppState>, last: &mut Option<(i32, i
         state.mouse_position.x,
         state.mouse_position.y,
         zoom.to_bits(),
-        state.is_active,
+        state.is_active(),
     );
     if *last == Some(key) {
         return;
@@ -826,7 +790,7 @@ fn log_state_if_enabled(app_state: &ArcSwap<AppState>, last: &mut Option<(i32, i
         "state mouse='{},{}' zoom='{zoom}' active='{}'",
         state.mouse_position.x,
         state.mouse_position.y,
-        state.is_active,
+        state.is_active(),
     );
 }
 

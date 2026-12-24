@@ -27,6 +27,8 @@ pub mod overlay_bridge;
 pub mod overlay_gpu;
 pub mod platform_env;
 #[cfg(feature = "tauri")]
+pub mod settings;
+#[cfg(feature = "tauri")]
 pub mod signal;
 #[cfg(feature = "tauri")]
 pub mod tauri_commands;

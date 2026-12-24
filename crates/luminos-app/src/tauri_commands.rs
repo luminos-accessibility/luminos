@@ -9,29 +9,23 @@
 //!
 //! Wiring:
 //! - reads go straight off `app_state.load()` / the frame-timing slot;
-//! - mutations go through `luminos_core::StateManager` (RCU on the shared
-//!   `Arc<ArcSwap<AppState>>`), then wake the loop via the `AppNotifier`
-//!   dirty flag;
-//! - persistence locks the `config` mutex and delegates to `ConfigManager`.
+//! - mutations go through the handle's `luminos_core::StateManager`, which also has the
+//!   settings saved, then wake the loop via the `AppNotifier` dirty flag.
 //!
 //! Commands return `Result<T, String>` (Tauri convention); no `unwrap`/`expect`.
 
-use std::sync::{Arc, Mutex};
+use std::sync::{Mutex, PoisonError};
 
 use arc_swap::ArcSwap;
 use tauri::State;
 
-use luminos_core::config::ConfigManager;
 use luminos_core::{AppSettings, AppState, EventNotifier, StateManager};
 use luminos_gpu::FrameTimingSummary;
 use luminos_types::MagnificationMode;
 
 use crate::handle::LuminosHandle;
 use crate::notifier::AppNotifier;
-
-/// Message returned when a persistence command runs but no `ConfigManager` was
-/// seeded (startup hit `NoConfigDir`).
-const CONFIG_UNAVAILABLE: &str = "config unavailable";
+use crate::settings::SettingsStatus;
 
 // ---------------------------------------------------------------------------
 // Read commands
@@ -61,14 +55,14 @@ fn get_frame_timings_inner(slot: &Mutex<FrameTimingSummary>) -> FrameTimingSumma
 /// wakes the loop. Rejects `NaN` explicitly (clamp would silently pass it
 /// through): every value the webview sends is checked here (SEC-04).
 fn set_zoom_level_inner(
-    app_state: &Arc<ArcSwap<AppState>>,
+    state_manager: &StateManager,
     notifier: &AppNotifier,
     level: f32,
 ) -> Result<(), String> {
     if level.is_nan() {
         return Err("zoom level must be a number (got NaN)".to_string());
     }
-    StateManager::new(Arc::clone(app_state)).update_zoom_level(level);
+    state_manager.update_zoom_level(level);
     notifier.notify_state_changed();
     Ok(())
 }
@@ -77,59 +71,27 @@ fn set_zoom_level_inner(
 /// `settings.magnification.mode`), then wakes the loop. The enum is validated
 /// by deserialization at the IPC boundary.
 fn set_magnification_mode_inner(
-    app_state: &Arc<ArcSwap<AppState>>,
+    state_manager: &StateManager,
     notifier: &AppNotifier,
     mode: MagnificationMode,
 ) {
-    StateManager::new(Arc::clone(app_state)).set_magnification_mode(mode);
+    state_manager.set_magnification_mode(mode);
     notifier.notify_state_changed();
 }
 
-/// Flips `is_active` via `StateManager`, wakes the loop, and returns the new
-/// active state read back from `AppState`.
-fn toggle_magnification_inner(app_state: &Arc<ArcSwap<AppState>>, notifier: &AppNotifier) -> bool {
-    StateManager::new(Arc::clone(app_state)).toggle_magnification();
+/// Turns magnification on or off, wakes the loop, and returns the new state.
+fn toggle_magnification_inner(state_manager: &StateManager, notifier: &AppNotifier) -> bool {
+    state_manager.toggle_magnification();
     notifier.notify_state_changed();
-    app_state.load().is_active
+    state_manager.load().is_active()
 }
 
-// ---------------------------------------------------------------------------
-// Persistence commands
-// ---------------------------------------------------------------------------
-
-/// Persists the current `AppState.settings` via `ConfigManager::save`. Returns
-/// `Err("config unavailable")` when no manager was seeded (no wake — a save
-/// does not change `AppState`).
-fn save_settings_inner(
-    app_state: &ArcSwap<AppState>,
-    config: &Mutex<Option<ConfigManager>>,
-) -> Result<(), String> {
-    let settings = app_state.load().settings.clone();
-    let mut guard = config.lock().map_err(|e| e.to_string())?;
-    let manager = guard
-        .as_mut()
-        .ok_or_else(|| CONFIG_UNAVAILABLE.to_string())?;
-    manager.save(&settings).map_err(|e| e.to_string())
-}
-
-/// Resets settings to defaults via `ConfigManager::reset`, applies the defaults
-/// to the live `AppState` (so the render loop and a subsequent
-/// `get_current_settings` agree), wakes the loop, and returns the defaults.
-fn reset_settings_inner(
-    app_state: &Arc<ArcSwap<AppState>>,
-    config: &Mutex<Option<ConfigManager>>,
-    notifier: &AppNotifier,
-) -> Result<AppSettings, String> {
-    let defaults = {
-        let mut guard = config.lock().map_err(|e| e.to_string())?;
-        let manager = guard
-            .as_mut()
-            .ok_or_else(|| CONFIG_UNAVAILABLE.to_string())?;
-        manager.reset().map_err(|e| e.to_string())?
-    };
-    StateManager::new(Arc::clone(app_state)).replace_settings(&defaults);
+/// Returns every setting to its default, but leaves the screen magnified if it is.
+/// Wakes the loop and returns the new settings.
+fn reset_settings_inner(state_manager: &StateManager, notifier: &AppNotifier) -> AppSettings {
+    state_manager.reset_settings();
     notifier.notify_state_changed();
-    Ok(defaults)
+    state_manager.load().settings.clone()
 }
 
 // ---------------------------------------------------------------------------
@@ -160,7 +122,7 @@ pub(crate) async fn get_frame_timings(
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn set_zoom_level(level: f32, h: State<'_, LuminosHandle>) -> Result<(), String> {
-    set_zoom_level_inner(&h.app_state, &h.notifier, level)
+    set_zoom_level_inner(&h.state_manager, &h.notifier, level)
 }
 
 /// Sets the magnification mode and wakes the loop.
@@ -170,7 +132,7 @@ pub(crate) async fn set_magnification_mode(
     mode: MagnificationMode,
     h: State<'_, LuminosHandle>,
 ) -> Result<(), String> {
-    set_magnification_mode_inner(&h.app_state, &h.notifier, mode);
+    set_magnification_mode_inner(&h.state_manager, &h.notifier, mode);
     Ok(())
 }
 
@@ -178,57 +140,51 @@ pub(crate) async fn set_magnification_mode(
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn toggle_magnification(h: State<'_, LuminosHandle>) -> Result<bool, String> {
-    Ok(toggle_magnification_inner(&h.app_state, &h.notifier))
+    Ok(toggle_magnification_inner(&h.state_manager, &h.notifier))
 }
 
-/// Persists the current settings to `config.toml`.
-#[tauri::command]
-#[specta::specta]
-pub(crate) async fn save_settings(h: State<'_, LuminosHandle>) -> Result<(), String> {
-    save_settings_inner(&h.app_state, &h.config)
-}
-
-/// Resets settings to defaults, applies them to the live state, and returns the
-/// defaults.
+/// Returns every setting to its default, except whether the screen is magnified, and
+/// returns the new settings.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn reset_settings(h: State<'_, LuminosHandle>) -> Result<AppSettings, String> {
-    reset_settings_inner(&h.app_state, &h.config, &h.notifier)
+    Ok(reset_settings_inner(&h.state_manager, &h.notifier))
+}
+
+/// Returns what the user has to know about the settings file. The control panel asks
+/// once it is loaded, because an event sent before that would be lost.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn get_settings_status(
+    h: State<'_, LuminosHandle>,
+) -> Result<SettingsStatus, String> {
+    let status = h.settings_status.lock();
+    Ok(status.unwrap_or_else(PoisonError::into_inner).clone())
 }
 
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
+    use std::sync::Arc;
     use std::sync::atomic::Ordering;
 
     use super::*;
     use crate::notifier::tests::generate_test_notifier;
-    use luminos_core::config::ConfigManager;
 
     // ---- shared fixtures -------------------------------------------------
 
-    /// A fresh shared `AppState` Arc seeded with defaults.
-    fn generate_test_app_state() -> Arc<ArcSwap<AppState>> {
-        Arc::new(ArcSwap::from_pointee(AppState::default()))
-    }
-
-    /// A `ConfigManager` rooted at a throwaway temp `config.toml` (no file yet,
-    /// so it holds defaults), wrapped the way the handle holds it. Returns the
-    /// dir guard so it outlives the test.
-    fn generate_test_config() -> (tempfile::TempDir, Arc<Mutex<Option<ConfigManager>>>) {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("luminos").join("config.toml");
-        let manager = ConfigManager::load_from(&path).unwrap();
-        (dir, Arc::new(Mutex::new(Some(manager))))
+    /// A manager over a new state with the defaults. Nothing is saved.
+    fn generate_test_state_manager() -> StateManager {
+        StateManager::new(Arc::new(ArcSwap::from_pointee(AppState::default())))
     }
 
     // ---- Read commands --------------------------------------------------
 
     #[test]
     fn get_current_settings_returns_state() {
-        let app_state = generate_test_app_state();
-        StateManager::new(Arc::clone(&app_state)).update_zoom_level(6.0);
-        let settings = get_current_settings_inner(&app_state);
+        let state_manager = generate_test_state_manager();
+        state_manager.update_zoom_level(6.0);
+        let settings = get_current_settings_inner(&state_manager.inner());
         assert!((settings.magnification.zoom_level - 6.0).abs() < f32::EPSILON);
     }
 
@@ -250,29 +206,33 @@ mod tests {
 
     #[test]
     fn set_zoom_level_clamps() {
-        let app_state = generate_test_app_state();
+        let state_manager = generate_test_state_manager();
         let notifier = generate_test_notifier();
-        set_zoom_level_inner(&app_state, &notifier, 0.5).unwrap();
-        assert!((app_state.load().settings.magnification.zoom_level - 1.5).abs() < f32::EPSILON);
-        set_zoom_level_inner(&app_state, &notifier, 50.0).unwrap();
-        assert!((app_state.load().settings.magnification.zoom_level - 20.0).abs() < f32::EPSILON);
+        set_zoom_level_inner(&state_manager, &notifier, 0.5).unwrap();
+        assert!(
+            (state_manager.load().settings.magnification.zoom_level - 1.5).abs() < f32::EPSILON
+        );
+        set_zoom_level_inner(&state_manager, &notifier, 50.0).unwrap();
+        assert!(
+            (state_manager.load().settings.magnification.zoom_level - 20.0).abs() < f32::EPSILON
+        );
     }
 
     #[test]
     fn set_zoom_level_rejects_nan() {
-        let app_state = generate_test_app_state();
+        let state_manager = generate_test_state_manager();
         let notifier = generate_test_notifier();
-        let result = set_zoom_level_inner(&app_state, &notifier, f32::NAN);
+        let result = set_zoom_level_inner(&state_manager, &notifier, f32::NAN);
         assert!(result.is_err(), "NaN zoom must be rejected");
     }
 
     #[test]
     fn set_zoom_level_wakes_loop() {
-        let app_state = generate_test_app_state();
+        let state_manager = generate_test_state_manager();
         let notifier = generate_test_notifier();
         let flag = notifier.dirty_flag();
         flag.store(false, Ordering::Release);
-        set_zoom_level_inner(&app_state, &notifier, 5.0).unwrap();
+        set_zoom_level_inner(&state_manager, &notifier, 5.0).unwrap();
         assert!(
             flag.load(Ordering::Acquire),
             "set_zoom_level must wake the loop"
@@ -281,90 +241,60 @@ mod tests {
 
     #[test]
     fn set_magnification_mode_writes_state() {
-        let app_state = generate_test_app_state();
+        let state_manager = generate_test_state_manager();
         let notifier = generate_test_notifier();
-        set_magnification_mode_inner(&app_state, &notifier, MagnificationMode::Lens);
+        set_magnification_mode_inner(&state_manager, &notifier, MagnificationMode::Lens);
         assert_eq!(
-            app_state.load().settings.magnification.mode,
+            state_manager.load().settings.magnification.mode,
             MagnificationMode::Lens
         );
     }
 
     #[test]
     fn set_magnification_mode_wakes_loop() {
-        let app_state = generate_test_app_state();
+        let state_manager = generate_test_state_manager();
         let notifier = generate_test_notifier();
         let flag = notifier.dirty_flag();
         flag.store(false, Ordering::Release);
-        set_magnification_mode_inner(&app_state, &notifier, MagnificationMode::Docked);
+        set_magnification_mode_inner(&state_manager, &notifier, MagnificationMode::Docked);
         assert!(flag.load(Ordering::Acquire));
     }
 
     #[test]
     fn toggle_magnification_returns_new_state() {
-        let app_state = generate_test_app_state();
+        let state_manager = generate_test_state_manager();
         let notifier = generate_test_notifier();
-        assert!(!app_state.load().is_active, "default inactive");
-        let after_first = toggle_magnification_inner(&app_state, &notifier);
+        assert!(!state_manager.load().is_active(), "default inactive");
+        let after_first = toggle_magnification_inner(&state_manager, &notifier);
         assert!(after_first, "first toggle returns true");
-        let after_second = toggle_magnification_inner(&app_state, &notifier);
+        let after_second = toggle_magnification_inner(&state_manager, &notifier);
         assert!(!after_second, "second toggle returns false");
     }
 
-    // ---- Persistence commands -------------------------------------------
-
     #[test]
-    fn save_settings_delegates_to_config() {
-        let app_state = generate_test_app_state();
-        StateManager::new(Arc::clone(&app_state)).update_zoom_level(7.0);
-        let (_dir, config) = generate_test_config();
-        save_settings_inner(&app_state, &config).unwrap();
-        // The manager's cache now holds the saved settings.
-        let guard = config.lock().unwrap();
-        let cached = guard.as_ref().unwrap().settings();
-        assert!((cached.magnification.zoom_level - 7.0).abs() < f32::EPSILON);
-    }
-
-    #[test]
-    fn reset_settings_returns_defaults() {
-        let app_state = generate_test_app_state();
-        StateManager::new(Arc::clone(&app_state)).update_zoom_level(9.0);
-        let (_dir, config) = generate_test_config();
+    fn reset_settings_returns_defaults_and_stays_magnified() {
+        let state_manager = generate_test_state_manager();
         let notifier = generate_test_notifier();
-        let returned = reset_settings_inner(&app_state, &config, &notifier).unwrap();
-        assert_eq!(returned, AppSettings::default(), "reset returns defaults");
-        // Defaults are applied to the live state too.
-        assert_eq!(app_state.load().settings, AppSettings::default());
+        state_manager.update_zoom_level(9.0);
+        state_manager.toggle_magnification();
+
+        let returned = reset_settings_inner(&state_manager, &notifier);
+        let mut expected = AppSettings::default();
+        expected.magnification.enabled = true;
+        assert_eq!(returned, expected);
+        assert_eq!(state_manager.load().settings, expected);
     }
 
     #[test]
     fn reset_settings_wakes_loop() {
-        let app_state = generate_test_app_state();
-        let (_dir, config) = generate_test_config();
+        let state_manager = generate_test_state_manager();
         let notifier = generate_test_notifier();
         let flag = notifier.dirty_flag();
         flag.store(false, Ordering::Release);
-        reset_settings_inner(&app_state, &config, &notifier).unwrap();
+        reset_settings_inner(&state_manager, &notifier);
         assert!(
             flag.load(Ordering::Acquire),
             "reset_settings must wake the loop"
         );
-    }
-
-    #[test]
-    fn save_settings_config_none_errors() {
-        let app_state = generate_test_app_state();
-        let config: Arc<Mutex<Option<ConfigManager>>> = Arc::new(Mutex::new(None));
-        let err = save_settings_inner(&app_state, &config).unwrap_err();
-        assert_eq!(err, CONFIG_UNAVAILABLE);
-    }
-
-    #[test]
-    fn reset_settings_config_none_errors() {
-        let app_state = generate_test_app_state();
-        let config: Arc<Mutex<Option<ConfigManager>>> = Arc::new(Mutex::new(None));
-        let notifier = generate_test_notifier();
-        let err = reset_settings_inner(&app_state, &config, &notifier).unwrap_err();
-        assert_eq!(err, CONFIG_UNAVAILABLE);
     }
 }

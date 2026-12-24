@@ -6,20 +6,12 @@
 //! production paths). GPU errors are stringified at the boundary because wgpu's
 //! error types differ per call site and carry no stable conversion.
 
-use luminos_core::ConfigError;
-
 /// Errors surfaced by the application shell during startup or the run loop.
 #[derive(Debug, thiserror::Error)]
 pub enum AppError {
     /// A Tauri runtime/builder error (window creation, context build, run).
     #[error("Tauri runtime error: {0}")]
     Tauri(#[from] tauri::Error),
-
-    /// Settings persistence failed while seeding the initial state. Non-fatal
-    /// at startup (the app falls back to [`luminos_core::AppState::default`]),
-    /// but retained as a typed variant for callers that choose to surface it.
-    #[error("config error: {0}")]
-    Config(#[from] ConfigError),
 
     /// wgpu device/surface/render failure. Stringified because wgpu error
     /// types vary per call and have no shared `From` target.
@@ -60,18 +52,6 @@ mod tests {
         assert!(
             app_err.to_string().starts_with("Tauri runtime error:"),
             "unexpected display: '{app_err}'"
-        );
-    }
-
-    #[test]
-    fn app_error_from_config_error_maps() {
-        // `ConfigError` mapped via `From` lands in `AppError::Config` so the
-        // startup seam can use `?`.
-        let cfg_err = ConfigError::NoConfigDir;
-        let app_err: AppError = cfg_err.into();
-        assert!(
-            matches!(app_err, AppError::Config(_)),
-            "expected AppError::Config, got {app_err:?}"
         );
     }
 

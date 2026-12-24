@@ -11,6 +11,7 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 
 use crate::state::{ColorFilterType, MagnificationMode, TrackingMode};
+use crate::state_manager::{DEFAULT_ZOOM, MAX_ZOOM, MIN_ZOOM};
 
 // ---------------------------------------------------------------------------
 // Supporting enums (re-exported from luminos-types)
@@ -85,6 +86,9 @@ pub enum ModifierKey {
 /// Magnification-related settings.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 pub struct MagnificationSettings {
+    /// Whether the screen is magnified. Remembered, so that somebody who needs it
+    /// finds it on after a restart (US-4.2).
+    pub enabled: bool,
     /// Zoom level multiplier (1.5 to 20.0).
     pub zoom_level: f32,
     /// Active magnification display mode.
@@ -116,7 +120,8 @@ pub struct MagnificationSettings {
 impl Default for MagnificationSettings {
     fn default() -> Self {
         Self {
-            zoom_level: 2.0,
+            enabled: false,
+            zoom_level: DEFAULT_ZOOM,
             mode: MagnificationMode::FullScreen,
             tracking_mode: TrackingMode::Cursor,
             docked_edge: None,
@@ -270,6 +275,60 @@ impl Default for AppSettings {
     }
 }
 
+impl AppSettings {
+    /// Limits every number to its documented range. The file may hold anything
+    /// (SEC-05), and one number that is infinite or not a number would make the
+    /// control panel refuse all settings, because JSON has no such numbers.
+    #[must_use]
+    pub fn limited_to_ranges(mut self) -> Self {
+        let defaults = Self::default();
+
+        let magnification = &mut self.magnification;
+        magnification.zoom_level =
+            limited(magnification.zoom_level, MIN_ZOOM, MAX_ZOOM, DEFAULT_ZOOM);
+        magnification.docked_size_percent = magnification
+            .docked_size_percent
+            .map(|size| size.clamp(10, 90));
+        magnification.target_fps = magnification.target_fps.clamp(15, 144);
+
+        let filter = &mut self.color_filter;
+        filter.brightness = limited(
+            filter.brightness,
+            -1.0,
+            1.0,
+            defaults.color_filter.brightness,
+        );
+        filter.contrast = limited(filter.contrast, 0.0, 3.0, defaults.color_filter.contrast);
+        filter.color_matrix = filter
+            .color_matrix
+            .filter(|matrix| matrix.iter().all(|value| value.is_finite()));
+
+        let cursor = &mut self.cursor;
+        cursor.cursor_scale = limited(cursor.cursor_scale, 1.0, 4.0, defaults.cursor.cursor_scale);
+        cursor.crosshair_width = cursor.crosshair_width.clamp(1, 10);
+        cursor.halo_radius = cursor.halo_radius.clamp(10, 200);
+
+        let speech = &mut self.speech;
+        speech.speech_rate = limited(speech.speech_rate, 0.5, 3.0, defaults.speech.speech_rate);
+        speech.speech_volume = limited(
+            speech.speech_volume,
+            0.0,
+            1.0,
+            defaults.speech.speech_volume,
+        );
+        self
+    }
+}
+
+/// Limits a number to its range. One that is not finite gets the default.
+fn limited(value: f32, min: f32, max: f32, default: f32) -> f32 {
+    if value.is_finite() {
+        value.clamp(min, max)
+    } else {
+        default
+    }
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
@@ -395,6 +454,7 @@ mod tests {
 
         let settings = AppSettings {
             magnification: MagnificationSettings {
+                enabled: true,
                 zoom_level: 5.0,
                 mode: MagnificationMode::Docked,
                 tracking_mode: TrackingMode::Focus,

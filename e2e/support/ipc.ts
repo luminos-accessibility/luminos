@@ -14,6 +14,9 @@
  * is `T`).
  */
 
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+
 /** The magnification modes, spelled as the engine serializes them. */
 export type MagnificationMode = 'FullScreen' | 'Docked' | 'Lens';
 
@@ -168,4 +171,20 @@ export async function switchToControlPanel(): Promise<void> {
         'no webview rendered the control-panel zoom slider within 30s (control panel never hydrated)',
     },
   );
+}
+
+/**
+ * Reads the settings file of the running app, which `wdio.conf.ts` keeps in a
+ * temporary directory. Empty as long as there is no file.
+ */
+export async function readSettingsFile(): Promise<string> {
+  const configHome = process.env['XDG_CONFIG_HOME'];
+  if (configHome === undefined) {
+    throw new Error('XDG_CONFIG_HOME is not set; wdio.conf.ts sets it');
+  }
+  try {
+    return await readFile(path.join(configHome, 'luminos', 'config.toml'), 'utf8');
+  } catch {
+    return '';
+  }
 }

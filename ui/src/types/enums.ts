@@ -54,6 +54,15 @@ export type LensShape = z.infer<typeof lensShapeSchema>;
 export const modelVariantSchema = z.enum(['Q4', 'Q8', 'Fp16', 'Fp32']);
 export type ModelVariant = z.infer<typeof modelVariantSchema>;
 
+/** What went wrong when the settings were read (`luminos_core::config::LoadProblem`). */
+export const loadProblemSchema = z.enum([
+  'AllReplaced',
+  'SomeReplaced',
+  'NotReadable',
+  'NoDirectory',
+]);
+export type LoadProblem = z.infer<typeof loadProblemSchema>;
+
 /** Hotkey action identifiers (`luminos_core::config::HotkeyAction`). */
 export const hotkeyActionSchema = z.enum([
   'ZoomIn',

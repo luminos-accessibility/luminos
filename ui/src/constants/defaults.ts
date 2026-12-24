@@ -11,6 +11,7 @@ import type { AppSettings } from '../types/settings';
  */
 export const DEFAULT_SETTINGS: AppSettings = {
   magnification: {
+    enabled: false,
     zoom_level: 2.0,
     mode: 'FullScreen',
     tracking_mode: 'Cursor',

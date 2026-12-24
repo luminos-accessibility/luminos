@@ -10,8 +10,8 @@ vi.mock('./ipc/commands');
 vi.mock('./ipc/events');
 
 import { App } from './App';
-import { getCurrentSettings, getFrameTimings } from './ipc/commands';
-import { onModeChanged, onZoomChanged } from './ipc/events';
+import { getCurrentSettings, getFrameTimings, getSettingsStatus } from './ipc/commands';
+import { onModeChanged, onSettingsStatusChanged, onZoomChanged } from './ipc/events';
 
 const mockedGetCurrentSettings = vi.mocked(getCurrentSettings);
 const mockedGetFrameTimings = vi.mocked(getFrameTimings);
@@ -20,6 +20,13 @@ const mockedOnModeChanged = vi.mocked(onModeChanged);
 
 describe('App hydration', () => {
   beforeEach(() => {
+    vi.mocked(getSettingsStatus).mockResolvedValue({
+      path: null,
+      load_problem: null,
+      backup_path: null,
+      is_save_failing: false,
+    });
+    vi.mocked(onSettingsStatusChanged).mockResolvedValue(() => {});
     useSettingsStore.setState({ settings: DEFAULT_SETTINGS, isHydrating: true });
     mockedOnZoomChanged.mockResolvedValue(() => {});
     mockedOnModeChanged.mockResolvedValue(() => {});

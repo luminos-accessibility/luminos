@@ -7,6 +7,7 @@ import {
   hotkeyActionSchema,
   interpolationModeSchema,
   lensShapeSchema,
+  loadProblemSchema,
   magnificationModeSchema,
   modelVariantSchema,
   modifierKeySchema,
@@ -37,6 +38,7 @@ export type KeyBinding = z.infer<typeof keyBindingSchema>;
 
 /** Mirrors `luminos_core::config::schema::MagnificationSettings`. */
 export const magnificationSettingsSchema = z.object({
+  enabled: z.boolean(),
   zoom_level: z.number().min(ZOOM_MIN).max(ZOOM_MAX),
   mode: magnificationModeSchema,
   tracking_mode: trackingModeSchema,
@@ -107,6 +109,15 @@ export const appSettingsSchema = z.object({
   show_panel_on_start: z.boolean(),
 });
 export type AppSettings = z.infer<typeof appSettingsSchema>;
+
+/** Mirrors `luminos_app::settings::SettingsStatus`. */
+export const settingsStatusSchema = z.object({
+  path: z.string().nullable(),
+  load_problem: loadProblemSchema.nullable(),
+  backup_path: z.string().nullable(),
+  is_save_failing: z.boolean(),
+});
+export type SettingsStatus = z.infer<typeof settingsStatusSchema>;
 
 /**
  * `FrameTimingSummary` Zod schema.

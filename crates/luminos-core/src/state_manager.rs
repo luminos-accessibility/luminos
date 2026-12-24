@@ -11,6 +11,7 @@ use std::sync::Arc;
 use arc_swap::ArcSwap;
 use luminos_types::{MagnificationMode, ScreenPoint};
 
+use crate::config::SaveTrigger;
 use crate::config::schema::AppSettings;
 use crate::state::AppState;
 
@@ -28,17 +29,31 @@ pub const DEFAULT_ZOOM: f32 = 2.0;
 /// [`load()`](Self::load) every frame; input/control threads write via
 /// the `update_*()` methods.
 ///
-/// The `StateManager` does **not** own or call `EventLoopProxy`. The caller
-/// is responsible for sending wake events after state mutations.
+/// The caller wakes the event loop after a change. The settings file needs no such
+/// care: with a trigger, every change of a setting asks for it to be saved.
 #[derive(Clone)]
 pub struct StateManager {
     state: Arc<ArcSwap<AppState>>,
+    save_trigger: Option<SaveTrigger>,
 }
 
 impl StateManager {
-    /// Creates a new state manager wrapping the given shared state.
+    /// Creates a state manager whose changes are not saved.
+    #[must_use]
     pub fn new(state: Arc<ArcSwap<AppState>>) -> Self {
-        Self { state }
+        Self {
+            state,
+            save_trigger: None,
+        }
+    }
+
+    /// Creates a state manager that asks for every changed setting to be saved.
+    #[must_use]
+    pub fn with_trigger(state: Arc<ArcSwap<AppState>>, trigger: SaveTrigger) -> Self {
+        Self {
+            state,
+            save_trigger: Some(trigger),
+        }
     }
 
     /// Returns a lock-free guard to the current application state.
@@ -68,67 +83,50 @@ impl StateManager {
         });
     }
 
-    /// Updates the zoom level via read-copy-update.
+    /// Changes the settings via read-copy-update and asks for them to be saved.
     ///
-    /// Clamps the value to the valid range \[`MIN_ZOOM`, `MAX_ZOOM`\].
+    /// `change` can run more than once, when another thread writes at the same time.
+    fn change_settings(&self, change: impl Fn(&mut AppSettings)) {
+        self.state.rcu(|current| {
+            let mut new_state = (**current).clone();
+            change(&mut new_state.settings);
+            new_state
+        });
+        if let Some(trigger) = &self.save_trigger {
+            trigger.settings_changed();
+        }
+    }
+
+    /// Sets the zoom level, limited to \[`MIN_ZOOM`, `MAX_ZOOM`\].
     pub fn update_zoom_level(&self, level: f32) {
         let clamped = level.clamp(MIN_ZOOM, MAX_ZOOM);
-        self.state.rcu(|current| {
-            let mut new_state = (**current).clone();
-            new_state.settings.magnification.zoom_level = clamped;
-            new_state
-        });
+        self.change_settings(|settings| settings.magnification.zoom_level = clamped);
     }
 
-    /// Toggles magnification on/off via read-copy-update.
+    /// Turns magnification on or off.
     pub fn toggle_magnification(&self) {
-        self.state.rcu(|current| {
-            let mut new_state = (**current).clone();
-            new_state.is_active = !new_state.is_active;
-            new_state
+        self.change_settings(|settings| {
+            settings.magnification.enabled = !settings.magnification.enabled;
         });
     }
 
-    /// Resets zoom level to the default ([`DEFAULT_ZOOM`]) via read-copy-update.
+    /// Sets the zoom level to the default ([`DEFAULT_ZOOM`]).
     pub fn reset_zoom(&self) {
-        self.state.rcu(|current| {
-            let mut new_state = (**current).clone();
-            new_state.settings.magnification.zoom_level = DEFAULT_ZOOM;
-            new_state
-        });
+        self.change_settings(|settings| settings.magnification.zoom_level = DEFAULT_ZOOM);
     }
 
-    /// Sets the active magnification display mode via read-copy-update.
-    ///
-    /// Writes `settings.magnification.mode`, leaving all other settings and
-    /// transient runtime fields untouched. The render thread observes the new
-    /// mode on its next [`load()`](Self::load) call. Used by the
-    /// `set_magnification_mode` IPC command.
+    /// Sets the active magnification display mode.
     pub fn set_magnification_mode(&self, mode: MagnificationMode) {
-        self.state.rcu(|current| {
-            let mut new_state = (**current).clone();
-            new_state.settings.magnification.mode = mode;
-            new_state
-        });
+        self.change_settings(|settings| settings.magnification.mode = mode);
     }
 
-    /// Replaces the entire [`AppSettings`] sub-struct via read-copy-update.
-    ///
-    /// Transient runtime fields (`is_active`, `mouse_position`, `viewport`,
-    /// `tts_status`, …) are preserved — only [`AppState::settings`] is swapped.
-    /// Used by the `reset_settings` IPC command to apply defaults returned by
-    /// `ConfigManager::reset` to the live state.
-    ///
-    /// The closure clones `settings` on each invocation because `rcu` may
-    /// re-run its update closure under contention. Takes `&AppSettings` (rather
-    /// than by value) so the caller — which also returns the owned defaults to
-    /// the webview — does not pay an extra clone at the call site (clippy
-    /// `needless_pass_by_value`).
-    pub fn replace_settings(&self, settings: &AppSettings) {
-        self.state.rcu(|current| {
-            let mut new_state = (**current).clone();
-            new_state.settings = settings.clone();
-            new_state
+    /// Returns every setting to its default, except whether the screen is magnified:
+    /// a reset must not take the picture away from somebody who needs it.
+    pub fn reset_settings(&self) {
+        self.change_settings(|settings| {
+            let enabled = settings.magnification.enabled;
+            *settings = AppSettings::default();
+            settings.magnification.enabled = enabled;
         });
     }
 }
@@ -155,7 +153,7 @@ mod tests {
         let mgr = generate_test_state_manager();
         let guard = mgr.load();
         let state: &AppState = &guard;
-        assert!(!state.is_active);
+        assert!(!state.is_active());
     }
 
     #[test]
@@ -241,10 +239,13 @@ mod tests {
         let mgr = generate_test_state_manager();
         // Default is false, so first toggle to true, then toggle to false
         mgr.toggle_magnification();
-        assert!(mgr.load().is_active, "should be active after first toggle");
+        assert!(
+            mgr.load().is_active(),
+            "should be active after first toggle"
+        );
         mgr.toggle_magnification();
         assert!(
-            !mgr.load().is_active,
+            !mgr.load().is_active(),
             "should be inactive after second toggle"
         );
     }
@@ -252,18 +253,18 @@ mod tests {
     #[test]
     fn state_manager_toggle_magnification_off_to_on() {
         let mgr = generate_test_state_manager();
-        assert!(!mgr.load().is_active, "default should be inactive");
+        assert!(!mgr.load().is_active(), "default should be inactive");
         mgr.toggle_magnification();
-        assert!(mgr.load().is_active, "should be active after toggle");
+        assert!(mgr.load().is_active(), "should be active after toggle");
     }
 
     #[test]
     fn state_manager_toggle_magnification_double_toggle() {
         let mgr = generate_test_state_manager();
-        let original = mgr.load().is_active;
+        let original = mgr.load().is_active();
         mgr.toggle_magnification();
         mgr.toggle_magnification();
-        assert_eq!(mgr.load().is_active, original);
+        assert_eq!(mgr.load().is_active(), original);
     }
 
     #[test]
@@ -286,12 +287,12 @@ mod tests {
         mgr.reset_zoom();
         let guard = mgr.load();
         assert!(
-            guard.is_active,
+            guard.is_active(),
             "is_active should be preserved after reset_zoom"
         );
     }
 
-    // set_magnification_mode, replace_settings
+    // set_magnification_mode, reset_settings
 
     #[test]
     fn state_manager_set_magnification_mode_writes_mode() {
@@ -323,47 +324,23 @@ mod tests {
             (guard.settings.magnification.zoom_level - 7.0).abs() < f32::EPSILON,
             "zoom_level should be preserved across a mode write"
         );
-        assert!(guard.is_active, "is_active should be preserved");
+        assert!(guard.is_active(), "is_active should be preserved");
     }
 
     #[test]
-    fn state_manager_replace_settings_replaces_whole_settings() {
-        use crate::config::schema::AppSettings;
-        use luminos_types::MagnificationMode;
+    fn state_manager_reset_settings_keeps_the_screen_magnified() {
         let mgr = generate_test_state_manager();
-
-        let mut replacement = AppSettings::default();
-        replacement.magnification.zoom_level = 9.0;
-        replacement.magnification.mode = MagnificationMode::Docked;
-        replacement.minimize_to_tray = false;
-
-        mgr.replace_settings(&replacement);
-        let guard = mgr.load();
-        assert_eq!(
-            guard.settings, replacement,
-            "replace_settings should overwrite the entire settings sub-struct"
-        );
-    }
-
-    #[test]
-    fn state_manager_replace_settings_preserves_runtime_fields() {
-        use crate::config::schema::AppSettings;
-        let mgr = generate_test_state_manager();
-        // Set a transient runtime field that lives OUTSIDE settings.
         mgr.update_mouse_position(ScreenPoint { x: 123, y: 456 });
-        mgr.toggle_magnification(); // is_active = true (top-level, not in settings)
+        mgr.update_zoom_level(9.0);
+        mgr.set_magnification_mode(MagnificationMode::Docked);
+        mgr.toggle_magnification();
 
-        mgr.replace_settings(&AppSettings::default());
+        mgr.reset_settings();
+        let mut expected = AppSettings::default();
+        expected.magnification.enabled = true;
         let guard = mgr.load();
-        assert_eq!(
-            guard.mouse_position,
-            ScreenPoint { x: 123, y: 456 },
-            "replace_settings must not clobber transient runtime fields"
-        );
-        assert!(
-            guard.is_active,
-            "is_active (top-level runtime field) must be preserved"
-        );
+        assert_eq!(guard.settings, expected);
+        assert_eq!(guard.mouse_position, ScreenPoint { x: 123, y: 456 });
     }
 
     // Send + Sync
@@ -432,7 +409,7 @@ mod tests {
 
             let guard = mgr.load();
             assert!(
-                guard.is_active,
+                guard.is_active(),
                 "toggle should have activated magnification"
             );
             assert!(

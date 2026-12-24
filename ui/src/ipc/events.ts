@@ -1,6 +1,8 @@
 import type { UnlistenFn } from '@tauri-apps/api/event';
 
 import type { MagnificationMode } from '../types/enums';
+import { settingsStatusSchema } from '../types/settings';
+import type { SettingsStatus } from '../types/settings';
 import { events } from './bindings';
 
 /**
@@ -33,4 +35,16 @@ export const onZoomChanged = (callback: (level: number) => void): Promise<Unlist
 export const onModeChanged = (callback: (mode: MagnificationMode) => void): Promise<UnlistenFn> =>
   events.modeChanged.listen((event) => {
     callback(event.payload);
+  });
+
+/**
+ * Subscribes to changes of whether the settings can be saved.
+ * @param callback - Invoked with the new {@link SettingsStatus}.
+ * @returns A promise resolving to the unsubscribe function.
+ */
+export const onSettingsStatusChanged = (
+  callback: (status: SettingsStatus) => void
+): Promise<UnlistenFn> =>
+  events.settingsStatusChanged.listen((event) => {
+    callback(settingsStatusSchema.parse(event.payload));
   });

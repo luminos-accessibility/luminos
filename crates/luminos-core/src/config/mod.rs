@@ -1,15 +1,14 @@
-//! Configuration schema, persistence, and settings types.
+//! The settings: what there is, where they are kept, and when they are saved.
 //!
-//! The [`schema`] module defines [`schema::AppSettings`] and all nested
-//! configuration sub-structs. The [`manager`] module provides
-//! [`ConfigManager`], the on-disk persistence layer that loads and saves
-//! [`schema::AppSettings`] to `config.toml`, and [`error::ConfigError`],
-//! the error type those operations return.
+//! [`schema`] defines [`AppSettings`], [`mod@file`] reads and writes `config.toml`, and
+//! [`saver`] writes it after every change.
 
 pub mod error;
-pub mod manager;
+pub mod file;
+pub mod saver;
 pub mod schema;
 
 pub use error::ConfigError;
-pub use manager::{ConfigManager, seed_initial_state};
+pub use file::{LoadProblem, LoadedSettings, SettingsFile};
+pub use saver::{SaveTrigger, SettingsSaver};
 pub use schema::AppSettings;

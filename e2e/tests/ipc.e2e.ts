@@ -26,11 +26,14 @@ import {
   getEngineMode,
   getEngineZoom,
   getFrameTimings,
+  readSettingsFile,
   switchToControlPanel,
 } from '../support/ipc.js';
 
 /** Default seeded zoom is 2.0; the slider target must differ from it. */
 const TARGET_ZOOM = 8;
+/** Zoom that has to survive a restart. Differs from the default and from the above. */
+const KEPT_ZOOM = 5;
 /** Tolerance for float equality on the zoom round-trip. */
 const ZOOM_EPSILON = 0.01;
 
@@ -115,5 +118,22 @@ describe('Luminos control panel IPC', () => {
     expect(settings.magnification).toBeDefined();
     expect(typeof settings.magnification.zoom_level).toBe('number');
     expect(['FullScreen', 'Docked', 'Lens']).toContain(settings.magnification.mode);
+  });
+
+  // The last test, because it ends the app the others use.
+  it('keeps the zoom level over a restart (US-4.2)', async () => {
+    await driveZoomSlider(KEPT_ZOOM);
+    await browser.waitUntil(
+      async () => (await readSettingsFile()).includes(`zoom_level = ${KEPT_ZOOM}.0`),
+      { timeout: 15_000, timeoutMsg: 'the zoom level never reached the settings file' },
+    );
+
+    // Ends the session, and the app with it, and starts both again.
+    await browser.reloadSession();
+    await switchToControlPanel();
+
+    expect(Math.abs((await getEngineZoom()) - KEPT_ZOOM)).toBeLessThan(ZOOM_EPSILON);
+    const slider = await $('input[type="range"]');
+    expect(Number(await slider.getValue())).toBe(KEPT_ZOOM);
   });
 });

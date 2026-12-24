@@ -341,7 +341,7 @@ mod tests {
         let matcher = HotkeyMatcher::default();
         let notifier = MockNotifier::new();
 
-        assert!(!mgr.load().is_active, "default should be inactive");
+        assert!(!mgr.load().is_active(), "default should be inactive");
 
         let event = InputEvent::KeyEvent {
             code: KeyCode::Key8,
@@ -350,7 +350,7 @@ mod tests {
         };
         InputProcessingTask::dispatch_event(&event, &mgr, &matcher, &notifier);
 
-        assert!(mgr.load().is_active, "should be active after toggle");
+        assert!(mgr.load().is_active(), "should be active after toggle");
         assert_eq!(notifier.count(), 1);
     }
 
@@ -747,7 +747,7 @@ mod integration_tests {
         let notifier = MockNotifier::new();
 
         // Default is_active = false
-        assert!(!mgr_read.load().is_active);
+        assert!(!mgr_read.load().is_active());
 
         let task =
             InputProcessingTask::spawn(rx, mgr, matcher, notifier).expect("spawn should succeed");
@@ -759,7 +759,7 @@ mod integration_tests {
         assert!(status.success());
 
         let found = wait_for_condition(
-            || mgr_read.load().is_active,
+            || mgr_read.load().is_active(),
             Duration::from_millis(500),
             Duration::from_millis(10),
         );

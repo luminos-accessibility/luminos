@@ -15,8 +15,8 @@ import { Shell } from './components/Shell';
 import { MagnificationModeSelector } from './components/magnification/MagnificationModeSelector';
 import { ZoomLevelSlider } from './components/magnification/ZoomLevelSlider';
 import { MagnificationPage } from './pages/MagnificationPage';
-import { getCurrentSettings, getFrameTimings } from './ipc/commands';
-import { onModeChanged, onZoomChanged } from './ipc/events';
+import { getCurrentSettings, getFrameTimings, getSettingsStatus } from './ipc/commands';
+import { onModeChanged, onSettingsStatusChanged, onZoomChanged } from './ipc/events';
 
 const withToasts = (children: ReactNode): JSX.Element => <ToastProvider>{children}</ToastProvider>;
 
@@ -38,6 +38,13 @@ const ToastRaiser = (): JSX.Element => {
  */
 describe('accessibility (axe-core)', () => {
   beforeEach(() => {
+    vi.mocked(getSettingsStatus).mockResolvedValue({
+      path: null,
+      load_problem: null,
+      backup_path: null,
+      is_save_failing: false,
+    });
+    vi.mocked(onSettingsStatusChanged).mockResolvedValue(() => {});
     useSettingsStore.setState({ settings: DEFAULT_SETTINGS, isHydrating: false });
     vi.mocked(getCurrentSettings).mockResolvedValue(DEFAULT_SETTINGS);
     vi.mocked(getFrameTimings).mockResolvedValue({

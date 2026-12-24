@@ -27,13 +27,28 @@ pub struct AppState {
     pub tts_status: TtsStatus,
     /// ID of the active display being magnified.
     pub active_display_id: Option<String>,
-    /// Whether magnification is currently active.
-    pub is_active: bool,
     /// Current mouse cursor position in screen coordinates.
     ///
     /// Updated by the input monitoring thread via
     /// [`StateManager::update_mouse_position()`](crate::state_manager::StateManager::update_mouse_position).
     pub mouse_position: ScreenPoint,
+}
+
+impl AppState {
+    /// The state at the start, with the settings from the file.
+    #[must_use]
+    pub fn with_settings(settings: AppSettings) -> Self {
+        Self {
+            settings,
+            ..Self::default()
+        }
+    }
+
+    /// Whether the screen is magnified.
+    #[must_use]
+    pub fn is_active(&self) -> bool {
+        self.settings.magnification.enabled
+    }
 }
 
 impl Default for AppState {
@@ -48,7 +63,6 @@ impl Default for AppState {
             },
             tts_status: TtsStatus::Idle,
             active_display_id: None,
-            is_active: false,
             mouse_position: ScreenPoint { x: 0, y: 0 },
         }
     }
@@ -152,7 +166,7 @@ mod tests {
 
     #[test]
     fn app_state_default_not_active() {
-        assert!(!AppState::default().is_active);
+        assert!(!AppState::default().is_active());
     }
 
     #[test]

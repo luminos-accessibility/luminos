@@ -4,6 +4,7 @@ import type { JSX } from 'react';
 import { HydrationGate } from './components/HydrationGate';
 import { Shell } from './components/Shell';
 import { DEFAULT_SETTINGS } from './constants/defaults';
+import { useSettingsStatus } from './hooks/useSettingsStatus';
 import { useSettingsStore } from './hooks/useSettingsStore';
 import { ToastProvider, useToast } from './hooks/useToast';
 import { getCurrentSettings } from './ipc/commands';
@@ -23,6 +24,7 @@ const PanelRoot = (): JSX.Element => {
   const setZoomLevel = useSettingsStore((state) => state.setZoomLevel);
   const setMode = useSettingsStore((state) => state.setMode);
   const toast = useToast();
+  useSettingsStatus();
 
   useEffect(() => {
     let isActive = true;

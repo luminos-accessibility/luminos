@@ -422,11 +422,11 @@ mod tests {
         let mgr = generate_test_state_manager();
         // Activate first
         mgr.toggle_magnification();
-        assert!(mgr.load().is_active, "precondition: should be active");
+        assert!(mgr.load().is_active(), "precondition: should be active");
 
         dispatch_hotkey(HotkeyAction::ToggleMagnification, &mgr);
         assert!(
-            !mgr.load().is_active,
+            !mgr.load().is_active(),
             "should be inactive after toggle dispatch"
         );
     }
@@ -434,11 +434,11 @@ mod tests {
     #[test]
     fn hotkey_dispatch_toggle_off_to_on() {
         let mgr = generate_test_state_manager();
-        assert!(!mgr.load().is_active, "precondition: default is inactive");
+        assert!(!mgr.load().is_active(), "precondition: default is inactive");
 
         dispatch_hotkey(HotkeyAction::ToggleMagnification, &mgr);
         assert!(
-            mgr.load().is_active,
+            mgr.load().is_active(),
             "should be active after toggle dispatch"
         );
     }
@@ -559,12 +559,12 @@ mod tests {
         let mgr = generate_test_state_manager();
 
         // Default: is_active=false, zoom=2.0
-        assert!(!mgr.load().is_active);
+        assert!(!mgr.load().is_active());
         assert!((mgr.load().settings.magnification.zoom_level - 2.0).abs() < f32::EPSILON);
 
         // Toggle on
         dispatch_hotkey(HotkeyAction::ToggleMagnification, &mgr);
-        assert!(mgr.load().is_active);
+        assert!(mgr.load().is_active());
 
         // Zoom in: 2.0 -> 3.0
         dispatch_hotkey(HotkeyAction::ZoomIn, &mgr);
@@ -584,11 +584,11 @@ mod tests {
 
         // Toggle off
         dispatch_hotkey(HotkeyAction::ToggleMagnification, &mgr);
-        assert!(!mgr.load().is_active);
+        assert!(!mgr.load().is_active());
 
         // Final state: is_active=false, zoom=2.0
         let final_state = mgr.load();
-        assert!(!final_state.is_active);
+        assert!(!final_state.is_active());
         assert!((final_state.settings.magnification.zoom_level - 2.0).abs() < f32::EPSILON);
     }
 
@@ -605,7 +605,7 @@ mod tests {
         );
 
         dispatch_hotkey(HotkeyAction::ToggleMagnification, &mgr);
-        let after_toggle = mgr.load().is_active;
+        let after_toggle = mgr.load().is_active();
         assert!(
             after_toggle,
             "is_active should be visible immediately after Toggle"

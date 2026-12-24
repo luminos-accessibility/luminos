@@ -132,6 +132,8 @@ body {
   border: 0.0625rem solid CanvasText;
   border-radius: 0.375rem;
   background: Canvas;
+  /* A long path has no spaces to break at. */
+  overflow-wrap: anywhere;
 }
 
 .hydration-gate {

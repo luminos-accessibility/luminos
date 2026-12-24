@@ -5,6 +5,7 @@ import { DEFAULT_SETTINGS } from '../constants/defaults';
 import {
   getCurrentSettings,
   getFrameTimings,
+  getSettingsStatus,
   IpcCommandError,
   resetSettings,
   setMagnificationMode,
@@ -23,6 +24,13 @@ describe('ipc/commands', () => {
       switch (cmd) {
         case 'get_current_settings':
           return DEFAULT_SETTINGS;
+        case 'get_settings_status':
+          return {
+            path: '/c',
+            load_problem: 'NotReadable',
+            backup_path: null,
+            is_save_failing: false,
+          };
         case 'reset_settings':
           return DEFAULT_SETTINGS;
         case 'set_zoom_level':
@@ -65,6 +73,10 @@ describe('ipc/commands', () => {
     const summary = await getFrameTimings();
     expect(summary.p99Ms).toBe(14.2);
     expect(summary.targetFps).toBe(60);
+  });
+
+  test('get_settings_status_returns_parsed_status', async () => {
+    await expect(getSettingsStatus()).resolves.toMatchObject({ load_problem: 'NotReadable' });
   });
 
   test('reset_settings_returns_parsed_defaults', async () => {

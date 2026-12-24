@@ -4,27 +4,30 @@
 //! command and the run-loop closure can reach the live application state, the
 //! persistence layer, and the wake mechanism.
 
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use arc_swap::ArcSwap;
-use luminos_core::{AppState, ConfigManager};
+use luminos_core::{AppState, SettingsSaver, StateManager};
 #[cfg(target_os = "linux")]
 use luminos_platform::linux_x11::X11WindowManager;
 
 use crate::notifier::AppNotifier;
+use crate::settings::{Settings, SettingsStatus};
 
 /// Shared application handle registered as Tauri managed state.
 ///
 /// The render path reads `app_state` lock-free every redraw via
-/// [`ArcSwap::load`]; mutations go through `luminos_core::StateManager`.
-/// `config` is `Option` because startup falls back to defaults when no config
-/// directory is resolvable.
+/// [`ArcSwap::load`]; mutations go through `state_manager`.
 pub struct LuminosHandle {
     /// Live application state. Read lock-free on the render path.
     pub app_state: Arc<ArcSwap<AppState>>,
-    /// Persistence layer; `None` when settings could not be seeded from disk.
-    /// Behind a `Mutex` because config access is brief and off the render path.
-    pub config: Arc<Mutex<Option<ConfigManager>>>,
+    /// Changes the application state, and has changed settings saved. Everybody who
+    /// writes the state uses a clone of this one.
+    pub state_manager: StateManager,
+    /// What the control panel has to tell the user about the settings file.
+    pub(crate) settings_status: Arc<Mutex<SettingsStatus>>,
+    /// Saves the settings until [`Self::finish_saving`] ends it.
+    settings_saver: Mutex<Option<SettingsSaver>>,
     /// Wake mechanism handed to background threads.
     pub notifier: AppNotifier,
     /// Tauri app handle for emitting events and window control.
@@ -72,15 +75,17 @@ fn zeroed_frame_timing_summary() -> luminos_gpu::FrameTimingSummary {
 impl LuminosHandle {
     /// Constructs the handle from its parts.
     #[must_use]
-    pub fn new(
+    pub(crate) fn new(
         app_state: Arc<ArcSwap<AppState>>,
-        config: Option<ConfigManager>,
+        settings: Settings,
         notifier: AppNotifier,
         app: tauri::AppHandle,
     ) -> Self {
         Self {
             app_state,
-            config: Arc::new(Mutex::new(config)),
+            state_manager: settings.state_manager,
+            settings_status: settings.status,
+            settings_saver: Mutex::new(settings.saver),
             notifier,
             app,
             frame_timings: Arc::new(Mutex::new(zeroed_frame_timing_summary())),
@@ -88,6 +93,19 @@ impl LuminosHandle {
             window_manager: Arc::new(Mutex::new(None)),
             #[cfg(target_os = "linux")]
             tray: Arc::new(Mutex::new(None)),
+        }
+    }
+
+    /// Saves what is not saved yet and ends the thread that does it. Called once, at
+    /// the end of the program.
+    pub(crate) fn finish_saving(&self) {
+        let saver = self
+            .settings_saver
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take();
+        if let Some(saver) = saver {
+            saver.finish();
         }
     }
 
@@ -163,37 +181,7 @@ impl LuminosHandle {
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
-    use std::sync::atomic::{AtomicBool, Ordering};
-
-    use luminos_core::StateManager;
-
     use super::*;
-    use crate::notifier::AppNotifier;
-
-    #[test]
-    fn handle_holds_real_app_state() {
-        // Construct the state half of the handle without a Tauri runtime: the
-        // `app: AppHandle` field needs a live app, so this test exercises the
-        // `Arc<ArcSwap<AppState>>` + `config` seam directly (the full handle is
-        // covered by the subprocess `managed_state` probe).
-        let app_state = Arc::new(ArcSwap::from_pointee(AppState::default()));
-        let config: Arc<Mutex<Option<ConfigManager>>> = Arc::new(Mutex::new(None));
-        let notifier = AppNotifier::new(Arc::new(AtomicBool::new(false)));
-
-        // The render path reads through ArcSwap; assert the seeded defaults.
-        let manager = StateManager::new(Arc::clone(&app_state));
-        let loaded = manager.load();
-        let expected = AppState::default().settings.magnification.zoom_level;
-        assert!(
-            (loaded.settings.magnification.zoom_level - expected).abs() < f32::EPSILON,
-            "expected seeded default zoom '{expected}'"
-        );
-        assert!(
-            config.lock().unwrap().is_none(),
-            "config should be None when nothing was seeded (NoConfigDir)"
-        );
-        let _ = notifier.dirty_flag();
-    }
 
     #[test]
     fn handle_app_state_is_shared_with_state_manager() {
@@ -209,16 +197,6 @@ mod tests {
             (via_handle.settings.magnification.zoom_level - 4.0).abs() < f32::EPSILON,
             "handle's ArcSwap should observe the StateManager write"
         );
-    }
-
-    #[test]
-    fn handle_config_flag_round_trips() {
-        let config: Arc<Mutex<Option<ConfigManager>>> = Arc::new(Mutex::new(None));
-        assert!(config.lock().unwrap().is_none());
-        let flag = Arc::new(AtomicBool::new(false));
-        assert!(!flag.load(Ordering::Acquire));
-        flag.store(true, Ordering::Release);
-        assert!(flag.load(Ordering::Acquire));
     }
 
     // The frame-timing slot the render loop writes and `get_frame_timings`

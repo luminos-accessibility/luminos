@@ -81,8 +81,7 @@ pollster = { workspace = true, optional = true }
 x11rb = { workspace = true, optional = true }
 libc = { workspace = true, optional = true }
 
-# Test-only: temp-dir ConfigManager fixtures for the unit tests of the IPC
-# commands that save and reset settings.
+# Test-only: temporary directories for settings files, sockets and the generated bindings.
 [dev-dependencies]
 tempfile = { workspace = true }
 

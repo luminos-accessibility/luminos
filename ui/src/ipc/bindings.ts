@@ -21,18 +21,22 @@ export const commands = {
 	setMagnificationMode: (mode: MagnificationMode) => typedError<null, string>(__TAURI_INVOKE("set_magnification_mode", { mode })),
 	/**  Toggles magnification, wakes the loop, and returns the new active state. */
 	toggleMagnification: () => typedError<boolean, string>(__TAURI_INVOKE("toggle_magnification")),
-	/**  Persists the current settings to `config.toml`. */
-	saveSettings: () => typedError<null, string>(__TAURI_INVOKE("save_settings")),
 	/**
-	 *  Resets settings to defaults, applies them to the live state, and returns the
-	 *  defaults.
+	 *  Returns every setting to its default, except whether the screen is magnified, and
+	 *  returns the new settings.
 	 */
 	resetSettings: () => typedError<AppSettings, string>(__TAURI_INVOKE("reset_settings")).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,color_filter:({...v.data.color_filter,color_matrix:v.data.color_filter.color_matrix==null?v.data.color_filter.color_matrix:v.data.color_filter.color_matrix.map(i=>i)})}) } : v) as typeof v)),
+	/**
+	 *  Returns what the user has to know about the settings file. The control panel asks
+	 *  once it is loaded, because an event sent before that would be lost.
+	 */
+	getSettingsStatus: () => typedError<SettingsStatus, string>(__TAURI_INVOKE("get_settings_status")),
 };
 
 /** Events */
 export const events = {
 	modeChanged: makeEvent<ModeChangedEvent>("mode_changed"),
+	settingsStatusChanged: makeEvent<SettingsStatusChangedEvent>("settings_status_changed"),
 	zoomChanged: makeEvent<ZoomChangedEvent>("zoom_changed"),
 };
 
@@ -201,6 +205,17 @@ export type LensShape =
 /**  Elliptical lens boundary. */
 "Ellipse";
 
+/**  What went wrong while the settings were read. */
+export type LoadProblem = 
+/**  Nothing in the file made sense. Every setting has its default. */
+"AllReplaced" | 
+/**  Some values made no sense. They have their defaults, the others are kept. */
+"SomeReplaced" | 
+/**  The file is there but cannot be read. It is left alone, so nothing is saved. */
+"NotReadable" | 
+/**  The system names no directory for settings, so nothing is saved. */
+"NoDirectory";
+
 /**  Screen magnification display mode. */
 export type MagnificationMode = 
 /**  Entire screen is magnified; overlay covers full display. */
@@ -212,6 +227,11 @@ export type MagnificationMode =
 
 /**  Magnification-related settings. */
 export type MagnificationSettings = {
+	/**
+	 *  Whether the screen is magnified. Remembered, so that somebody who needs it
+	 *  finds it on after a restart (US-4.2).
+	 */
+	enabled: boolean,
 	/**  Zoom level multiplier (1.5 to 20.0). */
 	zoom_level: number,
 	/**  Active magnification display mode. */
@@ -282,6 +302,27 @@ export type PresentMode =
 "LowLatency" | 
 /**  Immediate, uncapped FPS for diagnostics. */
 "Performance";
+
+/**
+ *  What the user has to know about the settings file (NFR-06, A11Y-04.2). The control
+ *  panel puts it into words.
+ */
+export type SettingsStatus = {
+	/**  Where the settings are kept, if the system has a place for them. */
+	path: string | null,
+	/**  What went wrong when they were read at the start. */
+	load_problem: LoadProblem | null,
+	/**  Where a damaged file was copied to. */
+	backup_path: string | null,
+	/**  Changes cannot be saved at the moment. */
+	is_save_failing: boolean,
+};
+
+/**
+ *  Emitted when saving the settings begins to fail and when it works again. Wire name:
+ *  `settings_status_changed`; generated TS object key: `events.settingsStatusChanged`.
+ */
+export type SettingsStatusChangedEvent = SettingsStatus;
 
 /**  Speech / TTS configuration. */
 export type SpeechSettings = {

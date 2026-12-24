@@ -13,7 +13,9 @@ pub mod state;
 pub mod state_manager;
 
 pub use config::schema::AppSettings;
-pub use config::{ConfigError, ConfigManager, seed_initial_state};
+pub use config::{
+    ConfigError, LoadProblem, LoadedSettings, SaveTrigger, SettingsFile, SettingsSaver,
+};
 pub use error::LuminosError;
 pub use event::LuminosEvent;
 pub use hotkeys::HotkeyMatcher;

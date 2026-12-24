@@ -1,17 +1,11 @@
 //! Configuration persistence errors.
 //!
-//! Defines [`ConfigError`], the error type returned by [`ConfigManager`]
-//! load/save/reset operations.
-//!
-//! [`ConfigManager`]: crate::config::ConfigManager
+//! Defines [`ConfigError`], which finding and writing the settings file return.
 
-/// Errors raised while loading, saving, or resetting persisted configuration.
+/// Errors raised while finding or saving the settings file.
 ///
-/// Deserialize/parse failures are deliberately **not** represented here:
-/// [`ConfigManager::load`] recovers a corrupt file to defaults rather than
-/// surfacing a hard error, so a damaged file never blocks startup (US-4.2).
-///
-/// [`ConfigManager::load`]: crate::config::ConfigManager::load
+/// Reading is not among them: a file that cannot be read gives the defaults and a
+/// [`LoadProblem`](crate::config::LoadProblem), and never stops the start (US-4.2).
 #[derive(Debug, thiserror::Error)]
 pub enum ConfigError {
     /// A filesystem operation (read, write, rename, sync, permissions) failed.

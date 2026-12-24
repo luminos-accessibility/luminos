@@ -25,16 +25,16 @@ use std::time::Duration;
 
 use common::{RunningApp, TestDisplay};
 
-/// Env that seeds `is_active=true` so the magnify path runs without first
-/// toggling via input (the input path is exercised separately).
-const FORCE_ACTIVE: (&str, &str) = ("LUMINOS_FORCE_ACTIVE", "1");
+/// Settings of somebody who left magnification on, so that the magnify path runs
+/// without a shortcut (the input path is exercised separately).
+const MAGNIFIED: &str = "[settings.magnification]\nenabled = true\n";
 /// Env that logs the live `AppState` on change (`state mouse=... zoom=... active=...`).
 const LOG_STATE: (&str, &str) = ("LUMINOS_LOG_STATE", "1");
 
 /// Spawns the app and waits until the input pipeline is ready, returning the
 /// running app. Returns `None` (skip) if the display or app can't start.
-fn spawn_ready(display: &str, extra_env: &[(&str, &str)]) -> Option<RunningApp> {
-    let app = match RunningApp::spawn(display, extra_env) {
+fn spawn_ready(display: &str, settings: &str, extra_env: &[(&str, &str)]) -> Option<RunningApp> {
+    let app = match RunningApp::spawn_with_settings(display, settings, extra_env) {
         Ok(app) => app,
         Err(e) => {
             eprintln!("SKIP: could not spawn app: {e}");
@@ -67,7 +67,7 @@ fn live_magnification_capture_path_wired() {
     let Some(display) = TestDisplay::launch() else {
         return;
     };
-    let Some(mut app) = spawn_ready(&display.display, &[FORCE_ACTIVE]) else {
+    let Some(mut app) = spawn_ready(&display.display, MAGNIFIED, &[]) else {
         return;
     };
 
@@ -106,7 +106,7 @@ fn live_cursor_moves_viewport() {
     let Some(display) = TestDisplay::launch() else {
         return;
     };
-    let Some(mut app) = spawn_ready(&display.display, &[FORCE_ACTIVE, LOG_STATE]) else {
+    let Some(mut app) = spawn_ready(&display.display, MAGNIFIED, &[LOG_STATE]) else {
         return;
     };
 
@@ -141,7 +141,7 @@ fn live_zoom_change_reflected_next_frame() {
     let Some(display) = TestDisplay::launch() else {
         return;
     };
-    let Some(mut app) = spawn_ready(&display.display, &[FORCE_ACTIVE, LOG_STATE]) else {
+    let Some(mut app) = spawn_ready(&display.display, MAGNIFIED, &[LOG_STATE]) else {
         return;
     };
 
@@ -172,8 +172,8 @@ fn live_hotkeys_drive_state() {
     let Some(display) = TestDisplay::launch() else {
         return;
     };
-    // Do NOT force-active: this also verifies the toggle hotkey flips is_active.
-    let Some(mut app) = spawn_ready(&display.display, &[LOG_STATE]) else {
+    // Starts with magnification off: this also verifies that the shortcut turns it on.
+    let Some(mut app) = spawn_ready(&display.display, "", &[LOG_STATE]) else {
         return;
     };
     let disp = display.display.clone();

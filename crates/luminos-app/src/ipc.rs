@@ -1,4 +1,4 @@
-//! `tauri-specta` IPC handler: collects the seven commands and the two
+//! `tauri-specta` IPC handler: collects the seven commands and the three
 //! engine->panel events, and (in debug builds) exports the TypeScript bindings
 //! to `ui/src/ipc/bindings.ts`.
 //!
@@ -17,7 +17,7 @@
 
 use tauri_specta::{Builder, collect_commands, collect_events};
 
-use crate::events::{ModeChangedEvent, ZoomChangedEvent};
+use crate::events::{ModeChangedEvent, SettingsStatusChangedEvent, ZoomChangedEvent};
 use crate::tauri_commands;
 
 /// Builds the `tauri-specta` [`Builder`] holding the whole IPC surface.
@@ -43,10 +43,14 @@ pub(crate) fn build_ipc_handler() -> Builder<tauri::Wry> {
             tauri_commands::set_zoom_level,
             tauri_commands::set_magnification_mode,
             tauri_commands::toggle_magnification,
-            tauri_commands::save_settings,
             tauri_commands::reset_settings,
+            tauri_commands::get_settings_status,
         ])
-        .events(collect_events![ZoomChangedEvent, ModeChangedEvent])
+        .events(collect_events![
+            ZoomChangedEvent,
+            ModeChangedEvent,
+            SettingsStatusChangedEvent
+        ])
         .semantic_types(
             specta_typescript::semantic::Configuration::default().enable_lossless_floats(),
         )
@@ -128,8 +132,8 @@ mod tests {
             "set_zoom_level",
             "set_magnification_mode",
             "toggle_magnification",
-            "save_settings",
             "reset_settings",
+            "get_settings_status",
         ] {
             assert!(
                 generated.contains(cmd),
