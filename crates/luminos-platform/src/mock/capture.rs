@@ -221,7 +221,7 @@ mod tests {
         capture.set_excluded_windows(&[42, 99]);
         assert_eq!(capture.excluded_window_ids(), &[42, 99]);
         capture.set_excluded_windows(&[]);
-        assert!(capture.excluded_window_ids().is_empty());
+        assert_eq!(capture.excluded_window_ids(), &[] as &[u64]);
     }
 
     #[test]

@@ -121,8 +121,7 @@ impl GpuTestHarness {
 
     /// Renders a source texture through the magnification pipeline and reads
     /// back the output pixels.
-    #[allow(clippy::unused_async)]
-    async fn render_and_readback(
+    fn render_and_readback(
         &self,
         source_width: u32,
         source_height: u32,
@@ -281,17 +280,15 @@ async fn shader_bilinear_solid_red_rgba() {
     };
 
     let source_data = solid_color_pixels(64, 64, 255, 0, 0, 255);
-    let pixels = harness
-        .render_and_readback(
-            64,
-            64,
-            &source_data,
-            128,
-            128,
-            0.0,
-            InterpolationMethod::Bilinear,
-        )
-        .await;
+    let pixels = harness.render_and_readback(
+        64,
+        64,
+        &source_data,
+        128,
+        128,
+        0.0,
+        InterpolationMethod::Bilinear,
+    );
 
     // Verify output pixels are red (allow tolerance for sRGB conversion).
     // sRGB textures linearize on read and re-encode on write, so values
@@ -322,17 +319,15 @@ async fn shader_bilinear_solid_blue_bgra_swizzle() {
     // This means blue is in the R channel position when interpreted as RGBA.
     // With is_bgra=1.0, the shader swizzles R<->B, so output should be blue.
     let source_data = solid_color_pixels(64, 64, 255, 0, 0, 255);
-    let pixels = harness
-        .render_and_readback(
-            64,
-            64,
-            &source_data,
-            128,
-            128,
-            1.0,
-            InterpolationMethod::Bilinear,
-        )
-        .await;
+    let pixels = harness.render_and_readback(
+        64,
+        64,
+        &source_data,
+        128,
+        128,
+        1.0,
+        InterpolationMethod::Bilinear,
+    );
 
     // After swizzle: what was R (255) becomes B, what was B (0) becomes R.
     let total_pixels = 128 * 128;
@@ -361,17 +356,15 @@ async fn shader_bilinear_1_5x_zoom_no_artifacts() {
 
     // Green source, 1.5x zoom (86x86 source -> 128x128 output).
     let source_data = solid_color_pixels(86, 86, 0, 255, 0, 255);
-    let pixels = harness
-        .render_and_readback(
-            86,
-            86,
-            &source_data,
-            128,
-            128,
-            0.0,
-            InterpolationMethod::Bilinear,
-        )
-        .await;
+    let pixels = harness.render_and_readback(
+        86,
+        86,
+        &source_data,
+        128,
+        128,
+        0.0,
+        InterpolationMethod::Bilinear,
+    );
 
     // Verify no black pixels (artifact detection).
     let total_pixels = 128 * 128;
@@ -397,17 +390,15 @@ async fn shader_bilinear_20x_zoom_no_artifacts() {
 
     // Small source (8x8) rendered to larger output (128x128) = ~16x zoom.
     let source_data = solid_color_pixels(8, 8, 0, 0, 255, 255);
-    let pixels = harness
-        .render_and_readback(
-            8,
-            8,
-            &source_data,
-            128,
-            128,
-            0.0,
-            InterpolationMethod::Bilinear,
-        )
-        .await;
+    let pixels = harness.render_and_readback(
+        8,
+        8,
+        &source_data,
+        128,
+        128,
+        0.0,
+        InterpolationMethod::Bilinear,
+    );
 
     // Verify output is filled with blue (no black artifacts).
     let total_pixels = 128 * 128;
@@ -431,17 +422,15 @@ async fn shader_bicubic_solid_red_rgba() {
     };
 
     let source_data = solid_color_pixels(64, 64, 255, 0, 0, 255);
-    let pixels = harness
-        .render_and_readback(
-            64,
-            64,
-            &source_data,
-            128,
-            128,
-            0.0,
-            InterpolationMethod::Bicubic,
-        )
-        .await;
+    let pixels = harness.render_and_readback(
+        64,
+        64,
+        &source_data,
+        128,
+        128,
+        0.0,
+        InterpolationMethod::Bicubic,
+    );
 
     let total_pixels = 128 * 128;
     for i in 0..total_pixels {
@@ -466,17 +455,15 @@ async fn shader_bicubic_solid_blue_bgra_swizzle() {
     };
 
     let source_data = solid_color_pixels(64, 64, 255, 0, 0, 255);
-    let pixels = harness
-        .render_and_readback(
-            64,
-            64,
-            &source_data,
-            128,
-            128,
-            1.0,
-            InterpolationMethod::Bicubic,
-        )
-        .await;
+    let pixels = harness.render_and_readback(
+        64,
+        64,
+        &source_data,
+        128,
+        128,
+        1.0,
+        InterpolationMethod::Bicubic,
+    );
 
     let total_pixels = 128 * 128;
     for i in 0..total_pixels {
@@ -513,29 +500,25 @@ async fn shader_bicubic_edge_quality() {
     let out_width: u32 = 128;
     let out_height: u32 = 128;
 
-    let bilinear_pixels = harness
-        .render_and_readback(
-            src_width,
-            src_height,
-            &source_data,
-            out_width,
-            out_height,
-            0.0,
-            InterpolationMethod::Bilinear,
-        )
-        .await;
+    let bilinear_pixels = harness.render_and_readback(
+        src_width,
+        src_height,
+        &source_data,
+        out_width,
+        out_height,
+        0.0,
+        InterpolationMethod::Bilinear,
+    );
 
-    let bicubic_pixels = harness
-        .render_and_readback(
-            src_width,
-            src_height,
-            &source_data,
-            out_width,
-            out_height,
-            0.0,
-            InterpolationMethod::Bicubic,
-        )
-        .await;
+    let bicubic_pixels = harness.render_and_readback(
+        src_width,
+        src_height,
+        &source_data,
+        out_width,
+        out_height,
+        0.0,
+        InterpolationMethod::Bicubic,
+    );
 
     // Count the number of "intermediate" gray pixels at the edge region.
     // The edge in the output is around x = out_width/2 (column 64).
@@ -590,17 +573,15 @@ async fn fullscreen_triangle_covers_viewport() {
     }
 
     let out_size: u32 = 64;
-    let pixels = harness
-        .render_and_readback(
-            src_size,
-            src_size,
-            &source_data,
-            out_size,
-            out_size,
-            0.0,
-            InterpolationMethod::Bilinear,
-        )
-        .await;
+    let pixels = harness.render_and_readback(
+        src_size,
+        src_size,
+        &source_data,
+        out_size,
+        out_size,
+        0.0,
+        InterpolationMethod::Bilinear,
+    );
 
     // Check corner pixels (with tolerance for interpolation and sRGB conversion).
     let tolerance: i32 = 40; // sRGB gamma curve can shift values significantly
