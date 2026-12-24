@@ -445,17 +445,17 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
-      # webkit2gtk-4.1 + libsoup-3.0 build `luminos-app`; webkit2gtk-driver ships
-      # the WebKitWebDriver binary tauri-driver proxies; libayatana-appindicator3
-      # is the library the app's tray icon needs; xvfb + picom provide the
-      # headless display + compositor.
+      # webkit2gtk-4.1 + libsoup-3.0 build `luminos-app`; webkitgtk-webdriver ships
+      # the WebKitWebDriver binary tauri-driver proxies (Ubuntu before 26.04 calls
+      # it webkit2gtk-driver); libayatana-appindicator3 is the library the app's
+      # tray icon needs; xvfb + picom provide the headless display + compositor.
       - name: Install system dependencies
         run: >
           sudo apt-get update && sudo apt-get install -y
           libwebkit2gtk-4.1-dev
           libsoup-3.0-dev
           libjavascriptcoregtk-4.1-dev
-          webkit2gtk-driver
+          webkitgtk-webdriver
           libayatana-appindicator3-dev
           xvfb
           picom
