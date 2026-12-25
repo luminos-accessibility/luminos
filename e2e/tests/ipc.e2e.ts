@@ -7,9 +7,10 @@
  * ArcSwap) is verified, which is the purpose of the `tauri-driver` job.
  *
  * Determinism: the tests wait for a condition (`browser.waitUntil` and the
- * `waitFor*` commands), never for a fixed time. Selectors are role/name based
- * (`aria/...`) or value-based — never the slider's `aria-labelledby`, which is a
- * dynamic React `useId()`.
+ * `waitFor*` commands), never for a fixed time. Selectors go by the element's
+ * type or value, and match exactly one element: WebdriverIO refuses more than one.
+ * `aria/Zoom level` finds the slider and its label, and the slider's
+ * `aria-labelledby` is a dynamic React `useId()`.
  *
  * What this cannot show: under headless software GL the overlay never presents a
  * frame, so frame timings stay 0. The timing test therefore asserts that the P99
@@ -47,7 +48,7 @@ describe('Luminos control panel IPC', () => {
 
     // Wait until the React control panel has hydrated: the zoom slider is the
     // canonical "UI is interactive" signal (it renders after hydration).
-    const slider = await $('aria/Zoom level');
+    const slider = await $('input[type="range"]');
     await slider.waitForExist({ timeout: 30_000 });
   });
 
