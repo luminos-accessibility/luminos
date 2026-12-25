@@ -99,9 +99,9 @@ pub struct MagnificationSettings {
     pub docked_edge: Option<DockEdge>,
     /// Docked mode: percentage of screen reserved (10-90).
     pub docked_size_percent: Option<u32>,
-    /// Lens mode: width in pixels.
+    /// Lens mode: width in pixels (200-1600).
     pub lens_width: Option<u32>,
-    /// Lens mode: height in pixels.
+    /// Lens mode: height in pixels (100-900).
     pub lens_height: Option<u32>,
     /// Lens mode: shape.
     pub lens_shape: Option<LensShape>,
@@ -289,6 +289,10 @@ impl AppSettings {
         magnification.docked_size_percent = magnification
             .docked_size_percent
             .map(|size| size.clamp(10, 90));
+        magnification.lens_width = magnification.lens_width.map(|width| width.clamp(200, 1600));
+        magnification.lens_height = magnification
+            .lens_height
+            .map(|height| height.clamp(100, 900));
         magnification.target_fps = magnification.target_fps.clamp(15, 144);
 
         let filter = &mut self.color_filter;
@@ -414,6 +418,29 @@ mod tests {
     #[test]
     fn app_settings_default_speech_disabled() {
         assert!(!AppSettings::default().speech.enabled);
+    }
+
+    // Ranges
+
+    #[test]
+    fn app_settings_limited_to_ranges_limits_the_lens() {
+        let limited = |width, height| {
+            let mut settings = AppSettings::default();
+            settings.magnification.lens_width = Some(width);
+            settings.magnification.lens_height = Some(height);
+            let magnification = settings.limited_to_ranges().magnification;
+            (magnification.lens_width, magnification.lens_height)
+        };
+        assert_eq!(limited(0, 0), (Some(200), Some(100)));
+        assert_eq!(limited(u32::MAX, u32::MAX), (Some(1600), Some(900)));
+        assert_eq!(limited(650, 350), (Some(650), Some(350)));
+    }
+
+    #[test]
+    fn app_settings_limited_to_ranges_leaves_an_unset_lens_unset() {
+        let magnification = AppSettings::default().limited_to_ranges().magnification;
+        assert_eq!(magnification.lens_width, None);
+        assert_eq!(magnification.lens_height, None);
     }
 
     // Serde roundtrips
