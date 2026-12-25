@@ -10,7 +10,7 @@ desktop: the magnified picture flickers, because the overlay is hidden for every
 
 | Field        | Value                                                                                                                                                                                |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Last updated | 2026-12-23                                                                                                                                                                           |
+| Last updated | 2026-12-24                                                                                                                                                                           |
 | Epics        | [E1](E1.md) foundation, [E2](E2.md) capture and magnification, [E3](E3.md) tracking and shortcuts, [E4](E4.md) control panel and tray                                                |
 | Results      | **Met**; **In part**; **Not met**, known to fail; **Not verified**, nobody checked. A green test alone does not make a requirement met. "Never" means that there is no record of it  |
 | Adding       | One file per epic, written while it is verified (BRD §11.2). Name the test, or say who looked, when and on what. Record missed targets too, and keep the list of what nobody checked |
@@ -37,13 +37,13 @@ adapter, `xdotool`, Xvfb or window manager. A green job does not prove that they
   at any time.
 - The history was rewritten on 2026-12-23 without changing a file. GitHub lists older runs
   under the old hashes; `140081c` was `7de4023`.
-- App Shell Tests pass since the 24 tests below are ignored.
+- App Shell Tests pass since the 25 tests below are ignored.
 - **A green job can hide a flaky test**, because the `ci` profile tries a failed one again.
   `render_pipeline_stale_frame_recovery` needed a second try on 2026-12-23: its surface was
   `Outdated`.
 - CI does not run ten X11 tests in `luminos-core`.
 
-## Open: 24 application tests that CI ignores
+## Open: 25 application tests that CI ignores
 
 These tests in `crates/luminos-app/tests/` start the real application on an Xvfb of
 their own and wait for lines in its log. 19 have been marked `#[ignore]` since
@@ -64,5 +64,5 @@ env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 cargo nextest run -p luminos-app \
   --features "tauri custom-protocol ci_platform_tests" --run-ignored all --test-threads 1
 ```
 
-**Rule:** un-ignore them only after several CI runs in a row were green with all 24
+**Rule:** un-ignore them only after several CI runs in a row were green with all 25
 switched on. One green run proves nothing about a test that fails now and then.

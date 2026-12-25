@@ -2,7 +2,7 @@
 
 | Field  | Value                                                                                                                                                                                       |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Status | Started. ST-1 is built, ST-11 and ST-13 are done; ST-14 is next (P-18), everything else waits for E8 (P-10). P-01 to P-09 are proposals until their stories begin                           |
+| Status | Started. ST-1 is built, ST-11 and ST-13 are done; ST-14 is built (P-18), everything else waits for E8 (P-10). P-01 to P-09 are proposals until their stories begin                          |
 | Owner  | Renato Oliveira                                                                                                                                                                             |
 | Scope  | BRD §9.5 (US-5.1 to US-5.4), the repairs of US-2.1, US-3.1, US-3.2 and US-4.1 to US-4.3, plus every global requirement for what E5 delivers, and the measurements the BRD asks for (R4, R5) |
 | Inputs | [BRD.md](../BRD.md), [TECH_STACK.md](../TECH_STACK.md), [rendering](../design/rendering.md), [platform back ends](../design/platform-backends.md)                                           |
@@ -21,7 +21,7 @@ What exists:
   `WindowManager` trait);
 - settings fields for the dock edge and size and the lens size and shape, saved
   to `config.toml` but not used;
-- the `set_magnification_mode` command, and a mode selector in the control panel;
+- the `set_magnification_mode` command, which nothing calls;
 - `HotkeyAction::CycleMode`, without a shortcut and without an effect.
 
 What is broken, found on 2026-12-23 by running the shipped crates. Three more are
@@ -38,8 +38,6 @@ known holes (SEC-07, ST-11), and settings that were lost at exit (US-4.2, ST-13)
 What is missing:
 
 - **The modes.** `X11WindowManager::set_overlay_mode` accepts full-screen only.
-  The control panel already offers Lens and Docked, and choosing them changes
-  nothing on the screen (A11Y-04.2).
 - **A steady picture.** For every captured frame the overlay is unmapped and
   mapped again to keep it out of the capture, and each of those steps opens a new X11
   connection. On a virtual display the plain desktop showed in most samples of the screen
@@ -56,7 +54,7 @@ What is missing:
 | P-03 | After E8, the repair of the input (ST-2) comes first, then the capture without flicker (ST-3). A lens or a strip with the desktop in view shows the flicker far more than the full screen does, and US-5.4 blocks the release.                                                                                                                                                         |
 | P-04 | In docked mode the source region is taken from the screen without the strip, so the overlay cannot appear in its own capture and needs no exclusion there.                                                                                                                                                                                                                             |
 | P-05 | Docked mode resizes the overlay window to the strip. Lens mode keeps the overlay over the whole screen, transparent outside the lens, and draws the lens and a high-contrast border in the shader.                                                                                                                                                                                     |
-| P-06 | The control panel offers a mode only once it works. ST-4 takes Lens and Docked out of the selector; ST-5 and ST-7 bring them back.                                                                                                                                                                                                                                                     |
+| P-06 | The control panel offers a mode only once it works. ST-14 took Lens and Docked out; ST-5 and ST-7 bring them back.                                                                                                                                                                                                                                                                     |
 | P-07 | Three new commands: `set_dock_edge(edge, size_percent)`, `set_lens_size(width, height)` and `set_lens_shape(shape)`. Values outside the valid range are limited to it by the engine (SEC-04).                                                                                                                                                                                          |
 | P-08 | The strip reserves its space with `_NET_WM_STRUT_PARTIAL` and `_NET_WM_STRUT`. Where the window manager does not list them in `_NET_SUPPORTED`, the strip stays on top without reserving space and the control panel says so (US-5.1.3).                                                                                                                                               |
 | P-09 | The pointer is followed through raw XInput2 motion events, and shortcuts are passive key grabs. A grab reaches Luminos whatever has the focus, fails visibly when another program holds the combination, and means that Luminos never sees any other keystroke (A11Y-03.2, SEC-01). Key repeat is ignored for every action but zooming.                                                |
@@ -152,8 +150,8 @@ where today the screen is measured once at the start (US-3.1.1).
 
 **ST-4 Modes in the engine** (US-5.3, A11Y-04.2)
 
-The functions of §3.2, their use in the render loop, and the unfinished modes
-removed from the selector (P-06). No visible change in full-screen mode.
+The functions of §3.2 and their use in the render loop. No visible change in full-screen mode.
+The unfinished modes left the selector with ST-14.
 
 **ST-5 A docked strip** (US-5.1, US-5.3)
 
@@ -181,19 +179,14 @@ can ship later than the other stories without holding them back.
 
 **ST-9 Paying E4's debts** (US-4.1, US-4.3, NFR-09, SEC-04, A11Y-01.3, A11Y-04.2)
 
-- Error messages say in plain words what happened and what to do. Today the control panel
-  shows the internal text of the error (A11Y-04.2).
-- The control panel gets the choice to stay in the tray (US-4.3.2), and a switch that
-  shows whether magnification is on, turns it on and off and names the shortcut. That
-  needs an event for on and off, and the state when the panel opens; neither exists yet
-  (US-4.1.2, US-4.1.3).
+- What the control panel lacked came with ST-14: plain error messages, the choice to stay in the
+  tray, and the switch for on and off with its event.
 - The input thread waits for X11 events without a way to interrupt it, so it is
   abandoned at exit. Poll with a stop flag, and join it.
 - Failures to set window properties are reported as
   `WindowError::PropertyFailed`, and surface errors as a type instead of text.
-- The decision to send `zoom_changed` and `mode_changed` becomes a pure, tested
-  function, and an event says whether the panel itself caused the change, so the
-  panel does not react to its own echo.
+- Changes get a number, which replies and events carry. Today a reply can overwrite the zoom
+  that a shortcut set a few milliseconds earlier (US-4.1.2).
 - `raw_window_handle()` and `raw_display_handle()` leave the `WindowManager`
   trait, as its X11 back end always returns nothing for them.
 - One constant for the control panel's window label, and no menu branch that
@@ -218,7 +211,7 @@ manifests, the rest has repaired versions, and `cargo deny`, `cargo audit`, Clip
 The npm packages followed, with WebdriverIO 9 to 10 among them, and CI got the job `test-ui`,
 which runs the checks of `ui/` and fails on high and critical advisories (P-14).
 
-**ST-12 Failing safely** (A11Y-01.4, A11Y-02.3, A11Y-04.2, US-4.3.1, NFR-08)
+**ST-12 Failing safely** (A11Y-02.3, A11Y-04.2, US-4.3.1, NFR-08)
 
 - Without a compositor the overlay is opaque: it must not cover the screen with black.
   After a failed capture the view is taken away instead of freezing.
@@ -229,10 +222,9 @@ which runs the checks of `ui/` and fails on high and critical advisories (P-14).
   recover, and a setting turns that off
   ([rendering](../design/rendering.md#10-lowering-quality-nfr-08)).
 - A second start that gets no answer from the first says so on the screen, not only in the log.
-- The control panel has a layout for 400% zoom.
 
 Tests: the application under Xvfb without a compositor, with a capture that fails on
-purpose, and with a session bus but no tray. The layout is checked by hand at 400%.
+purpose, and with a session bus but no tray.
 
 **ST-13 Settings that are kept** (US-4.2, US-4.3.4, NFR-06, SEC-05)
 
@@ -247,8 +239,7 @@ Done on 2026-12-23, with P-15 to P-17:
 - Luminos runs once per user.
 
 How it works is in [control-panel.md](../design/control-panel.md#4-settings-and-the-file), what
-was tested in [E4](../verification/E4.md). The choice to stay in the tray still has no control
-(ST-9).
+was tested in [E4](../verification/E4.md). The choice to stay in the tray got its control with ST-14.
 
 Tests: a change from the control panel and one from a shortcut survive a kill, and one that could
 not be saved is saved at exit; reading old, damaged, out-of-range and non-UTF-8 files; a second
@@ -272,14 +263,15 @@ P-18 to P-21. The panel of E4 is rebuilt to [the design](../design/control-panel
 
 The engine gets the list of zoom steps, the limits of the lens, an event when magnification goes
 on or off, and a command for the choice to stay in the tray. This takes over what ST-4, ST-9 and
-ST-12 planned for the panel.
+ST-12 planned for the panel, except for the messages about GPU, compositor,
+capture and a slow view.
 
 Tests: components with axe and the keyboard; the steps and the limits; the event; the end-to-end
 suite; the built panel looked at in each layout, dark and light. A pass with Orca stays with ST-10.
 
 ## 5. Order and status
 
-**Now:** ST-14 (P-18). **Then** E8, in a plan of its own. ST-1, ST-11 and ST-13 are done. US-8.1.1 asks for everything that E2 to E4 deliver, so
+**Now:** E8, in a plan of its own. ST-1, ST-11 and ST-13 are done, ST-14 is built. US-8.1.1 asks for everything that E2 to E4 deliver, so
 that plan takes over what they still lack on Wayland:
 
 - from ST-9, the confined webview;
@@ -293,22 +285,22 @@ If S2 finds that only a docked strip works on some desktops, ST-4 and ST-5 move 
 to ST-8 build on it, in order. ST-9 fits anywhere. ST-10 comes last, but its measuring tool
 helps S1, so it is started first if S1 needs it.
 
-| Story | Depends on       | Status                                                |
-| ----- | ---------------- | ----------------------------------------------------- |
-| ST-1  | —                | Built on 2026-12-23; seen on a real desktop with ST-3 |
-| ST-2  | —                | After E8                                              |
-| ST-3  | —                | After E8                                              |
-| ST-4  | —                | After E8                                              |
-| ST-5  | ST-4             | After E8                                              |
-| ST-6  | ST-5             | After E8                                              |
-| ST-7  | ST-4             | After E8                                              |
-| ST-8  | ST-7             | After E8                                              |
-| ST-9  | —                | After E8                                              |
-| ST-10 | ST-3, ST-6, ST-7 | After E8                                              |
-| ST-11 | —                | Done on 2026-12-23                                    |
-| ST-12 | ST-1             | After E8                                              |
-| ST-13 | —                | Done on 2026-12-23                                    |
-| ST-14 | —                | Started on 2026-12-24                                 |
+| Story | Depends on       | Status                                                       |
+| ----- | ---------------- | ------------------------------------------------------------ |
+| ST-1  | —                | Built on 2026-12-23; seen on a real desktop with ST-3        |
+| ST-2  | —                | After E8                                                     |
+| ST-3  | —                | After E8                                                     |
+| ST-4  | —                | After E8                                                     |
+| ST-5  | ST-4             | After E8                                                     |
+| ST-6  | ST-5             | After E8                                                     |
+| ST-7  | ST-4             | After E8                                                     |
+| ST-8  | ST-7             | After E8                                                     |
+| ST-9  | —                | After E8                                                     |
+| ST-10 | ST-3, ST-6, ST-7 | After E8                                                     |
+| ST-11 | —                | Done on 2026-12-23                                           |
+| ST-12 | ST-1             | After E8                                                     |
+| ST-13 | —                | Done on 2026-12-23                                           |
+| ST-14 | —                | Built on 2026-12-24; Orca, and a person using it, with ST-10 |
 
 ## 6. Verification
 
