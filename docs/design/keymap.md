@@ -2,18 +2,22 @@
 
 | Field        | Value                                                                              |
 | ------------ | ---------------------------------------------------------------------------------- |
-| Last updated | 2026-12-23                                                                         |
+| Last updated | 2026-12-24                                                                         |
 | Covers       | The global shortcuts, how they are matched, and the combinations to stay away from |
 | Built        | Linux X11 only, with the defects below. Changing shortcuts arrives with E7         |
 
-The defaults live in `crates/luminos-core/src/hotkeys.rs`; this table must match it.
+The defaults live in `crates/luminos-core/src/hotkeys.rs`; this table must match it, and so
+must `ui/src/tabs/magnification/ShortcutList.tsx`, which shows them.
 
-| Shortcut                            | Action                       | Effect                                                   |
-| ----------------------------------- | ---------------------------- | -------------------------------------------------------- |
-| Ctrl+Alt+= or Ctrl+Alt+keypad plus  | Zoom in                      | Zoom × 1.5, at most 20x: 2, 3, 4.5, 6.75, 10.1, 15.2, 20 |
-| Ctrl+Alt+- or Ctrl+Alt+keypad minus | Zoom out                     | Zoom ÷ 1.5, at least 1.5x                                |
-| Ctrl+Alt+8                          | Turn magnification on or off | Keeps the zoom level. The 8 follows GNOME's Alt+Super+8  |
-| Ctrl+Alt+0 or Ctrl+Alt+keypad 0     | Reset the zoom               | Back to 2x                                               |
+| Shortcut                            | Action                       | Effect                                                  |
+| ----------------------------------- | ---------------------------- | ------------------------------------------------------- |
+| Ctrl+Alt+= or Ctrl+Alt+keypad plus  | Zoom in                      | The next larger of 1.5, 2, 3, 4.5, 7, 10, 15 and 20x    |
+| Ctrl+Alt+- or Ctrl+Alt+keypad minus | Zoom out                     | The next smaller of them                                |
+| Ctrl+Alt+8                          | Turn magnification on or off | Keeps the zoom level. The 8 follows GNOME's Alt+Super+8 |
+| Ctrl+Alt+0 or Ctrl+Alt+keypad 0     | Reset the zoom               | Back to 2x                                              |
+
+The steps are `ZOOM_STEPS` in `crates/luminos-core/src/state_manager.rs`. The buttons of the
+control panel get the same list through the generated bindings.
 
 Actions without a shortcut, which also do nothing yet: `CycleMode` (E5, US-5.3),
 `FindCursor` (E6, US-6.2), `ReadWhatISee`, `ReadSelection` and `StopSpeech` (E11,
@@ -50,18 +54,18 @@ first two is in
 
 Checked on 2026-12-23. "Collides" means a default of ours is affected.
 
-| Software                                                                                                                  | Uses                                                                                                                                       | Result                                |
-| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- |
-| [Orca](https://github.com/GNOME/orca)                                                                                     | Insert, keypad Insert or Caps Lock with other keys; no default with Ctrl+Alt alone in its source                                           | Free. Never bind Insert or Caps Lock  |
-| [NVDA](https://download.nvaccess.org/documentation/userGuide.html)                                                        | Insert or Caps Lock with other keys; Ctrl+Alt+N starts it; Ctrl+Alt with arrows, Home, End, Page Up and Page Down in tables                | Free                                  |
-| [JAWS](https://support.freedomscientific.com/Content/Documents/Manuals/JAWS/Keystrokes.txt)                               | Insert or Caps Lock with other keys; Ctrl+Alt with arrows in tables, and with Page Up and Page Down for the speech rate                    | Free                                  |
-| [VoiceOver](https://support.apple.com/guide/voiceover/get-started-with-voiceover-vo4be8816d70/mac)                        | Control+Option (that is Ctrl+Alt) or Caps Lock is its modifier                                                                             | **Every default collides**            |
-| macOS Zoom                                                                                                                | Option+Command with 8, = and -                                                                                                             | Free                                  |
-| GNOME                                                                                                                     | Alt+Super with 8, = and - (its magnifier) and S (Orca); Ctrl+Alt+Delete                                                                    | Free                                  |
-| KDE Plasma                                                                                                                | Meta with +, - and 0 (its zoom); Ctrl+Alt+T (Konsole). The full list was not checked                                                       | Free as far as known                  |
-| Linux consoles                                                                                                            | Ctrl+Alt+F1 to F12                                                                                                                         | Free. Never bind them                 |
-| [Windows Magnifier](https://support.microsoft.com/en-us/accessibility/windows/magnifier/keyboard-shortcuts-for-magnifier) | Ctrl+Alt with **-**, F, L, D, M, I, H, K, P, Space, Enter and arrows; Win with + and Esc                                                   | **Ctrl+Alt+- collides**               |
-| Windows, many layouts                                                                                                     | [Ctrl+Alt is AltGr](https://devblogs.microsoft.com/oldnewthing/20040329-00/?p=40003): on a German layout, AltGr+8 and AltGr+0 type [ and } | **Ctrl+Alt+8 and Ctrl+Alt+0 collide** |
+| Software                                                                                                                  | Uses                                                                                                                                       | Result                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| [Orca](https://github.com/GNOME/orca)                                                                                     | Insert, keypad Insert or Caps Lock with other keys; no default with Ctrl+Alt alone in its source                                           | Free. Never bind Insert or Caps Lock                                                       |
+| [NVDA](https://download.nvaccess.org/documentation/userGuide.html)                                                        | Insert or Caps Lock with other keys; Ctrl+Alt+N starts it; Ctrl+Alt with arrows, Home, End, Page Up and Page Down in tables                | Free                                                                                       |
+| [JAWS](https://support.freedomscientific.com/Content/Documents/Manuals/JAWS/Keystrokes.txt)                               | Insert or Caps Lock with other keys; Ctrl+Alt with arrows in tables, and with Page Up and Page Down for the speech rate                    | Free                                                                                       |
+| [VoiceOver](https://support.apple.com/guide/voiceover/get-started-with-voiceover-vo4be8816d70/mac)                        | Control+Option (that is Ctrl+Alt) or Caps Lock is its modifier                                                                             | **Every default collides**                                                                 |
+| macOS Zoom                                                                                                                | Option+Command with 8, = and -                                                                                                             | Free                                                                                       |
+| GNOME                                                                                                                     | Alt+Super with 8, = and - (its magnifier) and S (Orca); Ctrl+Alt+Delete                                                                    | Free                                                                                       |
+| KDE Plasma                                                                                                                | Meta with +, - and 0 (its zoom); Ctrl+Alt+T (Konsole); Ctrl+F1 to F4 (its desktops). The full list was not checked                         | Free as far as known. **Ctrl+F1, which folds the ribbon, never reaches the control panel** |
+| Linux consoles                                                                                                            | Ctrl+Alt+F1 to F12                                                                                                                         | Free. Never bind them                                                                      |
+| [Windows Magnifier](https://support.microsoft.com/en-us/accessibility/windows/magnifier/keyboard-shortcuts-for-magnifier) | Ctrl+Alt with **-**, F, L, D, M, I, H, K, P, Space, Enter and arrows; Win with + and Esc                                                   | **Ctrl+Alt+- collides**                                                                    |
+| Windows, many layouts                                                                                                     | [Ctrl+Alt is AltGr](https://devblogs.microsoft.com/oldnewthing/20040329-00/?p=40003): on a German layout, AltGr+8 and AltGr+0 type [ and } | **Ctrl+Alt+8 and Ctrl+Alt+0 collide**                                                      |
 
 - macOS (E12) and Windows (E17) therefore need other defaults, as NFR-10 allows. They
   are OQ-9, to be decided when E12 is planned.

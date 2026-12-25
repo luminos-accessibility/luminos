@@ -145,7 +145,7 @@ fn live_zoom_change_reflected_next_frame() {
         return;
     };
 
-    // Default zoom is 2.0; zoom-in multiplies by 1.5 → 3.0.
+    // Default zoom is 2.0; zoom-in goes to the next step, 3.0.
     let _ = std::process::Command::new("xdotool")
         .env("DISPLAY", &display.display)
         .args(["key", "ctrl+alt+equal"])

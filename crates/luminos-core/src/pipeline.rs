@@ -238,7 +238,7 @@ mod tests {
         let state = mgr.load();
         assert!(
             (state.settings.magnification.zoom_level - 3.0).abs() < f32::EPSILON,
-            "zoom should be 3.0 (2.0 * 1.5), got {}",
+            "zoom should be 3.0, got {}",
             state.settings.magnification.zoom_level
         );
         assert_eq!(notifier.count(), 1, "notifier should be called once");
@@ -721,7 +721,7 @@ mod integration_tests {
 
         assert!(
             found,
-            "zoom_level should be 3.0 (2.0 * 1.5), got {}",
+            "zoom_level should be 3.0, got {}",
             mgr_read.load().settings.magnification.zoom_level
         );
 
@@ -807,7 +807,7 @@ mod integration_tests {
 
         assert!(
             found,
-            "zoom_level should be 2.0 (3.0 / 1.5), got {}",
+            "zoom_level should be 2.0, got {}",
             mgr_read.load().settings.magnification.zoom_level
         );
 

@@ -21,6 +21,10 @@ pub const MIN_ZOOM: f32 = 1.5;
 pub const MAX_ZOOM: f32 = 20.0;
 /// Default zoom level.
 pub const DEFAULT_ZOOM: f32 = 2.0;
+/// The levels that the shortcuts and the buttons of the control panel go through
+/// (US-3.2.1), in rising order from `MIN_ZOOM` to `MAX_ZOOM`. They feel even, and unlike
+/// a fixed factor they meet the same round values again after a limit was reached.
+pub const ZOOM_STEPS: [f32; 8] = [1.5, 2.0, 3.0, 4.5, 7.0, 10.0, 15.0, 20.0];
 
 /// Thread-safe application state manager.
 ///
@@ -103,6 +107,29 @@ impl StateManager {
         self.change_settings(|settings| settings.magnification.zoom_level = clamped);
     }
 
+    /// Goes to the next larger of the [`ZOOM_STEPS`]. Stays at `MAX_ZOOM`.
+    pub fn zoom_in(&self) {
+        self.change_settings(|settings| {
+            let level = &mut settings.magnification.zoom_level;
+            *level = ZOOM_STEPS
+                .into_iter()
+                .find(|step| *step > *level)
+                .unwrap_or(MAX_ZOOM);
+        });
+    }
+
+    /// Goes to the next smaller of the [`ZOOM_STEPS`]. Stays at `MIN_ZOOM`.
+    pub fn zoom_out(&self) {
+        self.change_settings(|settings| {
+            let level = &mut settings.magnification.zoom_level;
+            *level = ZOOM_STEPS
+                .into_iter()
+                .rev()
+                .find(|step| *step < *level)
+                .unwrap_or(MIN_ZOOM);
+        });
+    }
+
     /// Turns magnification on or off.
     pub fn toggle_magnification(&self) {
         self.change_settings(|settings| {
@@ -118,6 +145,11 @@ impl StateManager {
     /// Sets the active magnification display mode.
     pub fn set_magnification_mode(&self, mode: MagnificationMode) {
         self.change_settings(|settings| settings.magnification.mode = mode);
+    }
+
+    /// Sets whether closing the control panel keeps Luminos running in the tray (US-4.3).
+    pub fn set_minimize_to_tray(&self, minimize: bool) {
+        self.change_settings(|settings| settings.minimize_to_tray = minimize);
     }
 
     /// Returns every setting to its default, except whether the screen is magnified:
@@ -265,6 +297,51 @@ mod tests {
         mgr.toggle_magnification();
         mgr.toggle_magnification();
         assert_eq!(mgr.load().is_active(), original);
+    }
+
+    /// The level after each of `count` presses.
+    fn generate_test_levels(start: f32, count: usize, press: fn(&StateManager)) -> Vec<f32> {
+        let sm = generate_test_state_manager();
+        sm.update_zoom_level(start);
+        (0..count)
+            .map(|_| {
+                press(&sm);
+                sm.load().settings.magnification.zoom_level
+            })
+            .collect()
+    }
+
+    #[test]
+    fn zoom_steps_rise_from_the_smallest_to_the_largest_level() {
+        assert!(ZOOM_STEPS.is_sorted_by(|a, b| a < b));
+        assert_eq!(ZOOM_STEPS.first(), Some(&MIN_ZOOM));
+        assert_eq!(ZOOM_STEPS.last(), Some(&MAX_ZOOM));
+        assert!(ZOOM_STEPS.contains(&DEFAULT_ZOOM));
+    }
+
+    #[test]
+    fn zoom_steps_are_met_in_both_directions() {
+        let up = generate_test_levels(MIN_ZOOM, 8, StateManager::zoom_in);
+        assert_eq!(up, [2.0, 3.0, 4.5, 7.0, 10.0, 15.0, 20.0, 20.0]);
+        let down = generate_test_levels(MAX_ZOOM, 8, StateManager::zoom_out);
+        assert_eq!(down, [15.0, 10.0, 7.0, 4.5, 3.0, 2.0, 1.5, 1.5]);
+    }
+
+    #[test]
+    fn zoom_steps_from_between_go_to_the_neighbour() {
+        assert_eq!(generate_test_levels(5.5, 1, StateManager::zoom_in), [7.0]);
+        assert_eq!(generate_test_levels(5.5, 1, StateManager::zoom_out), [4.5]);
+    }
+
+    #[test]
+    fn state_manager_set_minimize_to_tray_writes_only_that() {
+        let sm = generate_test_state_manager();
+        sm.set_minimize_to_tray(true);
+        let expected = AppSettings {
+            minimize_to_tray: true,
+            ..AppSettings::default()
+        };
+        assert_eq!(sm.load().settings, expected);
     }
 
     #[test]

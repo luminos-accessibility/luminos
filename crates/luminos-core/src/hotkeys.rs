@@ -22,12 +22,6 @@ use luminos_platform::traits::input_monitor::{InputEvent, KeyCode, Modifiers};
 use crate::config::schema::HotkeyAction;
 use crate::state_manager::StateManager;
 
-/// Zoom step multiplier for zoom in/out.
-///
-/// `ZoomText` uses multiplicative zoom steps (not additive) for a natural
-/// zoom progression: 2.0 -> 3.0 -> 4.5 -> 6.75 -> 10.125 -> 15.1875 -> 20.0.
-const ZOOM_STEP: f32 = 1.5;
-
 /// Matches keyboard events against registered hotkey bindings.
 ///
 /// Holds a mapping from `(KeyCode, Modifiers)` pairs to `HotkeyAction`.
@@ -122,16 +116,8 @@ impl Default for HotkeyMatcher {
 /// * `state_manager` -- The shared state manager for read-copy-update writes.
 pub fn dispatch_hotkey(action: HotkeyAction, state_manager: &StateManager) {
     match action {
-        HotkeyAction::ZoomIn => {
-            let current = state_manager.load();
-            let new_level = current.settings.magnification.zoom_level * ZOOM_STEP;
-            state_manager.update_zoom_level(new_level);
-        }
-        HotkeyAction::ZoomOut => {
-            let current = state_manager.load();
-            let new_level = current.settings.magnification.zoom_level / ZOOM_STEP;
-            state_manager.update_zoom_level(new_level);
-        }
+        HotkeyAction::ZoomIn => state_manager.zoom_in(),
+        HotkeyAction::ZoomOut => state_manager.zoom_out(),
         HotkeyAction::ToggleMagnification => {
             state_manager.toggle_magnification();
         }
@@ -380,7 +366,7 @@ mod tests {
         let zoom = mgr.load().settings.magnification.zoom_level;
         assert!(
             (zoom - 3.0).abs() < f32::EPSILON,
-            "zoom should be 3.0 (2.0 * 1.5), got {zoom}"
+            "zoom should be 3.0, got {zoom}"
         );
     }
 
@@ -391,7 +377,7 @@ mod tests {
         let zoom = mgr.load().settings.magnification.zoom_level;
         assert!(
             (zoom - 2.0).abs() < f32::EPSILON,
-            "zoom should be 2.0 (3.0 / 1.5), got {zoom}"
+            "zoom should be 2.0, got {zoom}"
         );
     }
 
@@ -471,7 +457,7 @@ mod tests {
     fn hotkey_dispatch_repeated_zoom_in() {
         let mgr = generate_test_state_manager_with_zoom(2.0);
 
-        let expected = [3.0, 4.5, 6.75, 10.125, 15.187_5, 20.0, 20.0];
+        let expected = [3.0, 4.5, 7.0, 10.0, 15.0, 20.0, 20.0];
         for (i, &exp) in expected.iter().enumerate() {
             dispatch_hotkey(HotkeyAction::ZoomIn, &mgr);
             let zoom = mgr.load().settings.magnification.zoom_level;
