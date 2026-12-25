@@ -31,14 +31,31 @@ export const commands = {
 	 *  once it is loaded, because an event sent before that would be lost.
 	 */
 	getSettingsStatus: () => typedError<SettingsStatus, string>(__TAURI_INVOKE("get_settings_status")),
+	/**
+	 *  Sets whether closing the control panel hides it in the tray (`true`) or quits
+	 *  Luminos (`false`).
+	 */
+	setMinimizeToTray: (minimize: boolean) => typedError<null, string>(__TAURI_INVOKE("set_minimize_to_tray", { minimize })),
 };
 
 /** Events */
 export const events = {
+	enabledChanged: makeEvent<EnabledChangedEvent>("enabled_changed"),
 	modeChanged: makeEvent<ModeChangedEvent>("mode_changed"),
 	settingsStatusChanged: makeEvent<SettingsStatusChangedEvent>("settings_status_changed"),
 	zoomChanged: makeEvent<ZoomChangedEvent>("zoom_changed"),
 };
+
+/* Constants */
+export const APP_VERSION = "0.1.0" as const;
+
+export const DEFAULT_ZOOM = 2.0 as const;
+
+export const MAX_ZOOM = 20.0 as const;
+
+export const MIN_ZOOM = 1.5 as const;
+
+export const ZOOM_STEPS = [1.5,2.0,3.0,4.5,7.0,10.0,15.0,20.0] as const;
 
 /* Types */
 /**
@@ -128,6 +145,13 @@ export type DockEdge =
 "Left" | 
 /**  Right edge of the screen. */
 "Right";
+
+/**
+ *  Emitted when magnification is turned on or off, so that the switch in the panel also
+ *  follows the shortcut (US-4.1). Payload is whether the screen is magnified. Wire name:
+ *  `enabled_changed`; generated TS object key: `events.enabledChanged`.
+ */
+export type EnabledChangedEvent = boolean;
 
 /**
  *  IPC-ready frame timing summary.
@@ -242,9 +266,9 @@ export type MagnificationSettings = {
 	docked_edge: DockEdge | null,
 	/**  Docked mode: percentage of screen reserved (10-90). */
 	docked_size_percent: number | null,
-	/**  Lens mode: width in pixels. */
+	/**  Lens mode: width in pixels (200-1600). */
 	lens_width: number | null,
-	/**  Lens mode: height in pixels. */
+	/**  Lens mode: height in pixels (100-900). */
 	lens_height: number | null,
 	/**  Lens mode: shape. */
 	lens_shape: LensShape | null,

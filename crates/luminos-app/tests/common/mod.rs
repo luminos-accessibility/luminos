@@ -462,6 +462,14 @@ pub struct XWindow {
 /// A window manager puts a window into a frame, or into a wrapper in a frame.
 const FRAMES: u32 = 2;
 
+/// The windows of the control panel. Its whole name counts, because the name of the
+/// overlay, "Luminos Overlay", begins the same.
+pub fn find_control_panel(display: &str) -> Vec<XWindow> {
+    let mut windows = find_windows(display, "Luminos");
+    windows.retain(|window| window.name == "Luminos");
+    windows
+}
+
 /// Returns the windows of applications whose `WM_NAME` contains `name_substr`: the
 /// children of the root window, or what a window manager has put into frames there. Uses `x11rb` so override-redirect and
 /// WM-less windows are visible (unlike `xdotool --name`).

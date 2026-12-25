@@ -24,7 +24,7 @@ mod common;
 use std::sync::Arc;
 use std::time::Duration;
 
-use common::{AppHome, RunningApp, TestDisplay, find_windows, send_wm_delete};
+use common::{AppHome, RunningApp, TestDisplay, find_control_panel, send_wm_delete};
 
 /// The KEY requirement: with no SNI host (headless Xvfb, and we additionally
 /// unset `$DBUS_SESSION_BUS_ADDRESS` to force the deterministic degrade
@@ -57,7 +57,7 @@ fn tray_absent_host_degrades() {
     // does not exist) — server-observable proof it did not vanish.
     let mut panel_visible = false;
     for _ in 0..30 {
-        if find_windows(&display.display, "Control Panel")
+        if find_control_panel(&display.display)
             .iter()
             .any(|w| w.mapped)
         {
@@ -155,7 +155,7 @@ fn minimize_to_tray_hides_window_keeps_running() {
     // Wait for the control-panel window to map.
     let mut panel_id = None;
     for _ in 0..50 {
-        if let Some(w) = find_windows(&display.display, "Control Panel")
+        if let Some(w) = find_control_panel(&display.display)
             .into_iter()
             .find(|w| w.mapped)
         {
@@ -225,7 +225,7 @@ fn close_quits_app_when_minimize_to_tray_disabled() {
     // Wait for the control-panel window to map.
     let mut panel_id = None;
     for _ in 0..50 {
-        if let Some(w) = find_windows(&display.display, "Control Panel")
+        if let Some(w) = find_control_panel(&display.display)
             .into_iter()
             .find(|w| w.mapped)
         {

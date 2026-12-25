@@ -42,5 +42,6 @@ version is a tag in the repository. What 1.0.0 contains is OQ-1 in the
 | `ui/package.json`                    | `version`                                        |
 | `e2e/package.json`                   | `version`                                        |
 
-All four change in the commit that makes the release, together with `Cargo.lock` and a
-dated section in [CHANGELOG.md](CHANGELOG.md). The tag is `v` and the version.
+All four change in the commit that makes the release, together with `Cargo.lock`, the
+[generated bindings](docs/design/control-panel.md#generated-bindings), from which the control
+panel shows the version, and a dated section in [CHANGELOG.md](CHANGELOG.md). The tag is `v` and the version.

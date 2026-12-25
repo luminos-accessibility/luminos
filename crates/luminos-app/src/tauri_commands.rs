@@ -1,4 +1,4 @@
-//! The seven Tauri IPC commands.
+//! The Tauri IPC commands.
 //!
 //! Each `#[tauri::command] #[specta::specta]` entry point is a thin async
 //! wrapper that retrieves the per-field seams from the managed
@@ -86,6 +86,16 @@ fn toggle_magnification_inner(state_manager: &StateManager, notifier: &AppNotifi
     state_manager.load().is_active()
 }
 
+/// Writes whether closing the control panel keeps Luminos in the tray, then wakes the loop.
+fn set_minimize_to_tray_inner(
+    state_manager: &StateManager,
+    notifier: &AppNotifier,
+    minimize: bool,
+) {
+    state_manager.set_minimize_to_tray(minimize);
+    notifier.notify_state_changed();
+}
+
 /// Returns every setting to its default, but leaves the screen magnified if it is.
 /// Wakes the loop and returns the new settings.
 fn reset_settings_inner(state_manager: &StateManager, notifier: &AppNotifier) -> AppSettings {
@@ -141,6 +151,18 @@ pub(crate) async fn set_magnification_mode(
 #[specta::specta]
 pub(crate) async fn toggle_magnification(h: State<'_, LuminosHandle>) -> Result<bool, String> {
     Ok(toggle_magnification_inner(&h.state_manager, &h.notifier))
+}
+
+/// Sets whether closing the control panel hides it in the tray (`true`) or quits
+/// Luminos (`false`).
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn set_minimize_to_tray(
+    minimize: bool,
+    h: State<'_, LuminosHandle>,
+) -> Result<(), String> {
+    set_minimize_to_tray_inner(&h.state_manager, &h.notifier, minimize);
+    Ok(())
 }
 
 /// Returns every setting to its default, except whether the screen is magnified, and
@@ -237,6 +259,19 @@ mod tests {
             flag.load(Ordering::Acquire),
             "set_zoom_level must wake the loop"
         );
+    }
+
+    #[test]
+    fn set_minimize_to_tray_writes_state_and_wakes_loop() {
+        let state_manager = generate_test_state_manager();
+        let notifier = generate_test_notifier();
+        let flag = notifier.dirty_flag();
+        flag.store(false, Ordering::Release);
+        set_minimize_to_tray_inner(&state_manager, &notifier, true);
+        assert!(state_manager.load().settings.minimize_to_tray);
+        assert!(flag.load(Ordering::Acquire));
+        set_minimize_to_tray_inner(&state_manager, &notifier, false);
+        assert!(!state_manager.load().settings.minimize_to_tray);
     }
 
     #[test]

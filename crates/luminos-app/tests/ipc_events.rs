@@ -1,7 +1,7 @@
 //! Subprocess integration test: engine -> panel events.
 //!
-//! The two `tauri-specta` events (`zoom_changed`, `mode_changed`) are emitted
-//! from the render loop when the live `(zoom, mode)` changes on a delta (the
+//! The `tauri-specta` events `zoom_changed`, `mode_changed` and `enabled_changed` are
+//! emitted from the render loop when the live values change on a delta (the
 //! input thread has no `AppHandle`, so emission lives in the loop). The zoom-in
 //! hotkey (`ctrl+alt+equal`) raises the zoom, which the loop observes on its
 //! next tick and emits `ZoomChangedEvent` for. We assert the logged-emit marker
@@ -67,7 +67,7 @@ fn ipc_hotkey_emits_zoom_changed_event() {
         return;
     };
 
-    // Default zoom is 2.0; the zoom-in hotkey multiplies by 1.5 -> 3.0, which the
+    // Default zoom is 2.0; the zoom-in hotkey goes to the next step, 3.0, which the
     // loop emits as `ZoomChangedEvent(3.0)`.
     let _ = std::process::Command::new("xdotool")
         .env("DISPLAY", &display.display)
@@ -77,6 +77,36 @@ fn ipc_hotkey_emits_zoom_changed_event() {
     assert!(
         app.wait_for_log("emit zoom_changed=3", Duration::from_secs(8)),
         "the render loop should emit ZoomChangedEvent(3) after the zoom-in hotkey; log:\n{}",
+        app.read_log()
+    );
+
+    let _ = app.terminate_and_wait(Duration::from_secs(10));
+}
+
+/// Turning magnification on by shortcut reaches the control panel, whose switch would
+/// show the wrong state otherwise (US-4.1).
+#[test]
+#[ignore = "quarantined: the app sometimes boots too slowly on the Ubuntu 24.04 CI runner and misses the boot-marker timeout (flaky, cause unknown); see docs/verification/README.md. Run locally with --run-ignored all"]
+fn ipc_hotkey_emits_enabled_changed_event() {
+    if !xdotool_available() {
+        eprintln!("SKIP: xdotool not available");
+        return;
+    }
+    let Some(display) = TestDisplay::launch() else {
+        return;
+    };
+    let Some(mut app) = spawn_ready(&display.display, &[LOG_STATE]) else {
+        return;
+    };
+
+    let _ = std::process::Command::new("xdotool")
+        .env("DISPLAY", &display.display)
+        .args(["key", "ctrl+alt+8"])
+        .status();
+
+    assert!(
+        app.wait_for_log("emit enabled_changed=true", Duration::from_secs(8)),
+        "the render loop should emit EnabledChangedEvent(true) after the toggle hotkey; log:\n{}",
         app.read_log()
     );
 

@@ -1,7 +1,7 @@
 //! Engine -> control-panel `tauri-specta` events.
 //!
 //! These are the **panel-sync** channel: emitted to the webview when the engine
-//! changes zoom/mode out-of-band (e.g. a global hotkey), so the Zustand store
+//! changes them out-of-band (e.g. a global hotkey), so the Zustand store
 //! stays in sync. Waking the render loop is a separate matter, done with the
 //! `AppNotifier` dirty flag.
 //!
@@ -30,6 +30,13 @@ pub struct ZoomChangedEvent(pub f32);
 #[derive(Clone, serde::Serialize, serde::Deserialize, specta::Type, tauri_specta::Event)]
 #[tauri_specta(event_name = "mode_changed")]
 pub struct ModeChangedEvent(pub luminos_types::MagnificationMode);
+
+/// Emitted when magnification is turned on or off, so that the switch in the panel also
+/// follows the shortcut (US-4.1). Payload is whether the screen is magnified. Wire name:
+/// `enabled_changed`; generated TS object key: `events.enabledChanged`.
+#[derive(Clone, serde::Serialize, serde::Deserialize, specta::Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "enabled_changed")]
+pub struct EnabledChangedEvent(pub bool);
 
 /// Emitted when saving the settings begins to fail and when it works again. Wire name:
 /// `settings_status_changed`; generated TS object key: `events.settingsStatusChanged`.

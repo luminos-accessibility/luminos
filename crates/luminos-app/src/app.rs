@@ -349,14 +349,13 @@ fn run_event_loop(
     // on change rather than every 60 Hz tick.
     let mut state_log_last: Option<(i32, i32, u32, bool)> = None;
 
-    // Last `(zoom_bits, mode)` emitted to the webview. The loop emits
-    // `ZoomChangedEvent`/`ModeChangedEvent` only on a delta so the panel's
-    // Zustand store stays in sync after an engine-origin (hotkey) change. It is
+    // What the webview was last told. The loop emits an event only on a delta so
+    // the panel's Zustand store stays in sync after an engine-origin (hotkey) change. It is
     // origin-agnostic: a UI-origin command also moves through the SAME ArcSwap,
     // so the panel may receive a redundant echo of a value it just set —
     // idempotent and harmless. `None` until the first observation so the very
     // first frame does not spuriously emit.
-    let mut last_emit: Option<(u32, luminos_types::MagnificationMode)> = None;
+    let mut last_emit: Option<PanelState> = None;
 
     app.run(move |app_handle, event| match event {
         RunEvent::Ready => {
@@ -396,7 +395,7 @@ fn run_event_loop(
                 // headless Xvfb, so the magnify path cannot run.
                 log_state_if_enabled(&app_state, &mut state_log_last);
 
-                // Emit zoom/mode events to the webview on a delta so the panel
+                // Emit the changed values to the webview on a delta so the panel
                 // stays in sync after a hotkey change. The input thread has no
                 // AppHandle, so emission lives here in the render loop.
                 emit_state_events(app_handle, &app_state, &mut last_emit);
@@ -826,52 +825,83 @@ fn log_state_if_enabled(app_state: &ArcSwap<AppState>, last: &mut Option<(i32, i
     );
 }
 
-/// Emits `ZoomChangedEvent`/`ModeChangedEvent` to the webview when the live
-/// `(zoom, mode)` changes, so that a change made by shortcut shows in the panel
-/// (US-4.1).
+/// What the control panel shows of the engine's state and has to hear about.
+#[derive(Clone, Copy)]
+struct PanelState {
+    zoom: f32,
+    mode: luminos_types::MagnificationMode,
+    enabled: bool,
+}
+
+impl PanelState {
+    fn of(state: &AppState) -> Self {
+        let magnification = &state.settings.magnification;
+        Self {
+            zoom: magnification.zoom_level,
+            mode: magnification.mode,
+            enabled: magnification.enabled,
+        }
+    }
+
+    /// The values that differ from the ones the control panel was last told.
+    fn news_since(self, told: Self) -> PanelNews {
+        PanelNews {
+            zoom: (self.zoom.to_bits() != told.zoom.to_bits()).then_some(self.zoom),
+            mode: (self.mode != told.mode).then_some(self.mode),
+            enabled: (self.enabled != told.enabled).then_some(self.enabled),
+        }
+    }
+}
+
+/// The changed values that the control panel has to hear about.
+#[derive(Debug, Default, PartialEq)]
+struct PanelNews {
+    zoom: Option<f32>,
+    mode: Option<luminos_types::MagnificationMode>,
+    enabled: Option<bool>,
+}
+
+/// Emits an event to the webview for each value of [`PanelState`] that changed, so that
+/// a change made by shortcut shows in the panel (US-4.1).
 ///
 /// `last` de-dups so an event fires only on a real delta, not every 60 Hz tick.
 /// Emission is origin-agnostic — it reads `AppState` and cannot tell a
 /// hotkey-origin change from a UI-origin one, so the panel may receive a
-/// redundant echo of a value it just set via a command (idempotent: the store
-/// already holds that value). Tagging each change with its origin would avoid
-/// the echo but is not worth the extra state. The very first observation seeds
-/// `last` without emitting, so startup does not spuriously notify.
+/// redundant echo of a value it just set via a command. The panel's store copes with
+/// that. The very first observation seeds `last` without emitting, so startup does not
+/// spuriously notify.
 fn emit_state_events(
     app_handle: &tauri::AppHandle,
     app_state: &ArcSwap<AppState>,
-    last: &mut Option<(u32, luminos_types::MagnificationMode)>,
+    last: &mut Option<PanelState>,
 ) {
     use tauri_specta::Event as _;
 
-    let state = app_state.load();
-    let zoom = state.settings.magnification.zoom_level;
-    let mode = state.settings.magnification.mode;
-    let key = (zoom.to_bits(), mode);
-
-    let Some((last_zoom_bits, last_mode)) = *last else {
-        // First observation: seed without emitting (avoid a startup echo).
-        *last = Some(key);
+    let current = PanelState::of(&app_state.load());
+    let Some(told) = last.replace(current) else {
         return;
     };
-    if key == (last_zoom_bits, last_mode) {
-        return;
-    }
-    *last = Some(key);
 
-    if zoom.to_bits() != last_zoom_bits {
-        if let Err(e) = crate::events::ZoomChangedEvent(zoom).emit(app_handle) {
-            log::warn!("emit zoom_changed failed: '{e}'");
-        } else {
-            log::info!("emit zoom_changed={zoom}");
-        }
+    let news = current.news_since(told);
+    if let Some(zoom) = news.zoom {
+        let sent = crate::events::ZoomChangedEvent(zoom).emit(app_handle);
+        log_emitted("zoom_changed", &zoom, sent);
     }
-    if mode != last_mode {
-        if let Err(e) = crate::events::ModeChangedEvent(mode).emit(app_handle) {
-            log::warn!("emit mode_changed failed: '{e}'");
-        } else {
-            log::info!("emit mode_changed={mode:?}");
-        }
+    if let Some(mode) = news.mode {
+        let sent = crate::events::ModeChangedEvent(mode).emit(app_handle);
+        log_emitted("mode_changed", &format_args!("{mode:?}"), sent);
+    }
+    if let Some(enabled) = news.enabled {
+        let sent = crate::events::EnabledChangedEvent(enabled).emit(app_handle);
+        log_emitted("enabled_changed", &enabled, sent);
+    }
+}
+
+/// Logs that an event was sent to the webview, or why it was not.
+fn log_emitted(event: &str, value: &dyn std::fmt::Display, sent: tauri::Result<()>) {
+    match sent {
+        Ok(()) => log::info!("emit {event}={value}"),
+        Err(e) => log::warn!("emit {event} failed: '{e}'"),
     }
 }
 
@@ -998,6 +1028,32 @@ fn join_thread_slot(slot: &std::sync::Mutex<Option<std::thread::JoinHandle<()>>>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn panel_news_are_the_changed_values_only() {
+        let mut state = AppState::default();
+        let told = PanelState::of(&state);
+        assert_eq!(
+            PanelState::of(&state).news_since(told),
+            PanelNews::default()
+        );
+
+        state.settings.magnification.enabled = !told.enabled;
+        let expected = PanelNews {
+            enabled: Some(!told.enabled),
+            ..PanelNews::default()
+        };
+        assert_eq!(PanelState::of(&state).news_since(told), expected);
+
+        state.settings.magnification.zoom_level = 7.0;
+        state.settings.magnification.mode = luminos_types::MagnificationMode::Lens;
+        let expected = PanelNews {
+            zoom: Some(7.0),
+            mode: Some(luminos_types::MagnificationMode::Lens),
+            ..expected
+        };
+        assert_eq!(PanelState::of(&state).news_since(told), expected);
+    }
 
     #[test]
     fn app_overlay_label_is_overlay() {

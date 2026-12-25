@@ -13,9 +13,11 @@
     "windows": [
       {
         "label": "control-panel",
-        "title": "Luminos Control Panel",
-        "width": 900,
-        "height": 640,
+        "title": "Luminos",
+        "width": 960,
+        "height": 720,
+        "minWidth": 480,
+        "minHeight": 480,
         "resizable": true,
         "visible": true
       }

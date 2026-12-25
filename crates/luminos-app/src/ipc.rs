@@ -1,5 +1,5 @@
-//! `tauri-specta` IPC handler: collects the seven commands and the three
-//! engine->panel events, and (in debug builds) exports the TypeScript bindings
+//! `tauri-specta` IPC handler: collects the commands, the engine->panel events and the
+//! constants both sides use, and (in debug builds) exports the TypeScript bindings
 //! to `ui/src/ipc/bindings.ts`.
 //!
 //! The [`Builder`] is the single source of truth for the IPC surface:
@@ -15,9 +15,12 @@
 //! envelope the wrappers in `ui/src/ipc/commands.ts` consume — do NOT switch to
 //! `Throw`.
 
+use luminos_core::state_manager::{DEFAULT_ZOOM, MAX_ZOOM, MIN_ZOOM, ZOOM_STEPS};
 use tauri_specta::{Builder, collect_commands, collect_events};
 
-use crate::events::{ModeChangedEvent, SettingsStatusChangedEvent, ZoomChangedEvent};
+use crate::events::{
+    EnabledChangedEvent, ModeChangedEvent, SettingsStatusChangedEvent, ZoomChangedEvent,
+};
 use crate::tauri_commands;
 
 /// Builds the `tauri-specta` [`Builder`] holding the whole IPC surface.
@@ -45,12 +48,22 @@ pub(crate) fn build_ipc_handler() -> Builder<tauri::Wry> {
             tauri_commands::toggle_magnification,
             tauri_commands::reset_settings,
             tauri_commands::get_settings_status,
+            tauri_commands::set_minimize_to_tray,
         ])
         .events(collect_events![
             ZoomChangedEvent,
             ModeChangedEvent,
+            EnabledChangedEvent,
             SettingsStatusChangedEvent
         ])
+        // The panel's buttons go through the same levels as the shortcuts (US-3.2.1).
+        .constant("MIN_ZOOM", MIN_ZOOM)
+        .constant("MAX_ZOOM", MAX_ZOOM)
+        .constant("DEFAULT_ZOOM", DEFAULT_ZOOM)
+        .constant("ZOOM_STEPS", ZOOM_STEPS)
+        // So that the panel need not ask Tauri for it: the page is to call our own commands
+        // only (SEC-04).
+        .constant("APP_VERSION", env!("CARGO_PKG_VERSION"))
         .semantic_types(
             specta_typescript::semantic::Configuration::default().enable_lossless_floats(),
         )
@@ -111,8 +124,8 @@ pub fn export_bindings_to_default_path() -> Result<(), String> {
 mod tests {
     use super::*;
 
-    /// Exporting the handler produces a `bindings.ts` containing all seven
-    /// commands and both events (by their wire names). This is pure codegen —
+    /// Exporting the handler produces a `bindings.ts` containing all commands,
+    /// events (by their wire names) and constants. This is pure codegen —
     /// no Tauri runtime needed — so it doubles as the smoke test the CI
     /// bindings-diff check builds on.
     #[test]
@@ -125,7 +138,7 @@ mod tests {
             .unwrap();
         let generated = std::fs::read_to_string(&out).unwrap();
 
-        // All seven Tauri command names (snake_case wire names) appear.
+        // All Tauri command names (snake_case wire names) appear.
         for cmd in [
             "get_current_settings",
             "get_frame_timings",
@@ -134,6 +147,7 @@ mod tests {
             "toggle_magnification",
             "reset_settings",
             "get_settings_status",
+            "set_minimize_to_tray",
         ] {
             assert!(
                 generated.contains(cmd),
@@ -141,7 +155,17 @@ mod tests {
             );
         }
 
-        // Both events appear by their explicit wire names (NOT the kebab-cased
+        for name in [
+            "MIN_ZOOM",
+            "MAX_ZOOM",
+            "DEFAULT_ZOOM",
+            "ZOOM_STEPS",
+            "APP_VERSION",
+        ] {
+            assert!(generated.contains(name), "missing constant '{name}'");
+        }
+
+        // The events appear by their explicit wire names (NOT the kebab-cased
         // default) and by their camelCased object keys.
         assert!(
             generated.contains("zoom_changed"),
@@ -150,6 +174,10 @@ mod tests {
         assert!(
             generated.contains("mode_changed"),
             "missing event wire name 'mode_changed'"
+        );
+        assert!(
+            generated.contains("enabled_changed"),
+            "missing event wire name 'enabled_changed'"
         );
         assert!(
             generated.contains("zoomChanged"),

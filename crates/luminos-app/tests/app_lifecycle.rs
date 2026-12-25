@@ -43,7 +43,7 @@ fn app_boots_two_windows_and_exits_clean() {
     }
     let mapped: Vec<_> = windows.iter().filter(|w| w.mapped).collect();
     assert!(
-        mapped.iter().any(|w| w.name.contains("Control Panel")),
+        mapped.iter().any(|w| w.name == "Luminos"),
         "control panel window should be mapped; found: {windows:?}"
     );
     assert!(

@@ -9,8 +9,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use common::{
-    AppHome, RunningApp, TestDisplay, find_windows, is_minimized, minimize, root_window_property,
-    send_wm_delete,
+    AppHome, RunningApp, TestDisplay, find_control_panel, is_minimized, minimize,
+    root_window_property, send_wm_delete,
 };
 use x11rb::connection::Connection as _;
 use x11rb::protocol::xproto::{ConnectionExt as _, CreateWindowAux, WindowClass};
@@ -54,7 +54,7 @@ fn wait_until(condition: impl Fn() -> bool) -> bool {
 /// Waits until the control panel is mapped, or is not. Returns its window.
 fn wait_for_panel(display: &TestDisplay, is_mapped: bool) -> Option<u32> {
     let find = || {
-        find_windows(&display.display, "Control Panel")
+        find_control_panel(&display.display)
             .into_iter()
             .find(|window| window.mapped == is_mapped)
     };
