@@ -109,6 +109,15 @@ export const getSettingsStatus = async (): Promise<SettingsStatus> => {
 };
 
 /**
+ * Sets whether closing the control panel keeps Luminos running in the tray.
+ * @param minimize - `true` for the tray, `false` to quit.
+ * @throws {IpcCommandError} If the engine reports an error.
+ */
+export const setMinimizeToTray = async (minimize: boolean): Promise<void> => {
+  unwrap('set_minimize_to_tray', await commands.setMinimizeToTray(minimize));
+};
+
+/**
  * Returns every setting to its default, except whether the screen is magnified.
  * @returns The validated new {@link AppSettings}.
  * @throws {IpcCommandError} If the engine reports an error.

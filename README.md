@@ -47,7 +47,7 @@ Built, for Linux with X11:
   | Ctrl+Alt+8 | Turn magnification on and off  |
   | Ctrl+Alt+0 | Return to the default zoom, 2x |
 
-- A control panel with the zoom level, and a tray icon.
+- A control panel with on and off, the zoom level and a few settings, and a tray icon.
 - Settings that are kept, in `~/.config/luminos/config.toml`. Magnification is on after a
   start if it was on before.
 
@@ -58,7 +58,6 @@ the work on Wayland fix:
   time.
 - Shortcuts and pointer tracking stop while another window is in use.
 - Displays with a scaling factor, such as 150% or 200%, do not work.
-- The Lens and Docked choices in the control panel do nothing yet.
 - On Wayland the application starts, but its magnification is limited.
 
 ## What comes next

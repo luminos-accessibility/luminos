@@ -1,92 +1,69 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-
-import { DEFAULT_SETTINGS } from './constants/defaults';
-import { useSettingsStore } from './hooks/useSettingsStore';
-import { ToastProvider, useToast } from './hooks/useToast';
-import type { JSX, ReactNode } from 'react';
 
 vi.mock('./ipc/commands');
 vi.mock('./ipc/events');
 
 import { App } from './App';
-import { Shell } from './components/Shell';
-import { MagnificationModeSelector } from './components/magnification/MagnificationModeSelector';
-import { ZoomLevelSlider } from './components/magnification/ZoomLevelSlider';
-import { MagnificationPage } from './pages/MagnificationPage';
-import { getCurrentSettings, getFrameTimings, getSettingsStatus } from './ipc/commands';
-import { onModeChanged, onSettingsStatusChanged, onZoomChanged } from './ipc/events';
-
-const withToasts = (children: ReactNode): JSX.Element => <ToastProvider>{children}</ToastProvider>;
-
-/** Renders a child that raises an error toast immediately, for axe to scan. */
-const ToastRaiser = (): JSX.Element => {
-  const toast = useToast();
-  // Raise once on first render so the alert is present when axe runs.
-  if (screen.queryByRole('alert') === null) {
-    queueMicrotask(() => toast.error('Something went wrong'));
-  }
-  return <p>content</p>;
-};
+import { TAB_IDS, TAB_LABELS, useNavigationStore } from './hooks/useNavigationStore';
+import { useMessageStore } from './hooks/useMessageStore';
+import { getCurrentSettings } from './ipc/commands';
+import { generateTestSettings, startTestEngine } from './test/engine';
 
 /**
- * Accessibility sweep (A11Y-01). Every page and control must pass axe-core with
- * ZERO violations: add new ones here. Luminos is an accessibility product, so an
- * inaccessible control panel is a critical bug. axe finds only some problems;
- * keyboard and screen-reader use still need a check by hand.
+ * Accessibility sweep (A11Y-01). The whole panel must pass axe-core without a violation on
+ * every tab and in every state: add new ones here. axe finds only some problems; keyboard
+ * and screen-reader use still need a check by hand, and colours are checked in
+ * `styles/tokens.test.ts`.
  */
 describe('accessibility (axe-core)', () => {
-  beforeEach(() => {
-    vi.mocked(getSettingsStatus).mockResolvedValue({
-      path: null,
-      load_problem: null,
-      backup_path: null,
-      is_save_failing: false,
-    });
-    vi.mocked(onSettingsStatusChanged).mockResolvedValue(() => {});
-    useSettingsStore.setState({ settings: DEFAULT_SETTINGS, isHydrating: false });
-    vi.mocked(getCurrentSettings).mockResolvedValue(DEFAULT_SETTINGS);
-    vi.mocked(getFrameTimings).mockResolvedValue({
-      averageMs: 8,
-      p99Ms: 14,
-      minMs: 6,
-      maxMs: 19,
-      targetFps: 60,
-    });
-    vi.mocked(onZoomChanged).mockResolvedValue(() => {});
-    vi.mocked(onModeChanged).mockResolvedValue(() => {});
-  });
+  beforeEach(() => startTestEngine());
 
-  test('zoom_level_slider_has_no_axe_violations', async () => {
-    const { container } = render(withToasts(<ZoomLevelSlider />));
-    expect(await axe(container)).toHaveNoViolations();
-  });
-
-  test('magnification_mode_selector_has_no_axe_violations', async () => {
-    const { container } = render(withToasts(<MagnificationModeSelector />));
-    expect(await axe(container)).toHaveNoViolations();
-  });
-
-  test('magnification_page_has_no_axe_violations', async () => {
-    const { container } = render(withToasts(<MagnificationPage />));
-    expect(await axe(container)).toHaveNoViolations();
-  });
-
-  test('shell_has_no_axe_violations', async () => {
-    const { container } = render(withToasts(<Shell />));
-    expect(await axe(container)).toHaveNoViolations();
-  });
-
-  test('app_has_no_axe_violations_after_hydration', async () => {
+  test.each(TAB_IDS)('panel_has_no_axe_violations_on_%s', async (tab) => {
     const { container } = render(<App />);
-    await screen.findByRole('heading', { name: /magnification/i });
+    await screen.findByRole('slider');
+    await userEvent.setup().click(screen.getByRole('tab', { name: TAB_LABELS[tab] }));
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  test('error_toast_has_no_axe_violations', async () => {
-    const { container } = render(withToasts(<ToastRaiser />));
-    await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
+  test('panel_has_no_axe_violations_at_the_highest_zoom', async () => {
+    startTestEngine(generateTestSettings({ zoom_level: 20, enabled: true }));
+    const { container } = render(<App />);
+    expect(await screen.findByRole('button', { name: 'Zoom in' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  test('panel_has_no_axe_violations_while_loading', async () => {
+    vi.mocked(getCurrentSettings).mockReturnValue(new Promise(() => {}));
+    const { container } = render(<App />);
+    expect(screen.getByRole('status')).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  test('panel_has_no_axe_violations_with_messages', async () => {
+    const { container } = render(<App />);
+    await screen.findByRole('slider');
+    act(() => {
+      useMessageStore.getState().show('problem', 'Something went wrong', 'Try again.');
+      useMessageStore.getState().show('information', 'All is well again');
+    });
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  test('panel_has_no_axe_violations_with_a_question_and_a_folded_ribbon', async () => {
+    const { container } = render(<App />);
+    await screen.findByRole('slider');
+    act(() => {
+      useNavigationStore.getState().setActiveTab('general');
+      useNavigationStore.getState().setAskingForDefaults(true);
+      useNavigationStore.getState().toggleRibbon();
+    });
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 });

@@ -1,7 +1,7 @@
 /**
  * IPC round-trip helpers for the E2E suite.
  *
- * The suite drives the React UI (slider/radios) and then asserts the REAL
+ * The suite drives the React UI and then asserts the REAL
  * engine state — not just the React store — by invoking the read command
  * `get_current_settings` directly in the webview. This proves the IPC contract
  * end-to-end (UI -> command -> StateManager -> ArcSwap), which the unit tests
@@ -22,6 +22,7 @@ export type MagnificationMode = 'FullScreen' | 'Docked' | 'Lens';
 
 /** Subset of `AppSettings.magnification` the E2E reads back. */
 export interface MagnificationSettings {
+  readonly enabled: boolean;
   readonly zoom_level: number;
   readonly mode: MagnificationMode;
 }
@@ -48,7 +49,7 @@ export interface FrameTimingSummary {
  *
  * Runs inside `browser.execute`, so the body executes in the webview context
  * where `window.__TAURI_INTERNALS__` exists. `args` are forwarded to the
- * command (e.g. `{ level }` / `{ mode }`), matching the Rust param names.
+ * command (e.g. `{ level }`), matching the Rust param names.
  */
 async function invokeInWebview<T>(command: string, args?: Record<string, unknown>): Promise<T> {
   const result = await browser.execute(
@@ -73,7 +74,7 @@ async function invokeInWebview<T>(command: string, args?: Record<string, unknown
   return result as T;
 }
 
-/** Reads the engine's current settings, which the zoom and mode tests assert on. */
+/** Reads the engine's current settings, which the tests assert on. */
 export async function getCurrentSettings(): Promise<EngineSettings> {
   return invokeInWebview<EngineSettings>('get_current_settings');
 }
@@ -88,9 +89,9 @@ export async function getEngineZoom(): Promise<number> {
   return (await getCurrentSettings()).magnification.zoom_level;
 }
 
-/** Reads the engine's current magnification mode. */
-export async function getEngineMode(): Promise<MagnificationMode> {
-  return (await getCurrentSettings()).magnification.mode;
+/** Reads whether the engine magnifies the screen. */
+export async function getEngineEnabled(): Promise<boolean> {
+  return (await getCurrentSettings()).magnification.enabled;
 }
 
 /**

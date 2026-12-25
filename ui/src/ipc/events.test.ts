@@ -2,7 +2,7 @@ import { mockIPC } from '@tauri-apps/api/mocks';
 import { emit } from '@tauri-apps/api/event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { onModeChanged, onSettingsStatusChanged, onZoomChanged } from './events';
+import { onEnabledChanged, onModeChanged, onSettingsStatusChanged, onZoomChanged } from './events';
 
 /**
  * IPC event-wrapper tests. We mock at the Tauri boundary with event mocking
@@ -26,6 +26,13 @@ describe('ipc/events', () => {
     await onModeChanged(handler);
     await emit('mode_changed', 'Lens');
     expect(handler).toHaveBeenCalledWith('Lens');
+  });
+
+  test('on_enabled_changed_forwards_payload_to_callback', async () => {
+    const handler = vi.fn();
+    await onEnabledChanged(handler);
+    await emit('enabled_changed', true);
+    expect(handler).toHaveBeenCalledWith(true);
   });
 
   test('on_settings_status_changed_forwards_payload_to_callback', async () => {

@@ -5,9 +5,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project status
 
 E1 to E4 are built: a full-screen magnifier for Linux X11 with pointer tracking,
-global shortcuts, a control panel, a settings file and a tray icon. ST-1, ST-11 and
-ST-13 of `docs/plans/epic-05-implementation-plan.md` repaired the zoom level, the
-dependencies and the settings. Next comes E8, Wayland, whose plan does not exist yet. The
+global shortcuts, a control panel, a settings file and a tray icon. ST-1, ST-11, ST-13 and
+ST-14 of `docs/plans/epic-05-implementation-plan.md` repaired the zoom level, the
+dependencies and the settings, and gave the control panel its ribbon. Next comes E8, Wayland, whose plan does not exist yet. The
 rest of E5, the lens and docked modes, follows E8. Nothing has been released: there are no
 tags and no packages, and 1.0.0 follows E9 (`VERSIONING.md`).
 
@@ -20,7 +20,8 @@ Things that are easy to get wrong:
 - Scaled X11 displays (150%, 200%) do not work until ST-3.
 - CI can break without a change of ours: it takes the newest Rust, the newest Ubuntu image
   and the advisories of the day. Look at the last run on `main` before you blame a change.
-- The control panel offers Lens and Docked, but the engine draws full-screen only.
+- The engine draws full-screen only, whatever the setting `mode` says. The control panel does
+  not offer Lens and Docked until they work.
 - Frame time, start-up time and memory were never measured on real hardware. Do not
   write that a target is met; `docs/verification/` says what was checked.
 
@@ -188,11 +189,14 @@ you change it, change this section too.
 - Closing the control panel quits the app unless `minimize_to_tray` is on.
 - Luminos runs once per user: a second start only shows the control panel of the first. Give
   a test run its own `XDG_RUNTIME_DIR` and `XDG_CONFIG_HOME`, or it finds yours.
+- The zoom steps and limits come to the panel from Rust, through the bindings.
 - A new setting needs a default, a range in `AppSettings::limited_to_ranges` and a field in
   the Zod schema. Only `StateManager` changes settings; that is what has them saved.
-- 24 tests that start the real app are `#[ignore]`d because they start too slowly on
+- 25 tests that start the real app are `#[ignore]`d because they start too slowly on
   CI's runners. Run them with `--run-ignored all`. Don't un-ignore them before the
   conditions in `docs/verification/README.md` are met.
+- jsdom draws nothing. After changing the styles of the control panel, look at the real one:
+  WebKitGTK, for example, loses the focus ring of radio buttons (`docs/known-issues/webkitgtk/`).
 - Tests that need an invalid display use `:54321`; `xvfb-run` itself takes `:99`.
 - Tests that send input need `xdotool` and skip themselves without it.
 

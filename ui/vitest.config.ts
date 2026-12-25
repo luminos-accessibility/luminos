@@ -18,7 +18,8 @@ export default defineConfig({
     // state never leaks across tests (e.g. polling components).
     clearMocks: true,
     unstubEnvs: true,
-    css: false,
+    // Styles are left out, except where a test reads them as text.
+    css: { include: [/\.css\?raw$/] },
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
     coverage: {
       provider: 'v8',

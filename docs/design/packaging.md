@@ -40,7 +40,9 @@ installed.
 What they showed:
 
 - They contain the program as `/usr/bin/luminos-app`, one icon and a desktop entry in
-  the category Utility only. No licence text, no metadata for software centres.
+  the category Utility only. No licence text, no metadata for software centres. The
+  packages also need the licence text of the font in the control panel, IBM Plex Sans: its
+  licence, OFL-1.1, asks for it with every copy.
 - They depend on WebKitGTK 4.1 and GTK 3 only. The tray library, which is loaded at
   run time, is missing from the list. Set the dependencies by hand (§2).
 - Built on a current rolling distribution, the program needs glibc 2.43 and does not

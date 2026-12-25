@@ -10,9 +10,14 @@ What changed for people who use Luminos. The format follows
 
 - Full-screen magnification from 1.5x to 20x on Linux X11. The view slides with the
   pointer, which always lies on what it points at (US-2.1, US-3.1).
-- Global shortcuts to zoom in and out, turn magnification on and off, and return to
+- Global shortcuts to zoom in and out in steps from 1.5x to 20x, turn magnification on and off, and return to
   the default zoom (US-3.2).
-- A control panel with a zoom slider, and a tray icon (US-4.1, US-4.3).
+- A control panel with a ribbon: a switch for on and off, the zoom, fixed zoom steps, and the
+  shortcuts to look up. It has a dark and a light look, works in small windows and with
+  large text, and says in plain words when a setting could not be changed, read or saved
+  (US-4.1, A11Y-01, A11Y-04.2).
+- A tray icon, the choice to keep running in the tray when the control panel is closed, and
+  a way back to the default settings (US-4.3).
 - Settings are kept, and magnification is on after a start if it was on before. If the
   settings file is damaged, Luminos keeps what it can read and says so (US-4.2).
 - Starting Luminos again brings its control panel to the front, on X11 (US-4.3.4).
@@ -25,4 +30,3 @@ What changed for people who use Luminos. The format follows
 - Displays with a scaling factor, such as 150% or 200%, do not work.
 - Shortcuts and pointer tracking stop while another window is in use, and a held
   shortcut repeats (US-3.1, US-3.2).
-- The Lens and Docked choices in the control panel do nothing yet (US-5.1, US-5.2).

@@ -1,83 +1,79 @@
 import { useEffect } from 'react';
 import type { JSX } from 'react';
 
-import { HydrationGate } from './components/HydrationGate';
-import { Shell } from './components/Shell';
+import { takeOverEnabled, takeOverZoom } from './actions/settings';
+import { Panel } from './components/Panel';
 import { DEFAULT_SETTINGS } from './constants/defaults';
+import { useMessageStore } from './hooks/useMessageStore';
 import { useSettingsStatus } from './hooks/useSettingsStatus';
 import { useSettingsStore } from './hooks/useSettingsStore';
-import { ToastProvider, useToast } from './hooks/useToast';
 import { getCurrentSettings } from './ipc/commands';
-import { onModeChanged, onZoomChanged } from './ipc/events';
+import { onEnabledChanged, onModeChanged, onZoomChanged } from './ipc/events';
+import type { AppSettings } from './types/settings';
 
 /**
- * Hydrates the settings store and wires engine→panel event subscriptions.
- * Rendered inside `ToastProvider` so hydration failures can raise a toast.
- *
- * - On mount, calls `getCurrentSettings`; on failure, hydrates with
- *   `DEFAULT_SETTINGS` and raises an error toast, so the panel is never blank.
- * - Subscribes to `zoom_changed`/`mode_changed` so changes made outside the
- *   panel, such as a zoom by hotkey, reach the store; unsubscribes on unmount.
+ * Application root: listens to the engine, loads the settings, and shows the panel. When
+ * the settings cannot be loaded, the panel shows the defaults and says so.
  */
-const PanelRoot = (): JSX.Element => {
-  const hydrate = useSettingsStore((state) => state.hydrate);
-  const setZoomLevel = useSettingsStore((state) => state.setZoomLevel);
-  const setMode = useSettingsStore((state) => state.setMode);
-  const toast = useToast();
+export const App = (): JSX.Element => {
   useSettingsStatus();
 
   useEffect(() => {
     let isActive = true;
-    const runHydration = async (): Promise<void> => {
+    let hasNews = false;
+    const { hydrate, setMode } = useSettingsStore.getState();
+
+    /** Passes a reported value on, and notes that settings asked for before are older. */
+    const hearing =
+      <T,>(takeOver: (value: T) => void) =>
+      (value: T): void => {
+        hasNews = true;
+        takeOver(value);
+      };
+    const listening = Promise.allSettled([
+      onZoomChanged(hearing(takeOverZoom)),
+      onEnabledChanged(hearing(takeOverEnabled)),
+      onModeChanged(hearing(setMode)),
+    ]);
+
+    const load = async (): Promise<void> => {
+      // First listen, then ask: a change in between would be lost the other way round.
+      await listening;
       try {
-        const settings = await getCurrentSettings();
+        let settings: AppSettings;
+        do {
+          hasNews = false;
+          settings = await getCurrentSettings();
+        } while (hasNews && isActive);
         if (isActive) {
           hydrate(settings);
         }
-      } catch (error) {
+      } catch {
         if (isActive) {
           hydrate(DEFAULT_SETTINGS);
-          const message =
-            error instanceof Error ? error.message : 'Failed to load settings; using defaults';
-          toast.error(message);
+          useMessageStore
+            .getState()
+            .show(
+              'problem',
+              'Luminos could not load your settings',
+              'It shows the defaults. Start Luminos again to get your settings back.'
+            );
         }
       }
     };
-    void runHydration();
+    void load();
+
     return () => {
       isActive = false;
+      void listening.then((results) => {
+        for (const result of results) {
+          if (result.status === 'fulfilled') {
+            result.value();
+          }
+        }
+      });
     };
-  }, [hydrate, toast]);
+  }, []);
 
-  useEffect(() => {
-    // Subscriptions return their unlisten fns asynchronously; collect and run
-    // them all on cleanup, even if the effect unmounts before they resolve.
-    const unlistenPromises = [
-      onZoomChanged((level) => setZoomLevel(level)),
-      onModeChanged((mode) => setMode(mode)),
-    ];
-    return () => {
-      for (const unlistenPromise of unlistenPromises) {
-        void unlistenPromise.then((unlisten) => unlisten());
-      }
-    };
-  }, [setZoomLevel, setMode]);
-
-  return (
-    <HydrationGate>
-      <Shell />
-    </HydrationGate>
-  );
-};
-
-/**
- * Application root. Establishes the toast live region, then mounts the
- * hydrating panel.
- */
-export const App = (): JSX.Element => {
-  return (
-    <ToastProvider>
-      <PanelRoot />
-    </ToastProvider>
-  );
+  return <Panel />;
 };

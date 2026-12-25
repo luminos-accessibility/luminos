@@ -12,7 +12,7 @@ vi.mock('../ipc/events');
 import { getSettingsStatus } from '../ipc/commands';
 import { onSettingsStatusChanged } from '../ipc/events';
 import { describeLoadProblem, useSettingsStatus } from './useSettingsStatus';
-import { ToastProvider } from './useToast';
+import { MessageList } from '../components/MessageList';
 
 const FINE: SettingsStatus = {
   path: '/home/ada/.config/luminos/config.toml',
@@ -28,9 +28,10 @@ const Probe = (): JSX.Element => {
 
 const renderProbe = (): ReturnType<typeof render> =>
   render(
-    <ToastProvider>
+    <>
+      <MessageList />
       <Probe />
-    </ToastProvider>
+    </>
   );
 
 describe('useSettingsStatus', () => {
@@ -85,7 +86,7 @@ describe('useSettingsStatus', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Luminos cannot save your settings');
 
     act(() => sendStatus(FINE));
-    expect(screen.getByRole('status')).toHaveTextContent('Your settings are saved again.');
+    expect(screen.getByText('Your settings are saved again')).toBeInTheDocument();
   });
 
   test('settings_status_save_failure_before_the_page_loaded_is_told', async () => {
@@ -135,7 +136,10 @@ describe('useSettingsStatus', () => {
 
   test('settings_status_every_problem_has_words', () => {
     const problems = ['AllReplaced', 'SomeReplaced', 'NotReadable', 'NoDirectory'] as const;
-    const messages = problems.map((load_problem) => describeLoadProblem({ ...FINE, load_problem }));
+    const messages = problems.map((load_problem) => {
+      const words = describeLoadProblem({ ...FINE, load_problem });
+      return `${words?.title}. ${words?.text}`;
+    });
     expect(new Set(messages).size).toBe(problems.length);
     for (const message of messages) {
       expect(message).toMatch(/default/);

@@ -111,7 +111,7 @@ the token names in code, never the values.
 | Border of a control on sheet   | 3 : 1   | 5.5 : 1  | 3.9 : 1  |
 | Accent on ribbon and sheet     | 3 : 1   | 8.5 : 1  | 7.3 : 1  |
 | Groove on ribbon and sheet     | 3 : 1   | 3.4 : 1  | 3.3 : 1  |
-| Problem border on page         | 3 : 1   | 9.0 : 1  | 7.2 : 1  |
+| Problem border on page         | 3 : 1   | 9.0 : 1  | 7.1 : 1  |
 
 Needed by WCAG 2.2 AA (A11Y-01.1). The filled part of a slider and its handle show the
 value; the groove shows where the slider ends.
@@ -183,7 +183,7 @@ of them.
 - Every control is at least 44 × 44 px to click or touch.
 - Focus is a 3 px line in the colour of the text, 2 px away from the control. It shows
   for the keyboard only.
-- Pointer over changes the border, never the size.
+- Pointer over changes the border, or the background of a row in a list, never the size.
 - A control that is not available has a dashed border. It stays reachable with Tab and
   tells the screen reader why: “Zoom in, not available, this is the highest zoom”. Use
   `aria-disabled`, not `disabled`, or the focus is lost.
@@ -232,7 +232,7 @@ On the page:
 | Docked: Edge | Top, Bottom, Left, Right. Default: Top                                      | The strip moves at once (US-5.1).                                                                           | `docked_edge`         |
 | Docked: Size | 10 to 90%, by 5. Default: 35%                                               | Height of the strip at the top and bottom, width at the sides.                                              | `docked_size_percent` |
 | Follow       | Pointer, Keyboard focus, Text cursor, Whatever moved last. Default: Pointer | From E7, for every view (US-7.1). Until then it is not shown.                                               | `tracking_mode`       |
-| Shortcuts    | On and off, Zoom in, Zoom out, Back to 2x                                   | Text only. It shows the user’s own keys. An action without keys is left out.                                | `keybindings`         |
+| Shortcuts    | On and off, Zoom in, Back to 2x, Zoom out                                   | Text only. It shows the user’s own keys. An action without keys is left out.                                | `keybindings`         |
 
 ### 7.2 Shortcuts
 
@@ -361,20 +361,20 @@ On the page:
 
 ## 8. Behaviour
 
-| When                          | What happens                                                                                                                         |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| The panel opens               | The tab “Magnification”, with the ribbon open. The focus is on the chosen tab. Coming back from the tray, it is as the user left it. |
-| The settings are loading      | The page says “Loading settings…”. The tabs are visible, and the ribbon is empty at its normal height. The window is never blank.    |
-| Loading fails                 | The panel shows the defaults, with a message.                                                                                        |
-| The user changes something    | The control changes at once, then the magnified picture (NFR-07). The engine saves it within 100 ms (NFR-06).                        |
-| The engine refuses a change   | The control goes back to the last value, and a message says so.                                                                      |
-| A shortcut changes something  | The panel shows it at once (US-4.1.2). The focus stays where it is.                                                                  |
-| The user moves a slider       | Until they let go, values from the engine are ignored. A late one would pull the handle back.                                        |
-| The user chooses another view | The page below changes. Ribbon and focus stay.                                                                                       |
-| Magnification is off          | Everything stays usable and counts when it is turned on again.                                                                       |
-| The user folds the ribbon     | Only the tab row stays. Choosing a tab leaves it folded. At the next start it is open again.                                         |
-| A question needs an answer    | It appears on the page, not in a window of its own. The focus goes to “Cancel”.                                                      |
-| The focused control goes away | The focus moves to the heading of the page, never to nowhere.                                                                        |
+| When                          | What happens                                                                                                                                                                 |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The panel opens               | The tab “Magnification”, with the ribbon open. The focus is on the chosen tab. Coming back from the tray, it is as the user left it.                                         |
+| The settings are loading      | The page says “Loading settings…”. The tabs are visible, and the ribbon is empty at its normal height. The main switch appears with the settings. The window is never blank. |
+| Loading fails                 | The panel shows the defaults, with a message.                                                                                                                                |
+| The user changes something    | The control changes at once, then the magnified picture (NFR-07). The engine saves it within 100 ms (NFR-06).                                                                |
+| The engine refuses a change   | The control goes back to the last value, and a message says so.                                                                                                              |
+| A shortcut changes something  | The panel shows it at once (US-4.1.2). The focus stays where it is.                                                                                                          |
+| The user moves a slider       | Until they let go, values from the engine are ignored. A late one would pull the handle back.                                                                                |
+| The user chooses another view | The page below changes. Ribbon and focus stay.                                                                                                                               |
+| Magnification is off          | Everything stays usable and counts when it is turned on again.                                                                                                               |
+| The user folds the ribbon     | Only the tab row stays. Choosing a tab leaves it folded. At the next start it is open again.                                                                                 |
+| A question needs an answer    | It appears on the page, not in a window of its own. The focus goes to “Cancel”.                                                                                              |
+| The focused control goes away | The focus moves to the heading of the page, never to nowhere.                                                                                                                |
 
 ### Scrolling
 
@@ -416,8 +416,8 @@ of the page, above the sheet.
 - The first sentence is the title. The rest follows below it.
 - The newest message is on top. All stay until the user dismisses them. Nothing
   disappears by itself.
-- A message is not added twice. If the same thing happens again, the one on screen
-  stays.
+- A message is not added twice. If the same thing happens again, the one on screen moves
+  to the top and is read again.
 - After dismissing, the focus goes to the next message, or else to the heading of the
   page.
 - A message pushes the sheet down. It never covers a control.
@@ -434,6 +434,10 @@ of the page, above the sheet.
 | Problem     | Luminos could not load your settings                           | It shows the defaults. Start Luminos again to get your settings back.                                                                                                                   |
 | Problem     | The zoom level could not be changed                            | It is still [zoom]. Try again. If that does not help, start Luminos again.                                                                                                              |
 | Problem     | The view could not be changed                                  | It is still [view]. Try again. If that does not help, start Luminos again.                                                                                                              |
+| Problem     | Magnification could not be turned [on or off]                  | It is still [off or on]. Try again. If that does not help, start Luminos again.                                                                                                         |
+| Problem     | This setting could not be changed                              | Closing this window still [quits Luminos, or keeps it running in the tray]. Try again. If that does not help, start Luminos again.                                                      |
+| Problem     | The settings could not be put back                             | They are as they were. Try again. If that does not help, start Luminos again.                                                                                                           |
+| Information | All settings are back to their defaults                        |                                                                                                                                                                                         |
 | Information | Your settings are saved again                                  |                                                                                                                                                                                         |
 
 When the damaged file could not be copied, the last sentence is: “The damaged file could
@@ -512,28 +516,30 @@ of the tab “Shortcuts”.
 
 ### What the screen reader gets
 
-| Part              | Role                              | Name                                 | State or value                                                     |
-| ----------------- | --------------------------------- | ------------------------------------ | ------------------------------------------------------------------ |
-| Tabs              | `tablist`, `tab`                  | “Settings sections”; “Magnification” | selected or not                                                    |
-| Ribbon and page   | one `tabpanel`                    | The name of the tab                  |                                                                    |
-| Group             | `group`                           | “Zoom”, “Zoom steps”                 |                                                                    |
-| Main switch       | `switch`                          | “Magnification”                      | on or off                                                          |
-| Fold button       | `button`                          | “Ribbon”                             | expanded or collapsed. The name never changes                      |
-| − and +           | `button`                          | “Zoom out”, “Zoom in”                | not available at the limit, with the reason                        |
-| Zoom slider       | `slider`                          | “Zoom level”                         | “3.0x”                                                             |
-| Zoom steps, views | `radiogroup`, `radio`             | “Zoom steps”; “3x”                   | checked or not. None is checked between two steps                  |
-| On/off button     | `button`                          | “Halo”                               | pressed or not                                                     |
-| Picture           | hidden                            |                                      | The text beside it says the same                                   |
-| Page              | `main`, `h1`                      | The view or the topic                |                                                                    |
-| Messages          | `region` with `alert` or `status` | “Notifications”                      | The region is always in the page, or its first message is not read |
+| Part              | Role                              | Name                                 | State or value                                                                                                                          |
+| ----------------- | --------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Tabs              | `tablist`, `tab`                  | “Settings sections”; “Magnification” | selected or not                                                                                                                         |
+| Ribbon and page   | one `tabpanel`                    | The name of the tab                  |                                                                                                                                         |
+| Group             | `group`                           | “Zoom”, “Zoom steps”                 |                                                                                                                                         |
+| Main switch       | `switch`                          | “Magnification”                      | on or off                                                                                                                               |
+| Fold button       | `button`                          | “Ribbon”                             | expanded or collapsed. The name never changes                                                                                           |
+| − and +           | `button`                          | “Zoom out”, “Zoom in”                | not available at the limit, with the reason                                                                                             |
+| Zoom slider       | `slider`                          | “Zoom level”                         | “3.0x”                                                                                                                                  |
+| Zoom steps, views | `radiogroup`, `radio`             | “Zoom steps”; “3x”                   | checked or not. None is checked between two steps                                                                                       |
+| On/off button     | `button`                          | “Halo”                               | pressed or not                                                                                                                          |
+| Picture           | hidden                            |                                      | The text beside it says the same                                                                                                        |
+| Page              | `main`, `h1`                      | The view or the topic                |                                                                                                                                         |
+| Messages          | `region`; a problem is an `alert` | “Notifications”                      | Information is read through the region for announcements, which is always in the page. Together with its region, a text may not be read |
 
 ### What is announced
 
 - Zoom, view and on or off, when a shortcut or a button changed them: “Zoom 4.5x”,
   “Lens”, “Magnification off”. Once, politely, and only the last value when several
   follow within 300 ms.
-- Not the slider’s own changes. The screen reader reads those already.
+- Not what the user has just done with the slider, a zoom step or the main switch. The
+  screen reader reads those already.
 - Problems at once, information politely.
+- The same text again, when the same thing happens again.
 - A download at its start, at each quarter and at its end.
 
 ## 12. Done when

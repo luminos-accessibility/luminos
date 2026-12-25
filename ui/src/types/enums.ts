@@ -80,11 +80,3 @@ export type HotkeyAction = z.infer<typeof hotkeyActionSchema>;
 /** Modifier key names for keybindings (`luminos_core::config::ModifierKey`). */
 export const modifierKeySchema = z.enum(['Ctrl', 'Shift', 'Alt', 'Super', 'Meta']);
 export type ModifierKey = z.infer<typeof modifierKeySchema>;
-
-/**
- * Inclusive zoom bounds shared by the engine (`StateManager` clamps to this
- * range) and the UI slider. Keep in sync with `luminos-core`'s clamp.
- */
-export const ZOOM_MIN = 1.5;
-export const ZOOM_MAX = 20;
-export const ZOOM_STEP = 0.5;

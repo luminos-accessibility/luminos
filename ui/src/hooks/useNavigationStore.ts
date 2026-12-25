@@ -1,45 +1,41 @@
 import { create } from 'zustand';
 
-/**
- * Identifiers for the control-panel pages. Only `magnification` is built; the
- * rest are placeholders shown disabled in the sidebar until a later epic builds
- * them. A lightweight in-store selector avoids a router dependency for a single
- * active page.
- */
-export const PAGE_IDS = [
-  'magnification',
-  'display',
-  'speech',
-  'keybindings',
-  'diagnostics',
-] as const;
-export type PageId = (typeof PAGE_IDS)[number];
+/** The tabs that work, in their order. Others follow with the epics that build them. */
+export const TAB_IDS = ['magnification', 'general'] as const;
+export type TabId = (typeof TAB_IDS)[number];
 
-/** Pages that are built. The others render as disabled sidebar entries. */
-export const ENABLED_PAGES: ReadonlySet<PageId> = new Set<PageId>(['magnification']);
-
-/** Human-readable labels for each page, in sidebar order. */
-export const PAGE_LABELS: Readonly<Record<PageId, string>> = {
+export const TAB_LABELS: Readonly<Record<TabId, string>> = {
   magnification: 'Magnification',
-  display: 'Display',
-  speech: 'Speech',
-  keybindings: 'Keybindings',
-  diagnostics: 'Diagnostics',
+  general: 'General',
 };
 
 interface NavigationState {
-  /** The currently active page. */
-  readonly activePage: PageId;
-  /** Navigates to an enabled page (no-op for disabled pages). */
-  setActivePage(page: PageId): void;
+  readonly activeTab: TabId;
+  /** Whether the ribbon is unfolded. Not remembered: at the next start it is open again. */
+  readonly isRibbonOpen: boolean;
+  /** Whether the page asks if all settings should return to their defaults. */
+  readonly isAskingForDefaults: boolean;
+  /** Shows a tab. A folded ribbon stays folded, and an open question is dropped. */
+  setActiveTab(tab: TabId): void;
+  /** Shows the tab after (`1`) or before (`-1`) the active one, around the ends. */
+  moveTab(by: 1 | -1): void;
+  toggleRibbon(): void;
+  setAskingForDefaults(isAsking: boolean): void;
 }
 
-/** Navigation store holding the active control-panel page. */
-export const useNavigationStore = create<NavigationState>()((set) => ({
-  activePage: 'magnification',
-  setActivePage: (page) => {
-    if (ENABLED_PAGES.has(page)) {
-      set({ activePage: page });
+/** What the panel shows: the tab, the ribbon, and a question on the page. */
+export const useNavigationStore = create<NavigationState>()((set, get) => ({
+  activeTab: 'magnification',
+  isRibbonOpen: true,
+  isAskingForDefaults: false,
+  setActiveTab: (tab) => set({ activeTab: tab, isAskingForDefaults: false }),
+  moveTab: (by) => {
+    const index = TAB_IDS.indexOf(get().activeTab) + by;
+    const next = TAB_IDS.at(index % TAB_IDS.length);
+    if (next !== undefined) {
+      get().setActiveTab(next);
     }
   },
+  toggleRibbon: () => set((state) => ({ isRibbonOpen: !state.isRibbonOpen })),
+  setAskingForDefaults: (isAsking) => set({ isAskingForDefaults: isAsking }),
 }));

@@ -1,64 +1,90 @@
 import { create } from 'zustand';
 
 import { DEFAULT_SETTINGS } from '../constants/defaults';
-import { ZOOM_MAX, ZOOM_MIN } from '../types/enums';
-import type { AppSettings } from '../types/settings';
 import type { MagnificationMode } from '../types/enums';
-
-/** Clamps a zoom level into the engine-enforced `[ZOOM_MIN, ZOOM_MAX]` range. */
-const clampZoom = (level: number): number => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, level));
+import type { AppSettings, MagnificationSettings } from '../types/settings';
 
 /**
- * Settings store state and actions.
+ * The settings as the panel shows them, a mirror of the engine's `AppSettings`.
  *
- * The store is the single source of truth for the UI. Mutating actions
- * (`setZoomLevel`, `setMode`) perform LOCAL optimistic updates only — the IPC
- * call and revert-on-error live in the components, which revert by calling the
- * action again with the prior value. `hydrate` seeds it on startup. Engine
- * events carry a single value, so `App` applies them with `setZoomLevel` and
- * `setMode` too.
+ * A control changes at once and the engine follows (`actions/settings.ts`); when the
+ * engine refuses, the old value comes back. Changes made elsewhere, such as by a
+ * shortcut, arrive as events (`App`).
  *
- * Updates use plain immutable spreads rather than immer middleware: the
- * mutated shape (`settings.magnification`) is shallow, so immer would add a
- * dependency without making the updates clearer.
+ * The zoom needs more care, because a slider sends many values in a row and the engine
+ * reports each of them back. While the user holds the slider, or a change is on its way,
+ * reported values are only noted: a late one would pull the handle back.
  */
 export interface SettingsState {
-  /** Current settings snapshot mirroring the engine's `AppSettings`. */
   readonly settings: AppSettings;
-  /** True until the first `hydrate` resolves; gates the UI. */
+  /** True until the first `hydrate`. */
   readonly isHydrating: boolean;
-  /** Seeds the store from the engine and marks hydration complete. */
+  /** The zoom level that the engine last accepted or reported. */
+  readonly engineZoom: number;
+  readonly isZoomHeld: boolean;
+  readonly zoomChangesInFlight: number;
+  /** Takes over the engine's settings. */
   hydrate(settings: AppSettings): void;
-  /** Replaces the settings wholesale. Not used by the panel yet. */
-  applyEngineUpdate(settings: AppSettings): void;
-  /** Optimistically sets the zoom level, clamped to `[1.5, 20]`. */
-  setZoomLevel(level: number): void;
-  /** Optimistically sets the magnification mode. */
+  /** Shows a zoom level that is being sent to the engine. */
+  beginZoomChange(level: number): void;
+  /** Ends a change: with the level that the engine accepted, or `null` if it refused. */
+  endZoomChange(accepted: number | null): void;
+  /** Takes note of the zoom level that the engine reports. */
+  reportZoom(level: number): void;
+  /** The user has taken hold of the slider. */
+  holdZoom(): void;
+  /** The user has let go of the slider. */
+  releaseZoom(): void;
   setMode(mode: MagnificationMode): void;
+  setEnabled(enabled: boolean): void;
+  setMinimizeToTray(minimize: boolean): void;
 }
 
-/**
- * Zustand store for application settings. Exported as a hook for components
- * and usable directly via `useSettingsStore.getState()` in non-React code
- * (e.g. tests, IPC event handlers).
- */
+type ZoomState = Pick<
+  SettingsState,
+  'settings' | 'engineZoom' | 'isZoomHeld' | 'zoomChangesInFlight'
+>;
+
+const withMagnification = (
+  settings: AppSettings,
+  change: Partial<MagnificationSettings>
+): AppSettings => ({ ...settings, magnification: { ...settings.magnification, ...change } });
+
+/** Shows the engine's zoom level as soon as the user is not changing it any more. */
+const settleZoom = (state: SettingsState, change: Partial<ZoomState>): Partial<ZoomState> => {
+  const next = { ...state, ...change };
+  if (next.isZoomHeld || next.zoomChangesInFlight > 0) {
+    return change;
+  }
+  return { ...change, settings: withMagnification(next.settings, { zoom_level: next.engineZoom }) };
+};
+
 export const useSettingsStore = create<SettingsState>()((set) => ({
   settings: DEFAULT_SETTINGS,
   isHydrating: true,
-  hydrate: (settings) => set({ settings, isHydrating: false }),
-  applyEngineUpdate: (settings) => set({ settings }),
-  setZoomLevel: (level) =>
+  engineZoom: DEFAULT_SETTINGS.magnification.zoom_level,
+  isZoomHeld: false,
+  zoomChangesInFlight: 0,
+  hydrate: (settings) =>
+    set({ settings, isHydrating: false, engineZoom: settings.magnification.zoom_level }),
+  beginZoomChange: (level) =>
     set((state) => ({
-      settings: {
-        ...state.settings,
-        magnification: { ...state.settings.magnification, zoom_level: clampZoom(level) },
-      },
+      settings: withMagnification(state.settings, { zoom_level: level }),
+      zoomChangesInFlight: state.zoomChangesInFlight + 1,
     })),
-  setMode: (mode) =>
-    set((state) => ({
-      settings: {
-        ...state.settings,
-        magnification: { ...state.settings.magnification, mode },
-      },
-    })),
+  endZoomChange: (accepted) =>
+    set((state) =>
+      settleZoom(state, {
+        engineZoom: accepted ?? state.engineZoom,
+        zoomChangesInFlight: state.zoomChangesInFlight - 1,
+      })
+    ),
+  reportZoom: (level) => set((state) => settleZoom(state, { engineZoom: level })),
+  holdZoom: () => set({ isZoomHeld: true }),
+  releaseZoom: () => set((state) => settleZoom(state, { isZoomHeld: false })),
+  setMode: (mode) => set((state) => ({ settings: withMagnification(state.settings, { mode }) })),
+  setEnabled: (enabled) =>
+    set((state) => ({ settings: withMagnification(state.settings, { enabled }) })),
+  setMinimizeToTray: (minimize) =>
+    set((state) => ({ settings: { ...state.settings, minimize_to_tray: minimize } })),
 }));

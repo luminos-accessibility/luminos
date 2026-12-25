@@ -9,6 +9,7 @@ import {
   IpcCommandError,
   resetSettings,
   setMagnificationMode,
+  setMinimizeToTray,
   setZoomLevel,
   toggleMagnification,
 } from './commands';
@@ -37,6 +38,8 @@ describe('ipc/commands', () => {
           return null;
         case 'set_magnification_mode':
           return null;
+        case 'set_minimize_to_tray':
+          return null;
         case 'toggle_magnification':
           return false;
         case 'get_frame_timings':
@@ -63,6 +66,12 @@ describe('ipc/commands', () => {
     const spy = vi.spyOn(window.__TAURI_INTERNALS__, 'invoke');
     await setMagnificationMode('Lens');
     expect(spy).toHaveBeenCalledWith('set_magnification_mode', { mode: 'Lens' }, undefined);
+  });
+
+  test('set_minimize_to_tray_invokes_command_with_minimize_arg', async () => {
+    const spy = vi.spyOn(window.__TAURI_INTERNALS__, 'invoke');
+    await setMinimizeToTray(true);
+    expect(spy).toHaveBeenCalledWith('set_minimize_to_tray', { minimize: true }, undefined);
   });
 
   test('toggle_magnification_returns_boolean', async () => {

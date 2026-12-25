@@ -24,7 +24,7 @@
 import {
   driveZoomSlider,
   getCurrentSettings,
-  getEngineMode,
+  getEngineEnabled,
   getEngineZoom,
   getFrameTimings,
   readSettingsFile,
@@ -74,26 +74,34 @@ describe('Luminos control panel IPC', () => {
     );
   });
 
-  it('mode selector round-trips through IPC to engine mode', async () => {
-    // The mode radio group exposes a radio per mode by its enum `value`.
-    const lensRadio = await $('input[value="Lens"]');
-    await lensRadio.waitForClickable({ timeout: 15_000 });
-    await lensRadio.click();
-
-    await browser.waitUntil(async () => (await getEngineMode()) === 'Lens', {
+  it('zoom step and zoom button round-trip through IPC to engine zoom (US-3.2.1)', async () => {
+    // The radio itself is hidden under its drawing, so the label gets the click.
+    const step = await $('label*=4.5x');
+    await step.waitForClickable({ timeout: 15_000 });
+    await step.click();
+    await browser.waitUntil(async () => (await getEngineZoom()) === 4.5, {
       timeout: 15_000,
-      timeoutMsg: 'engine mode never switched to Lens after selecting the radio',
+      timeoutMsg: 'engine zoom never reached the chosen step',
     });
 
-    // Switch back to FullScreen to prove the round-trip is not a one-way latch.
-    const fullScreenRadio = await $('input[value="FullScreen"]');
-    await fullScreenRadio.waitForClickable({ timeout: 15_000 });
-    await fullScreenRadio.click();
-
-    await browser.waitUntil(async () => (await getEngineMode()) === 'FullScreen', {
+    const zoomIn = await $('button[aria-label="Zoom in"]');
+    await zoomIn.click();
+    await browser.waitUntil(async () => (await getEngineZoom()) === 7, {
       timeout: 15_000,
-      timeoutMsg: 'engine mode never returned to FullScreen',
+      timeoutMsg: 'the zoom button never went to the next step',
     });
+  });
+
+  it('main switch turns magnification on and off in the engine (US-4.1)', async () => {
+    const mainSwitch = await $('button[role="switch"]');
+    expect(await getEngineEnabled()).toBe(false);
+    for (const wanted of [true, false]) {
+      await mainSwitch.click();
+      await browser.waitUntil(async () => (await getEngineEnabled()) === wanted, {
+        timeout: 15_000,
+        timeoutMsg: `the switch never set magnification to ${wanted}`,
+      });
+    }
   });
 
   it('frame-timing command returns a finite P99 via IPC', async () => {

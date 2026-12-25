@@ -1,0 +1,71 @@
+/*
+ * The colours of the control panel (docs/design/control-panel-spec.md, section 4). They
+ * follow the dark or light mode of the system. `tokens.test.ts` checks their contrast.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  --surface-page: #f3f5f7;
+  --surface-tabs: #e6ebef;
+  --surface-raised: #ffffff;
+  --line: #d0d8df;
+  --text: #12181f;
+  --text-quiet: #4a5663;
+  --control-line: #76828f;
+  --groove: #84909c;
+  --accent: #0b5a8f;
+  --on-accent: #ffffff;
+  --accent-soft: #d5e7f4;
+  --problem: #a01c26;
+  --problem-soft: #fbe6e7;
+
+  --control-border: 0.0625rem;
+  --focus-width: 0.1875rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface-page: #12161b;
+    --surface-tabs: #0c1014;
+    --surface-raised: #1b2128;
+    --line: #323d49;
+    --text: #f2f5f8;
+    --text-quiet: #b2bdc9;
+    --control-line: #8a97a6;
+    --groove: #667585;
+    --accent: #7cc4f0;
+    --on-accent: #0d1319;
+    --accent-soft: #1d3547;
+    --problem: #ff9b9b;
+    --problem-soft: #3a1f24;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --line: var(--control-line);
+    --text-quiet: var(--text);
+    --control-border: 0.125rem;
+    --focus-width: 0.25rem;
+  }
+}
+
+/* High-contrast mode: the colours are the system's (A11Y-06.1). */
+@media (forced-colors: active) {
+  :root {
+    --surface-page: Canvas;
+    --surface-tabs: Canvas;
+    --surface-raised: Canvas;
+    --line: CanvasText;
+    --text: CanvasText;
+    --text-quiet: CanvasText;
+    --control-line: ButtonBorder;
+    --groove: GrayText;
+    --accent: Highlight;
+    --on-accent: HighlightText;
+    --accent-soft: Canvas;
+    --problem: CanvasText;
+    --problem-soft: Canvas;
+  }
+}

@@ -1,80 +1,68 @@
-import { beforeEach, describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 
 import { DEFAULT_SETTINGS } from '../constants/defaults';
+import { generateTestSettings } from '../test/engine';
 import { useSettingsStore } from './useSettingsStore';
 
-/**
- * Store unit tests. The store is tested in isolation via getState/setState
- * (no component render). The Zustand auto-reset mock restores initial state
- * between tests, so each test starts from the store's defaults.
- */
+const store = () => useSettingsStore.getState();
+const shownZoom = (): number => store().settings.magnification.zoom_level;
+
 describe('useSettingsStore', () => {
-  beforeEach(() => {
-    // Start each test from a known hydrated baseline where relevant.
-    useSettingsStore.setState({ settings: DEFAULT_SETTINGS, isHydrating: true });
+  test('settings_store_hydrate_takes_over_the_settings', () => {
+    expect(store().isHydrating).toBe(true);
+    store().hydrate(generateTestSettings({ zoom_level: 6 }));
+    expect(store().isHydrating).toBe(false);
+    expect(shownZoom()).toBe(6);
+    expect(store().engineZoom).toBe(6);
   });
 
-  test('settings_store_initial_state_is_hydrating', () => {
-    // Fresh store (before any hydrate) must signal that it is still hydrating.
-    useSettingsStore.setState(useSettingsStore.getInitialState(), true);
-    expect(useSettingsStore.getState().isHydrating).toBe(true);
+  test('settings_store_zoom_change_shows_at_once', () => {
+    store().beginZoomChange(5);
+    expect(shownZoom()).toBe(5);
+    store().endZoomChange(5);
+    expect(shownZoom()).toBe(5);
   });
 
-  test('settings_store_hydrate_sets_is_hydrating_false', () => {
-    useSettingsStore.getState().hydrate(DEFAULT_SETTINGS);
-    expect(useSettingsStore.getState().isHydrating).toBe(false);
+  test('settings_store_refused_zoom_change_goes_back', () => {
+    store().hydrate(generateTestSettings({ zoom_level: 3 }));
+    store().beginZoomChange(5);
+    store().endZoomChange(null);
+    expect(shownZoom()).toBe(3);
   });
 
-  test('settings_store_hydrate_populates_settings', () => {
-    const custom = {
-      ...DEFAULT_SETTINGS,
-      magnification: { ...DEFAULT_SETTINGS.magnification, zoom_level: 6.0 },
-    };
-    useSettingsStore.getState().hydrate(custom);
-    expect(useSettingsStore.getState().settings.magnification.zoom_level).toBe(6.0);
+  test('settings_store_late_zoom_does_not_pull_the_value_back_while_changes_follow', () => {
+    store().beginZoomChange(5);
+    store().beginZoomChange(5.5);
+    store().endZoomChange(5);
+    store().reportZoom(5);
+    expect(shownZoom()).toBe(5.5);
+    store().endZoomChange(5.5);
+    expect(shownZoom()).toBe(5.5);
   });
 
-  test('settings_store_set_zoom_clamps_to_maximum', () => {
-    useSettingsStore.getState().setZoomLevel(100);
-    expect(useSettingsStore.getState().settings.magnification.zoom_level).toBe(20);
+  test('settings_store_held_slider_ignores_the_engine_until_released', () => {
+    store().holdZoom();
+    store().beginZoomChange(5);
+    store().endZoomChange(5);
+    store().reportZoom(7);
+    expect(shownZoom()).toBe(5);
+    store().releaseZoom();
+    expect(shownZoom()).toBe(7);
   });
 
-  test('settings_store_set_zoom_clamps_to_minimum', () => {
-    useSettingsStore.getState().setZoomLevel(0.1);
-    expect(useSettingsStore.getState().settings.magnification.zoom_level).toBe(1.5);
+  test('settings_store_reported_zoom_shows_when_nothing_is_changing', () => {
+    store().reportZoom(11);
+    expect(shownZoom()).toBe(11);
   });
 
-  test('settings_store_set_zoom_keeps_in_range_value', () => {
-    useSettingsStore.getState().setZoomLevel(7.5);
-    expect(useSettingsStore.getState().settings.magnification.zoom_level).toBe(7.5);
-  });
-
-  test('settings_store_set_mode_updates_mode', () => {
-    useSettingsStore.getState().setMode('Lens');
-    expect(useSettingsStore.getState().settings.magnification.mode).toBe('Lens');
-  });
-
-  test('settings_store_apply_engine_update_replaces_settings', () => {
-    const replacement = {
-      ...DEFAULT_SETTINGS,
-      magnification: {
-        ...DEFAULT_SETTINGS.magnification,
-        zoom_level: 12.0,
-        mode: 'Docked' as const,
-      },
-    };
-    useSettingsStore.getState().applyEngineUpdate(replacement);
-    const state = useSettingsStore.getState();
-    expect(state.settings.magnification.zoom_level).toBe(12.0);
-    expect(state.settings.magnification.mode).toBe('Docked');
-  });
-
-  test('settings_store_set_zoom_does_not_mutate_previous_state_object', () => {
-    const before = useSettingsStore.getState().settings;
-    useSettingsStore.getState().setZoomLevel(9.0);
-    const after = useSettingsStore.getState().settings;
-    // plain spreads produce a new object; the previous reference is untouched.
-    expect(after).not.toBe(before);
-    expect(before.magnification.zoom_level).toBe(DEFAULT_SETTINGS.magnification.zoom_level);
+  test('settings_store_setters_change_only_their_setting', () => {
+    store().setMode('Lens');
+    store().setEnabled(true);
+    store().setMinimizeToTray(true);
+    expect(store().settings).toEqual({
+      ...generateTestSettings({ mode: 'Lens', enabled: true }),
+      minimize_to_tray: true,
+    });
+    expect(DEFAULT_SETTINGS.magnification.enabled).toBe(false);
   });
 });

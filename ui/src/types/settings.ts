@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { MAX_ZOOM, MIN_ZOOM } from '../ipc/constants';
 import {
   colorFilterTypeSchema,
   dockEdgeSchema,
@@ -13,8 +14,6 @@ import {
   modifierKeySchema,
   presentModeSchema,
   trackingModeSchema,
-  ZOOM_MAX,
-  ZOOM_MIN,
 } from './enums';
 
 /**
@@ -39,7 +38,7 @@ export type KeyBinding = z.infer<typeof keyBindingSchema>;
 /** Mirrors `luminos_core::config::schema::MagnificationSettings`. */
 export const magnificationSettingsSchema = z.object({
   enabled: z.boolean(),
-  zoom_level: z.number().min(ZOOM_MIN).max(ZOOM_MAX),
+  zoom_level: z.number().min(MIN_ZOOM).max(MAX_ZOOM),
   mode: magnificationModeSchema,
   tracking_mode: trackingModeSchema,
   docked_edge: dockEdgeSchema.nullable(),

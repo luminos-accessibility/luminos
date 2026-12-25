@@ -22,5 +22,8 @@ export default defineConfig({
     target: 'es2022',
     outDir: 'dist',
     emptyOutDir: true,
+    // Small files would become `data:` addresses, which the content security policy of
+    // the app blocks (SEC-04). The font would be missing.
+    assetsInlineLimit: 0,
   },
 });

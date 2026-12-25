@@ -74,7 +74,7 @@ so in June 2026.
  waits for XInput2 events
 ```
 
-- **Control panel:** the window `control-panel`, 900 by 640, a webview with the React
+- **Control panel:** the window `control-panel`, 960 by 720, a webview with the React
   application from `ui/`.
 - **Overlay:** the window `overlay`, without decoration, over the whole primary monitor.
   It loads an empty page; wgpu draws to the window itself.
@@ -153,26 +153,28 @@ window has the focus or takes them (§3.7); ST-2 of the
 [E5 plan](plans/epic-05-implementation-plan.md) repairs it.
 
 **Back to the control panel.** The loop compares the state with what it last reported and
-emits an event when the zoom level or the mode differs. The panel therefore also hears of
+emits an event when the zoom level, the mode or on and off differ. The panel therefore also hears of
 its own changes. It shows a change at once and takes it back, with a message, when the
 command fails.
 
 IPC as it is today. Every command can fail with a text message.
 
-| Command                        | Does                                                                                |
-| ------------------------------ | ----------------------------------------------------------------------------------- |
-| `get_current_settings`         | Returns all settings                                                                |
-| `set_zoom_level(level)`        | Refuses what is not a number, limits the rest                                       |
-| `set_magnification_mode(mode)` | Stores full-screen, lens or docked. Only full-screen is drawn                       |
-| `toggle_magnification`         | Turns magnification on or off, returns the new state                                |
-| `reset_settings`               | Restores the defaults, except whether magnification is on, and returns the settings |
-| `get_frame_timings`            | Returns the frame time summary                                                      |
-| `get_settings_status`          | Says what went wrong with the settings file, if anything                            |
+| Command                          | Does                                                                                |
+| -------------------------------- | ----------------------------------------------------------------------------------- |
+| `get_current_settings`           | Returns all settings                                                                |
+| `set_zoom_level(level)`          | Refuses what is not a number, limits the rest                                       |
+| `set_magnification_mode(mode)`   | Stores full-screen, lens or docked. Only full-screen is drawn                       |
+| `toggle_magnification`           | Turns magnification on or off, returns the new state                                |
+| `reset_settings`                 | Restores the defaults, except whether magnification is on, and returns the settings |
+| `get_frame_timings`              | Returns the frame time summary                                                      |
+| `get_settings_status`            | Says what went wrong with the settings file, if anything                            |
+| `set_minimize_to_tray(minimize)` | Sets whether closing the control panel hides it in the tray or quits                |
 
-Three events go the other way: `zoom_changed` with the new level, `mode_changed` with
-the new mode, and `settings_status_changed` when saving begins to fail or works again.
+Four events go the other way: `zoom_changed` with the new level, `mode_changed` with
+the new mode, `enabled_changed` when magnification goes on or off, and
+`settings_status_changed` when saving begins to fail or works again.
 
-The control panel calls neither `toggle_magnification` nor `reset_settings` yet. The types come from Rust: `ui/src/ipc/bindings.ts` is generated,
+The types and the zoom steps come from Rust: `ui/src/ipc/bindings.ts` is generated,
 committed and compared in CI (D-21). More in
 [control-panel.md](design/control-panel.md).
 
@@ -233,13 +235,14 @@ The pipeline, voices and reading order are in [speech.md](design/speech.md).
 
 **Control panel** (A11Y-01, A11Y-06)
 
-- Native controls only: a range input, radio buttons, buttons, headings and landmarks.
-- Sizes are in `rem`, colours are the system's own (`Canvas`, `CanvasText`, `Highlight`).
-  The style sheet honours reduced motion and higher contrast, and the focus outline is
+- Native controls first: a range input, radio buttons, buttons, headings and landmarks. Tabs and
+  the main switch have the roles that ARIA has for them.
+- Sizes are in `rem`, colours are our own tokens (D-47), and the system's in a high-contrast
+  mode. The style sheet honours reduced motion and higher contrast, and the focus outline is
   never removed.
-- Changes are announced through live regions and toasts, politely unless something failed.
-- `eslint-plugin-jsx-a11y` and axe tests run with the UI checks. axe runs in jsdom, which
-  draws nothing, so contrast is not covered. No pass with a real screen reader is on
+- Changes are announced through live regions, politely unless something failed.
+- `eslint-plugin-jsx-a11y` and axe tests run with the UI checks, and a test computes the contrast
+  of the tokens. jsdom draws nothing, so layout is not covered. No pass with a real screen reader is on
   record; see [verification](verification/README.md).
 
 **Overlay** (A11Y-02, A11Y-03)
@@ -265,8 +268,7 @@ The pipeline, voices and reading order are in [speech.md](design/speech.md).
 - **Validation.** Commands refuse a zoom level that is not a number and limit the rest;
   modes are enumerations. The control panel checks the settings and timings it receives
   with Zod (D-22). Every value read from `config.toml` is checked for its type, and a number with
-  a documented range is limited to it. The size of the lens and the colours have no range yet;
-  nothing uses them before E5 and E6 (SEC-05).
+  a documented range is limited to it. The colours have no range yet; nothing uses them before E6 (SEC-05).
 - **No privileges.** Capture, input and window control use the user's own X11
   connection. X11 lets every client read the screen and the keyboard; Luminos adds no
   right to that.
@@ -313,7 +315,6 @@ The pipeline, voices and reading order are in [speech.md](design/speech.md).
   read yet. That has to change with the first release that alters the format (US-9.1.2).
 - **Changing the file by hand** has an effect at the next start only. While Luminos runs, the
   next change in it overwrites the file.
-- **`minimize_to_tray` has no control** in the control panel; it is set in the file.
 
 Most fields exist ahead of their feature:
 
@@ -382,7 +383,7 @@ for `lint`.
 The last run checked, on 2026-12-23 for commit `5f50e81`, passed in all eight. What CI does not do:
 
 - run the ten X11 tests of `luminos-core`;
-- run the 24 tests that start the real application (D-33);
+- run the 25 tests that start the real application (D-33);
 - show a presented frame, a tray icon or a real frame time.
 
 **Git hook.** `.githooks/pre-commit` runs rustfmt and Clippy. Each clone switches it on
@@ -501,7 +502,7 @@ changes gets a new row, and the old row says which one replaced it.
 | D-11 | xcap captures the screen                                                                                                                                                                                                                             | It asks the X server directly. Rejected: scap, which on Linux captures only through PipeWire. A capture of our own on x11rb was put off, not refused; it is the likely successor (R4).                                                                                                                                                                                                                                                                                          |
 | D-12 | Until S1 is answered: hide the overlay for every captured frame                                                                                                                                                                                      | The one way found in E2 that keeps the overlay out of its own picture. It flickers (R3). Rejected: capturing the composited root window, because compositors draw the overlay into it too. E5 replaces this.                                                                                                                                                                                                                                                                    |
 | D-13 | x11rb with XInput2 reads the X11 input                                                                                                                                                                                                               | It was a dependency already and gives full control. Rejected: rdev, with one maintainer, no release since 2023-06-26, and no way to listen passively on Wayland.                                                                                                                                                                                                                                                                                                                |
-| D-14 | Shortcuts are fixed, start with Ctrl+Alt, and are observed, not grabbed; zoom moves in steps of 1.5x                                                                                                                                                 | Ctrl+Alt rarely collides with an application, and Ctrl+Alt+8 resembles GNOME's magnifier key. Rejected: Ctrl+Alt+F1 to F12, which switch consoles, and Caps Lock, which would take a key away. **Does not work over other windows (§3.7).** The [E5 plan](plans/epic-05-implementation-plan.md) proposes to replace it: raw motion events for the pointer and passive key grabs for the shortcuts, so that Luminos never sees any other key (P-09). Own shortcuts come with E7. |
+| D-14 | Shortcuts are fixed, start with Ctrl+Alt, and are observed, not grabbed                                                                                                                                                                              | Ctrl+Alt rarely collides with an application, and Ctrl+Alt+8 resembles GNOME's magnifier key. Rejected: Ctrl+Alt+F1 to F12, which switch consoles, and Caps Lock, which would take a key away. **Does not work over other windows (§3.7).** The [E5 plan](plans/epic-05-implementation-plan.md) proposes to replace it: raw motion events for the pointer and passive key grabs for the shortcuts, so that Luminos never sees any other key (P-09). Own shortcuts come with E7. |
 | D-15 | `X11WindowManager` controls the overlay from outside, by its X11 window number                                                                                                                                                                       | `luminos-platform` stays free of Tauri and winit, and the window library could be replaced once already without changing the `WindowManager` trait.                                                                                                                                                                                                                                                                                                                             |
 | D-16 | Clicks pass through because the input region of the overlay and of all its child windows is empty                                                                                                                                                    | The window library was meant to do it for the outer window alone. In June clicks were swallowed; since then one pixel is left, because tao sets its own region again right after ours ([known issue](known-issues/tao/click-through-keeps-one-pixel.md); A11Y-02).                                                                                                                                                                                                              |
 | D-17 | One trait per platform service, with a mock for each; shared types in `luminos-types`; the back end is chosen by `target_os`                                                                                                                         | A library or a platform can change without the engine noticing (R12), and the engine is tested without a display. Rejected: Cargo features to choose the platform, which can be combined wrongly.                                                                                                                                                                                                                                                                               |
@@ -520,7 +521,7 @@ changes gets a new row, and the old row says which one replaced it.
 | D-30 | **Replaced by D-41.** Exact versions at least two weeks old, with lock files; `cargo deny` and `cargo audit` in CI                                                                                                                                   | SEC-07. A bad release is usually found within days. The price is that we upgrade by hand (R12).                                                                                                                                                                                                                                                                                                                                                                                 |
 | D-31 | Scripts are TypeScript, run by Node without a build step or dependencies                                                                                                                                                                             | One language beside Rust for everything around the engine. Rejected: Python, a third toolchain.                                                                                                                                                                                                                                                                                                                                                                                 |
 | D-32 | WebdriverIO with `tauri-driver` for the end-to-end tests                                                                                                                                                                                             | Drives the real webview and the real engine. It has no driver for the webview of macOS, so E12 needs another way.                                                                                                                                                                                                                                                                                                                                                               |
-| D-33 | The 24 tests that start the real application are ignored in CI                                                                                                                                                                                       | They start too slowly on the hosted runners, and a job that fails at random hides real failures. They run locally; see [verification](verification/README.md).                                                                                                                                                                                                                                                                                                                  |
+| D-33 | The 25 tests that start the real application are ignored in CI                                                                                                                                                                                       | They start too slowly on the hosted runners, and a job that fails at random hides real failures. They run locally; see [verification](verification/README.md).                                                                                                                                                                                                                                                                                                                  |
 | D-34 | **Planned, confirm in E10.** Kokoro through the official `sherpa-onnx` crate                                                                                                                                                                         | Apache-2.0 model and runtime, on the device (SEC-01), and one interface for Kokoro and Piper voices. Replaces sherpa-rs, which is abandoned. Rejected: `ort` alone, still a release candidate and leaving the text processing to us; cloud voices. Kokoro may be too slow to be the default voice (§3.8); S3 decides.                                                                                                                                                           |
 | D-35 | **Planned, confirm in E10.** espeak-ng as a separate process turns text into phonemes                                                                                                                                                                | A crash in it cannot stop magnification (SEC-06). Rejected: linking it. sherpa-onnx 2 no longer contains it and accepts phonemes from outside (§3.8).                                                                                                                                                                                                                                                                                                                           |
 | D-36 | **Planned, confirm in E10.** cpal plays the audio, rubato resamples it                                                                                                                                                                               | cpal covers ALSA, PipeWire, CoreAudio and WASAPI. It does not resample, and Kokoro speaks at 24 kHz. PipeWire needs 0.18 or newer. It lists no sndio, so OpenBSD needs a back end of its own (E15).                                                                                                                                                                                                                                                                             |
@@ -581,7 +582,7 @@ tray-icon 0.23.1. `Cargo.lock` holds 739 packages, the workspace included.
 
 | Project | Group           | Pinned                                                                                                                                                                                                                                                     |
 | ------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ui/`   | Shipped         | @tauri-apps/api 2.11.0, react 19.2.6, react-dom 19.2.6, zod 4.6.7, zustand 5.0.13                                                                                                                                                                          |
+| `ui/`   | Shipped         | @fontsource/ibm-plex-sans 5.3.1, @tauri-apps/api 2.11.0, react 19.2.6, react-dom 19.2.6, zod 4.6.7, zustand 5.0.13                                                                                                                                         |
 | `ui/`   | Build           | vite 6.4.6, @vitejs/plugin-react 5.2.0, typescript 6.0.3, @types/react 19.2.15, @types/react-dom 19.2.3, @tauri-apps/cli 2.11.2                                                                                                                            |
 | `ui/`   | Lint and format | eslint 9.39.4, @eslint/js 9.39.4, typescript-eslint 8.59.4, eslint-plugin-react-hooks 7.1.1, eslint-plugin-jsx-a11y 6.10.2, globals 16.5.0, prettier 3.8.3                                                                                                 |
 | `ui/`   | Tests           | vitest 4.1.12, @vitest/coverage-v8 4.1.12, jsdom 29.1.1, @testing-library/react 16.3.2, @testing-library/user-event 14.6.1, @testing-library/jest-dom 6.9.1, axe-core 4.11.4, jest-axe 10.0.0                                                              |

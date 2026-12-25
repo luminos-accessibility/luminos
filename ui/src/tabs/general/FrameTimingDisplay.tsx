@@ -35,7 +35,7 @@ export const FrameTimingDisplay = (): JSX.Element | null => {
           setSummary(next);
         }
       } catch {
-        // Timings are diagnostic only; swallow errors to avoid noisy toasts.
+        // Timings are diagnostic only; swallow errors to avoid noisy messages.
       }
     };
 
@@ -53,7 +53,7 @@ export const FrameTimingDisplay = (): JSX.Element | null => {
   }
 
   return (
-    <section aria-label="Frame timing diagnostics" className="control">
+    <section aria-label="Frame timing diagnostics" className="page-section">
       <h2>Frame timing</h2>
       {summary === null ? (
         <p role="status">Collecting frame timings…</p>
