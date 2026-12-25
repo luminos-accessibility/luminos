@@ -396,8 +396,8 @@ follows E9 ([VERSIONING.md](../VERSIONING.md), OQ-1).
 
 **US-3.2 — Control magnification without leaving the application.**
 
-1. Ctrl+Alt+= and Ctrl+Alt+- zoom in and out in steps that feel even: each
-   multiplies or divides the zoom by 1.5.
+1. Ctrl+Alt+= and Ctrl+Alt+- zoom in and out in steps that feel even: 1.5, 2, 3, 4.5, 7,
+   10, 15 and 20x. From a level in between they go to the next step.
 2. Ctrl+Alt+8 turns magnification on and off, and Ctrl+Alt+0 returns to the
    default zoom of 2x.
 3. The shortcuts work on US, German and French keyboard layouts.

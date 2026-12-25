@@ -2,7 +2,7 @@
 
 | Field  | Value                                                                                                                                                                                       |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Status | Started. ST-1 is built, ST-11 and ST-13 are done; everything else waits for E8 (P-10). P-01 to P-09 are proposals until their stories begin                                                 |
+| Status | Started. ST-1 is built, ST-11 and ST-13 are done; ST-14 is next (P-18), everything else waits for E8 (P-10). P-01 to P-09 are proposals until their stories begin                           |
 | Owner  | Renato Oliveira                                                                                                                                                                             |
 | Scope  | BRD §9.5 (US-5.1 to US-5.4), the repairs of US-2.1, US-3.1, US-3.2 and US-4.1 to US-4.3, plus every global requirement for what E5 delivers, and the measurements the BRD asks for (R4, R5) |
 | Inputs | [BRD.md](../BRD.md), [TECH_STACK.md](../TECH_STACK.md), [rendering](../design/rendering.md), [platform back ends](../design/platform-backends.md)                                           |
@@ -68,6 +68,10 @@ What is missing:
 | P-15 | Decided by the owner on 2026-12-23. Whether magnification is on is remembered like any other setting, on and off alike. Rejected: always starting switched off, as before.                                                                                                                                                                                                             |
 | P-16 | Decided by the owner on 2026-12-23. Of a damaged settings file, only the values that cannot be read return to their defaults. NFR-06 is reworded: it asked for all defaults.                                                                                                                                                                                                           |
 | P-17 | Decided by the owner on 2026-12-23. A second start shows the control panel of the first and ends (US-4.3.4). It is built with the standard library, not with Tauri's plugin (D-46).                                                                                                                                                                                                    |
+| P-18 | Decided by the owner on 2026-12-24. The control panel gets a ribbon: tabs and groups of buttons on top, a page with the settings below. How it looks and behaves is in [control-panel-spec.md](../design/control-panel-spec.md). It is built now, before E8 (ST-14). Rejected: the sidebar of E4 in a better look, and a toolbar like that of KMag with a picture below it.            |
+| P-19 | Decided by the owner on 2026-12-24. Zooming goes through one list of steps, 1.5, 2, 3, 4.5, 7, 10, 15 and 20x, for the shortcuts and the control panel alike, and US-3.2.1 is reworded. Multiplying by 1.5 left the round values as soon as a limit was reached: 1.5, 2.25, 3.38.                                                                                                      |
+| P-20 | Decided by the owner on 2026-12-24. The tab “General” comes with ST-14 instead of E9, as the choice to stay in the tray and the way back to the defaults need a place.                                                                                                                                                                                                                 |
+| P-21 | Decided by the owner on 2026-12-24. A lens is 200 to 1600 px wide and 100 to 900 px high. The engine limits it (SEC-04).                                                                                                                                                                                                                                                               |
 
 ## 3. Design
 
@@ -105,7 +109,8 @@ edge of one pixel; the rectangle uses the same path without the mask.
 
 ### 3.4 Control panel
 
-Each mode's settings are a group that is present only while the mode is active. A
+The look and the behaviour are in [control-panel-spec.md](../design/control-panel-spec.md)
+(P-18). Each mode's settings are a group that is present only while the mode is active. A
 change of mode by shortcut arrives as the existing `mode_changed` event, moves no
 focus, and is announced politely (A11Y-01.3).
 
@@ -251,14 +256,33 @@ start under a window manager; an end-to-end test that changes the zoom level, re
 application and finds it again. The 100 ms of NFR-06 are measured, not asserted: on a busy disk
 one flushed write can take longer than that, whatever Luminos does.
 
+**ST-14 The ribbon** (US-3.2.1, US-4.1, US-4.3.2, A11Y-01, A11Y-04.2, A11Y-06.1)
+
+P-18 to P-21. The panel of E4 is rebuilt to [the design](../design/control-panel-spec.md):
+
+- the tab row with the switch for on and off, the ribbon, the page, and the layouts for small
+  windows and large text;
+- the tab “Magnification” with the zoom and its steps. Lens and Docked leave the panel until
+  they work (P-06), and with them the group “Magnified view”;
+- the tab “General” with the choice to stay in the tray, the way back to the defaults, and
+  the version;
+- our own colours, dark and light, and the font;
+- messages in plain words, with a title;
+- the keys inside the window, and what a screen reader hears.
+
+The engine gets the list of zoom steps, the limits of the lens, an event when magnification goes
+on or off, and a command for the choice to stay in the tray. This takes over what ST-4, ST-9 and
+ST-12 planned for the panel.
+
+Tests: components with axe and the keyboard; the steps and the limits; the event; the end-to-end
+suite; the built panel looked at in each layout, dark and light. A pass with Orca stays with ST-10.
+
 ## 5. Order and status
 
-**Now:** E8, in a plan of its own. ST-1, ST-11 and ST-13 are done. US-8.1.1 asks for everything that E2 to E4 deliver, so
+**Now:** ST-14 (P-18). **Then** E8, in a plan of its own. ST-1, ST-11 and ST-13 are done. US-8.1.1 asks for everything that E2 to E4 deliver, so
 that plan takes over what they still lack on Wayland:
 
-- from ST-4, the removal of the unfinished modes from the selector (P-06);
-- from ST-9, the switch for on and off, the choice to stay in the tray, the plain error
-  messages and the confined webview;
+- from ST-9, the confined webview;
 - from ST-10, the measuring;
 - from ST-12, what is not about X11.
 
@@ -284,6 +308,7 @@ helps S1, so it is started first if S1 needs it.
 | ST-11 | —                | Done on 2026-12-23                                    |
 | ST-12 | ST-1             | After E8                                              |
 | ST-13 | —                | Done on 2026-12-23                                    |
+| ST-14 | —                | Started on 2026-12-24                                 |
 
 ## 6. Verification
 

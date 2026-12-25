@@ -55,6 +55,9 @@ The rest of `docs/`:
 
 - `design/`: how the parts work, and the researched approach for the planned ones.
   `design/keymap.md` must match `crates/luminos-core/src/hotkeys.rs`.
+  `design/control-panel-spec.md` is the north star for the look and behaviour of the control
+  panel, approved by the owner. Follow it when you change the panel. Where it is wrong, change
+  it first.
 - `spikes/`: short reports that answer a question (`S<n>`) before a plan relies on it.
 - `research/`: dated reports on users, market, funding and technology.
 - `verification/`: per epic, what was tested or measured, how, and what was not.
