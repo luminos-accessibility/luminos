@@ -98,8 +98,8 @@ pollster = "=0.4.0"
 
 # POSIX signal handling for graceful SIGTERM/SIGINT shutdown of the event loop
 # (Linux/Unix only). Already resolved transitively at this exact version; pinned
-# explicitly. Published 2026-04-23, advisory-free, not yanked.
-libc = "=0.2.186"
+# explicitly. Published 2026-10-16, advisory-free, not yanked.
+libc = "=0.2.191"
 
 # Platform config directory resolution (XDG on Linux/OpenBSD)
 directories = "=6.0.0"

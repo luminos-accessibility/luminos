@@ -571,12 +571,12 @@ crates.io that day, for orientation, not a recommendation.
 | `tokio`             | 1.53.3      | 1.55.0                  | One channel type; feature `sync` only       | core, platform; tests (gpu)                        |
 | `raw-window-handle` | 0.6.2       | 0.6.2                   | Window handle for wgpu                      | platform, app                                      |
 | `pollster`          | 0.4.0       | 1.0.3                   | Waits for wgpu at start-up                  | app                                                |
-| `libc`              | 0.2.186     | 0.2.192                 | Signal handler (D-29)                       | app                                                |
+| `libc`              | 0.2.191     | 0.2.192                 | Signal handler (D-29)                       | app                                                |
 | `directories`       | 6.0.0       | 6.0.0                   | Location of the settings                    | core                                               |
 | `tempfile`          | 3.27.0      | 3.27.0                  | Temporary files                             | tests                                              |
 
 Pulled in by Tauri: tao 0.35.3, wry 0.55.1, webkit2gtk 2.0.2, gtk 0.18.2 (GTK 3) and
-tray-icon 0.23.1. `Cargo.lock` holds 739 packages, the workspace included.
+tray-icon 0.23.1. `Cargo.lock` holds 742 packages, the workspace included.
 
 ### 11.2 npm and tools
 
