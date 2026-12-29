@@ -503,7 +503,6 @@ Everything works without a mouse (A11Y-01.2) and without seeing the screen (A11Y
 | ---------------------------- | ------------------------------------- | ---------------------------------------------------------- |
 | F6, Shift+F6                 | Everywhere                            | To the next or previous of: tab row, ribbon, message, page |
 | Ctrl+Page Up, Ctrl+Page Down | Everywhere                            | Previous or next tab                                       |
-| Ctrl+F1                      | Everywhere                            | Folds or unfolds the ribbon                                |
 | Arrow keys                   | Tabs, steps, views, choices           | Moves and chooses at once                                  |
 | Arrow keys                   | Sliders                               | One step of the slider: 0.5x for zoom                      |
 | Page Up, Page Down           | Zoom slider                           | Next zoom step up or down                                  |
@@ -513,6 +512,10 @@ Everything works without a mouse (A11Y-01.2) and without seeing the screen (A11Y
 
 These work only inside the window. They are not global shortcuts and are not in the list
 of the tab “Shortcuts”.
+
+Folding the ribbon has no key of its own; its button is the third stop of the Tab key.
+Ctrl+F1, which Microsoft Office uses, was dropped by the owner on 2026-12-28: KDE Plasma
+takes it for its desktops ([keymap](keymap.md)).
 
 ### What the screen reader gets
 

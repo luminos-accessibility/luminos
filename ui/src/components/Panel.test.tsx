@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -117,11 +117,11 @@ describe('Panel', () => {
     expect(ribbon()).not.toHaveAttribute('inert');
   });
 
-  test('ribbon_folded_from_inside_hands_the_focus_to_the_page', async () => {
-    const user = userEvent.setup();
+  test('ribbon_folded_while_it_has_the_focus_hands_it_to_the_page', () => {
     render(<Panel />);
     screen.getByRole('slider').focus();
-    await user.keyboard('{Control>}{F1}{/Control}');
+    // A screen reader can press a button without moving the focus to it.
+    fireEvent.click(screen.getByRole('button', { name: 'Ribbon' }));
     expect(ribbon()).toHaveAttribute('inert');
     expect(heading()).toHaveFocus();
   });

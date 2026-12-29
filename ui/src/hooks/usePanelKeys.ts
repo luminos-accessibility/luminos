@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 
-import { toggleRibbon } from '../actions/ribbon';
 import {
   focusTab,
   hasFocusWithin,
@@ -64,8 +63,6 @@ const actionFor = (event: KeyboardEvent): (() => void) | undefined => {
     return undefined;
   }
   switch (event.key) {
-    case 'F1':
-      return toggleRibbon;
     case 'PageUp':
       return () => showTab(-1);
     case 'PageDown':
@@ -77,8 +74,7 @@ const actionFor = (event: KeyboardEvent): (() => void) | undefined => {
 
 /**
  * The keys that work everywhere inside the window (A11Y-01.2): F6 to the next part,
- * Ctrl+Page Up and Page Down between the tabs, Ctrl+F1 for the ribbon. They are not
- * global shortcuts.
+ * Ctrl+Page Up and Page Down between the tabs. They are not global shortcuts.
  */
 export const usePanelKeys = (): void => {
   useEffect(() => {
