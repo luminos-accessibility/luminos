@@ -88,6 +88,10 @@ x11rb = { version = "=0.13.2", features = ["randr", "shm", "xinput"] }
 # Async runtime (sync channel only for platform traits)
 tokio = { version = "=1.53.3", features = ["sync"] }
 
+# The text size of the system, which sets the size of the control panel. The version that
+# Tauri uses; any other would be a second copy.
+gtk = "=0.18.2"
+
 # Window handle interop
 raw-window-handle = "=0.6.2"
 

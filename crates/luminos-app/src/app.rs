@@ -132,6 +132,8 @@ pub fn run() -> Result<(), AppError> {
             #[cfg(target_os = "linux")]
             init_tray_into_handle(app);
 
+            crate::panel_window::open(app)?;
+
             Ok(())
         })
         .on_window_event(handle_close_to_tray)

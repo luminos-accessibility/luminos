@@ -2972,6 +2972,7 @@ version = "0.1.0"
 dependencies = [
  "arc-swap",
  "env_logger",
+ "gtk",
  "libc",
  "log",
  "luminos-core",

@@ -3,8 +3,9 @@
  *
  * The users have low vision, so an unreadable panel is a critical bug (A11Y-01):
  *   - every size is in rem and grows with the text size;
- *   - the layouts for small windows and large text are container queries, because rem in a
- *     media query ignores a text size that the page sets;
+ *   - rows are flex boxes that wrap, so the content decides what fits. The few container
+ *     queries count in px: WebKitGTK zooms the page with the text size of the system, px
+ *     included, but counts that zoom twice for rem and em in a container query;
  *   - colours are tokens (tokens.css), which the high-contrast mode replaces.
  */
 
@@ -123,8 +124,9 @@ button {
   position: relative;
   z-index: 2;
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
-  gap: 0.625rem;
+  gap: 0.125rem 0.625rem;
   padding: 0.5rem 1rem 0;
   background: var(--surface-tabs);
 }
@@ -154,8 +156,7 @@ button {
 
 .tabs {
   display: flex;
-  flex: 1;
-  min-inline-size: 0;
+  flex: 1 1 auto;
 }
 
 .tab {
@@ -355,6 +356,7 @@ button {
 
 .ribbon-group {
   display: flex;
+  flex: 0 1 auto;
   flex-direction: column;
   justify-content: space-between;
   gap: 0.5rem;
@@ -387,6 +389,7 @@ button {
   justify-content: space-between;
   gap: 0.75rem;
   inline-size: 14.5rem;
+  max-inline-size: 100%;
 }
 
 .zoom-value {
@@ -398,7 +401,7 @@ button {
 
 .zoom-steps {
   display: grid;
-  grid-template-columns: repeat(4, 4rem);
+  grid-template-columns: repeat(4, minmax(0, 4rem));
   gap: 0.375rem;
 }
 
@@ -492,11 +495,13 @@ button {
   padding: 1.25rem 1.5rem 1.5rem;
 }
 
+/* On a wide window, so that a name and its value stay close together. */
 .page-content,
 .messages {
   display: flex;
   flex-direction: column;
   gap: 1rem;
+  max-inline-size: 64rem;
 }
 
 .messages:not(:empty) {
@@ -582,9 +587,7 @@ button {
 }
 
 .screen-picture {
-  flex: none;
-  inline-size: 17rem;
-  max-inline-size: 100%;
+  flex: 0 1 17rem;
   overflow: hidden;
   border: 0.1875rem solid var(--control-line);
   border-radius: 0.625rem;
@@ -616,7 +619,8 @@ button {
 
 .shortcuts {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Two columns, or one when a column would be narrower than 17rem. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(17rem, (100% - 1.75rem) / 2)), 1fr));
   gap: 0.75rem 1.75rem;
 }
 
@@ -703,11 +707,15 @@ kbd {
 
 /* Layouts for small windows and large text (A11Y-01.4). Nothing is left out. */
 
-/* The tabs get a row of their own below the mark, the switch and the fold button. */
-@container window (width < 52.5rem) {
+/* The tabs get a row of their own, and each group fills the width. */
+@container window (width < 592px) {
   .tab-row {
-    flex-wrap: wrap;
-    row-gap: 0.125rem;
+    column-gap: 0.375rem;
+    padding: 0.5rem 0.5rem 0;
+  }
+
+  .mark {
+    margin-inline-end: auto;
   }
 
   .switch,
@@ -715,37 +723,13 @@ kbd {
     order: 1;
   }
 
-  .mark {
-    margin-inline-end: auto;
-  }
-
   .tabs {
-    flex: 1 1 100%;
+    flex-basis: 100%;
     order: 2;
-  }
-}
-
-/* One group per row, and only the chosen tab shows its name. */
-@container window (width <= 40rem) {
-  .tab-row {
-    column-gap: 0.375rem;
-    padding: 0.5rem 0.5rem 0;
   }
 
   .tab {
     padding: 0 0.625rem;
-  }
-
-  .tab:not([aria-selected='true']) .icon {
-    display: block;
-  }
-
-  .tab:not([aria-selected='true']) .tab-name {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
 
   .ribbon-groups {
@@ -753,7 +737,7 @@ kbd {
   }
 
   .ribbon-group {
-    inline-size: 100%;
+    flex-basis: 100%;
     padding: 0 0.75rem 0.625rem;
     border-inline-end: 0;
   }
@@ -788,22 +772,25 @@ kbd {
   .sheet {
     padding: 1rem 0.75rem;
   }
+}
 
-  .screen-picture {
-    inline-size: 100%;
+/* Only the chosen tab has room for its name. The others show their icon. */
+@container window (width < 352px) {
+  .tab:not([aria-selected='true']) .icon {
+    display: block;
   }
 
-  .shortcuts {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .view-settings {
-    flex-basis: 100%;
+  .tab:not([aria-selected='true']) .tab-name {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 
 /* The tab row and the ribbon stay in place while the page scrolls, if that leaves room. */
-@container window (width > 40rem) and (height >= 35rem) {
+@container window (width >= 592px) and (height >= 560px) {
   .panel {
     /* So that the focus never ends up under them. */
     scroll-padding-block: 13rem 1rem;
@@ -818,16 +805,6 @@ kbd {
     position: sticky;
     z-index: 1;
     inset-block-start: 3.5rem;
-  }
-}
-
-@container window (40rem < width < 52.5rem) and (height >= 35rem) {
-  .panel {
-    scroll-padding-block-start: 16rem;
-  }
-
-  .ribbon {
-    inset-block-start: 6.5rem;
   }
 }
 

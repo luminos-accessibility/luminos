@@ -57,24 +57,24 @@ text.
 
 ![The tab row is 56 px high, the ribbon 145 px; its three groups are 265, 307 and 352 px wide](control-panel-spec/sizes.png)
 
-| Part             | px        | rem         | Notes                                                                                                                       |
-| ---------------- | --------- | ----------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Window           | 960 × 720 | 60 × 45     | When it first opens. At least 480 × 480 px.                                                                                 |
-| Tab row          | 56 high   | 3.5         | 8 px above the tabs, 16 px at the sides, 10 px between mark, tabs, switch and fold button.                                  |
-| Tab              | 48 high   | 3           | As wide as its bold text plus 16 px on each side. Top corners 8 px.                                                         |
-| Chosen tab       | 3 line    | 0.1875      | Accent line inside its top edge.                                                                                            |
-| Ribbon           | 145 high  | 9.0625      | The same on every tab that fits one row. 12 px above the groups, 10 px below, 6 px at the sides, a 1 px line at the bottom. |
-| Group            | 122 high  | 7.625       | 94 px for controls, 8 px gap, 20 px for the name. 16 px at the sides, a 1 px line at its end.                               |
-| Round button     | 44 × 44   | 2.75 × 2.75 | For −, +, close and fold. Corners 8 px.                                                                                     |
-| Zoom step        | 64 × 44   | 4 × 2.75    | Four in a row, 6 px apart.                                                                                                  |
-| View button      | 104 × 92  | 6.5 × 5.75  | At least. It grows with its text. 4 px apart. Picture 54 px wide, 8 px above the text.                                      |
-| Slider           | 232 × 44  | 14.5 × 2.75 | In the ribbon. On the page it takes the free width. Groove 8 px, handle 26 px.                                              |
-| Main switch      | 60 × 32   | 3.75 × 2    | The word On or Off stands before it, 12 px away. The whole is 44 px high.                                                   |
-| Page             | 20 and 24 | 1.25, 1.5   | Space above and at the sides. 16 px between a message and the sheet.                                                        |
-| Sheet            | 24 and 28 | 1.5, 1.75   | Space inside, above and at the sides. Corners 12 px, a 1 px line around it.                                                 |
-| Picture          | 272 × 153 | 17 × 9.56   | The width is fixed, the height follows the shape of the user’s screen. 28 px to the settings.                               |
-| Row of a setting | 44 high   | 2.75        | Name 62 px, control, value 78 px, with 12 px between them. 8 px between rows. The name column grows with the longest name.  |
-| Row in a list    | 52 high   | 3.25        | At least. 16 px at the sides.                                                                                               |
+| Part             | px        | rem         | Notes                                                                                                                                            |
+| ---------------- | --------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Window           | 960 × 720 | 60 × 45     | When it first opens, times the text size of the system: 1200 × 900 at 125%. Never larger than the screen. At least 480 × 480 px, times the same. |
+| Tab row          | 56 high   | 3.5         | 8 px above the tabs, 16 px at the sides, 10 px between mark, tabs, switch and fold button.                                                       |
+| Tab              | 48 high   | 3           | As wide as its bold text plus 16 px on each side. Top corners 8 px.                                                                              |
+| Chosen tab       | 3 line    | 0.1875      | Accent line inside its top edge.                                                                                                                 |
+| Ribbon           | 145 high  | 9.0625      | The same on every tab that fits one row. 12 px above the groups, 10 px below, 6 px at the sides, a 1 px line at the bottom.                      |
+| Group            | 122 high  | 7.625       | 94 px for controls, 8 px gap, 20 px for the name. 16 px at the sides, a 1 px line at its end.                                                    |
+| Round button     | 44 × 44   | 2.75 × 2.75 | For −, +, close and fold. Corners 8 px.                                                                                                          |
+| Zoom step        | 64 × 44   | 4 × 2.75    | Four in a row, 6 px apart.                                                                                                                       |
+| View button      | 104 × 92  | 6.5 × 5.75  | At least. It grows with its text. 4 px apart. Picture 54 px wide, 8 px above the text.                                                           |
+| Slider           | 232 × 44  | 14.5 × 2.75 | In the ribbon. On the page it takes the free width. Groove 8 px, handle 26 px.                                                                   |
+| Main switch      | 60 × 32   | 3.75 × 2    | The word On or Off stands before it, 12 px away. The whole is 44 px high.                                                                        |
+| Page             | 20 and 24 | 1.25, 1.5   | Space above and at the sides. 16 px between a message and the sheet.                                                                             |
+| Sheet            | 24 and 28 | 1.5, 1.75   | Space inside, above and at the sides. Corners 12 px, a 1 px line around it.                                                                      |
+| Picture          | 272 × 153 | 17 × 9.56   | The width is fixed, the height follows the shape of the user’s screen. 28 px to the settings.                                                    |
+| Row of a setting | 44 high   | 2.75        | Name 62 px, control, value 78 px, with 12 px between them. 8 px between rows. The name column grows with the longest name.                       |
+| Row in a list    | 52 high   | 3.25        | At least. 16 px at the sides.                                                                                                                    |
 
 ## 4. Colours
 
@@ -462,15 +462,28 @@ the same controls. Nothing is left out (A11Y-01.4).
 
 ![Left, a window 700 px wide: tabs in a row of their own, groups in two rows. Right, 320 px wide as at 400% zoom: one group per row, and tabs as icons except for the chosen one](control-panel-spec/small-windows.png)
 
-| Width                      | Tab row                                                                       | Ribbon                                                              | Page                                                      |
-| -------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------- |
-| 58.5 rem and more (936 px) | One row, 56 px high                                                           | One row of groups                                                   | Picture beside the settings                               |
-| Below 58.5 rem             | As above                                                                      | Groups go to a second row. None gets smaller                        | Settings go below the picture when they need the room     |
-| Below 52.5 rem (840 px)    | Mark, switch and fold button on top, tabs below with their names. 104 px high | As above                                                            | As above                                                  |
-| Up to 40 rem (640 px)      | As above, but only the chosen tab shows its name. The others show their icon  | One group per row, name above the controls, buttons share the width | One column. Name and value on one line, the control below |
+Rows are flex boxes. What does not fit goes to the next row, so the content decides:
 
-- The limits count in rem, so larger text moves the panel to the next layout by itself.
-  Use container queries: in a media query rem ignores a text size that the page sets.
+- Groups of the ribbon keep their size and go to a second row.
+- The settings go below the picture when they have less than 20 rem beside it.
+- Shortcuts stand in two columns, or in one when a column would be narrower than 17 rem.
+- On a wide window the page is at most 64 rem wide and stays at the start side, under the ribbon.
+  Name and value then stay close together, also for someone who sees only a part of the screen.
+
+Three things change at a fixed width of the window:
+
+| Width                              | What changes                                                                                                                                                    |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Below 592 px                       | Mark, switch and fold button on top, tabs below, 104 px high. One group per row, name above the controls, buttons share the width. Less space around everything |
+| Below 352 px                       | Only the chosen tab shows its name. The others show their icon                                                                                                  |
+| From 592 px, and at least 560 high | Tab row and ribbon stay in place while the page scrolls                                                                                                         |
+
+- These widths fit two tabs and two groups. With all five tabs, the tabs need a row of their own
+  below 840 px and their icons below 640 px, as in the pictures. A new tab moves the limits.
+- All widths are what is left after the scale of the screen and the text size: a window of 960 px at
+  125% counts as 768. Larger text moves the panel to the next layout by itself.
+- Write the limits in px. WebKitGTK counts rem twice there
+  ([known issue](../known-issues/webkitgtk/container-query-counts-text-size-twice.md)).
 - At 320 px nothing scrolls sideways.
 - A tab that shows only its icon keeps its name for the screen reader.
 - Every control stays at least 44 × 44 px.

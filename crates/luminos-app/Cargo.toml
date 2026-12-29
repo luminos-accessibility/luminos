@@ -29,6 +29,7 @@ tauri = [
     "dep:pollster",
     "dep:x11rb",
     "dep:libc",
+    "dep:gtk",
 ]
 integration_tests = ["luminos-core/test_utils"]
 ci_platform_tests = ["luminos-platform/ci_platform_tests"]
@@ -80,6 +81,7 @@ pollster = { workspace = true, optional = true }
 [target.'cfg(target_os = "linux")'.dependencies]
 x11rb = { workspace = true, optional = true }
 libc = { workspace = true, optional = true }
+gtk = { workspace = true, optional = true }
 
 # Test-only: temporary directories for settings files, sockets and the generated bindings.
 [dev-dependencies]

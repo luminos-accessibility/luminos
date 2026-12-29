@@ -13,8 +13,8 @@ What changed for people who use Luminos. The format follows
 - Global shortcuts to zoom in and out in steps from 1.5x to 20x, turn magnification on and off, and return to
   the default zoom (US-3.2).
 - A control panel with a ribbon: a switch for on and off, the zoom, fixed zoom steps, and the
-  shortcuts to look up. It has a dark and a light look, works in small windows and with
-  large text, and says in plain words when a setting could not be changed, read or saved
+  shortcuts to look up. It has a dark and a light look, opens at a size that fits the scale of
+  the screen, works in small windows and with large text, and says in plain words when a setting could not be changed, read or saved
   (US-4.1, A11Y-01, A11Y-04.2).
 - A tray icon, the choice to keep running in the tray when the control panel is closed, and
   a way back to the default settings (US-4.3).
@@ -25,7 +25,8 @@ What changed for people who use Luminos. The format follows
 ### Known limitations
 
 - Magnification needs an X11 session. On Wayland the application starts, but its
-  magnification is limited until E8 (US-4.3.3).
+  magnification is limited until E8 (US-4.3.3). With some graphics drivers its window then
+  covers the whole screen, the control panel included.
 - The magnified picture flickers (US-5.4).
 - Displays with a scaling factor, such as 150% or 200%, do not work.
 - Shortcuts and pointer tracking stop while another window is in use, and a held
