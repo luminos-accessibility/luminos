@@ -137,21 +137,31 @@ export async function findLayoutProblems(): Promise<string[]> {
   return problems;
 }
 
+/** The radio button of the ribbon that has the focus. */
+export interface FocusedOption {
+  /** Its place among them, or -1 when none has the focus. */
+  readonly index: number;
+  /** Whether all of it can be seen, with its outline, in a window that scrolls as a whole. */
+  readonly isSeen: boolean;
+}
+
 /**
- * Whether all of what has the focus can be seen, with its outline, in a window that scrolls as a
- * whole. For after a key, because that scrolls in another way than `focus()` does. Runs inside
- * the webview, like the function above.
+ * For after an arrow key, because that scrolls in another way than `focus()` does. Runs inside the
+ * webview, like the function above.
  */
-export function isFocusSeen(): boolean {
+export function readFocusedOption(): FocusedOption {
   const FOCUS_RING = 5;
   const TOLERANCE = 1;
 
-  const panel = document.querySelector('.panel');
-  const focused = document.activeElement;
-  if (panel === null || focused === null || !panel.contains(focused)) {
-    return false;
+  const options = [...document.querySelectorAll('.ribbon input[type="radio"]')];
+  const index = options.findIndex((option) => option === document.activeElement);
+  const drawn = options[index]?.closest('label');
+  const view = document.querySelector('.panel')?.getBoundingClientRect();
+  if (drawn === null || drawn === undefined || view === undefined) {
+    return { index: -1, isSeen: false };
   }
-  const view = panel.getBoundingClientRect();
-  const { top, bottom } = (focused.closest('label') ?? focused).getBoundingClientRect();
-  return top - FOCUS_RING >= view.top - TOLERANCE && bottom + FOCUS_RING <= view.bottom + TOLERANCE;
+  const { top, bottom } = drawn.getBoundingClientRect();
+  const isSeen =
+    top - FOCUS_RING >= view.top - TOLERANCE && bottom + FOCUS_RING <= view.bottom + TOLERANCE;
+  return { index, isSeen };
 }

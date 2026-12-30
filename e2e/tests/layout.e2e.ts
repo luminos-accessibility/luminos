@@ -8,7 +8,7 @@
  */
 
 import { switchToControlPanel } from '../support/ipc.js';
-import { findLayoutProblems, isFocusSeen } from '../support/layout.js';
+import { findLayoutProblems, readFocusedOption } from '../support/layout.js';
 
 type Size = readonly [width: number, height: number];
 
@@ -56,7 +56,7 @@ const setPanelHeight = async (height: string): Promise<void> => {
  * a problem counts when it stays.
  */
 const expectNoLayoutProblems = async (): Promise<void> => {
-  let problems = ['the check did not run'];
+  let problems: readonly string[] | undefined;
   try {
     await browser.waitUntil(
       async () => {
@@ -65,15 +65,38 @@ const expectNoLayoutProblems = async (): Promise<void> => {
       },
       { timeout: 5_000, interval: 250 }
     );
-  } catch {
-    // The problems say more than that the time is up.
+  } catch (error) {
+    // The problems say more than that the time is up. Without any, the check itself failed.
+    if (problems === undefined) {
+      throw error;
+    }
   }
   expect(problems).toEqual([]);
+};
+
+/** Presses an arrow key, which has to lead to this option and show all of it. */
+const pressAndExpectOption = async (
+  key: 'ArrowLeft' | 'ArrowRight',
+  index: number
+): Promise<void> => {
+  await browser.keys(key);
+  await browser.waitUntil(
+    async () => {
+      const focused = await browser.execute(readFocusedOption);
+      return focused.index === index && focused.isSeen;
+    },
+    { timeout: 5_000, timeoutMsg: `${key} did not lead to all of option ${index}` }
+  );
 };
 
 describe('Luminos control panel layout', () => {
   before(async () => {
     await switchToControlPanel();
+  });
+
+  // Also after a test that failed halfway, or the next one fails with it.
+  afterEach(async () => {
+    await setPanelHeight('');
   });
 
   for (const size of WINDOWS) {
@@ -99,21 +122,24 @@ describe('Luminos control panel layout', () => {
   }
 
   for (const height of LOW) {
-    it(`shows the option that an arrow key chooses in a height of ${height}`, async () => {
+    it(`shows each option that an arrow key chooses in a height of ${height}`, async () => {
       await resizeTo([480, 480]);
       for (const tab of TABS) {
         await showTab(tab);
         await setPanelHeight(`${height}px`);
-        const options = await browser.execute(() => {
-          document.querySelector<HTMLElement>('.ribbon input:checked')?.focus();
-          return document.querySelectorAll('.ribbon input[type="radio"]').length;
+        // From the first one, wherever the test before it ended, and to the end and back. At an end
+        // the key does nothing.
+        const last = await browser.execute(() => {
+          const options = document.querySelectorAll<HTMLElement>('.ribbon input[type="radio"]');
+          options[0]?.focus();
+          return options.length - 1;
         });
-        for (let press = 1; press <= options; press += 1) {
-          await browser.keys('ArrowRight');
-          await browser.waitUntil(() => browser.execute(isFocusSeen), {
-            timeout: 5_000,
-            timeoutMsg: `the option after ${press} presses on '${tab}' is not fully visible`,
-          });
+        expect(last).toBeGreaterThan(0);
+        for (let index = 1; index <= last; index += 1) {
+          await pressAndExpectOption('ArrowRight', index);
+        }
+        for (let index = last - 1; index >= 0; index -= 1) {
+          await pressAndExpectOption('ArrowLeft', index);
         }
         await setPanelHeight('');
       }
