@@ -8,7 +8,7 @@ Our own defects are not here. They are in the
 [current plan](../plans/epic-05-implementation-plan.md) and in
 [verification](../verification/README.md).
 
-Upstream states were checked on 2026-12-23, 24 and 28. We have reported none of these ourselves.
+Upstream states were checked on 2026-12-23, 24, 28 and 30. We have reported none of these ourselves.
 
 ## States
 
@@ -50,6 +50,7 @@ Upstream states were checked on 2026-12-23, 24 and 28. We have reported none of 
 | [A window stays blank under Xvfb with software rendering](webkitgtk/blank-under-software-rendering.md)          | Drawing       | Linux    | Open, in part        |
 | [A radio button chosen with an arrow key loses its focus ring](webkitgtk/focus-ring-lost-in-radio-groups.md)    | Accessibility | Linux    | Not reported         |
 | [A container query in rem counts the text size twice](webkitgtk/container-query-counts-text-size-twice.md)      | Layout        | Linux    | Not reported         |
+| [WebKitGTK ignores the size of the system's font](webkitgtk/font-size-ignored.md)                               | Accessibility | Linux    | Declined             |
 
 ### xcap, which captures the screen
 
