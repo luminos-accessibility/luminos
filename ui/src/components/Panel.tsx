@@ -10,8 +10,8 @@ import { useSettingsStore } from '../hooks/useSettingsStore';
 import {
   focusPageHeading,
   focusTab,
-  PAGE_CONTENT_ID,
   PAGE_HEADING_ID,
+  PAGE_ID,
   RIBBON_ID,
   TAB_PANEL_ID,
   tabElementId,
@@ -51,8 +51,11 @@ export const Panel = (): JSX.Element => {
   useEffect(() => {
     if (shownTab.current === null) {
       focusTab(activeTab);
-    } else if (shownTab.current !== activeTab && document.activeElement === document.body) {
-      // The control that had the focus went away with the old tab.
+    } else if (
+      shownTab.current !== activeTab &&
+      (document.activeElement === document.body || document.activeElement === pageRef.current)
+    ) {
+      // What had the focus went away with the old tab: a control, or the page itself.
       focusPageHeading();
     }
     shownTab.current = activeTab;
@@ -72,16 +75,20 @@ export const Panel = (): JSX.Element => {
         <div id={RIBBON_ID} className="ribbon" hidden={!isRibbonOpen}>
           <div className="ribbon-groups">{!isHydrating && <Ribbon />}</div>
         </div>
-        {/* A page that scrolls is a stop of the Tab key, so that the arrow keys reach it. */}
+        {/*
+         * A page that scrolls is a stop of the Tab key, so that the arrow keys reach it. One that
+         * does not can still hold the focus, or that would be lost when the window grows.
+         */}
         <main
+          id={PAGE_ID}
           className="page"
           ref={pageRef}
           aria-labelledby={PAGE_HEADING_ID}
           // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- see above
-          tabIndex={isPageLong ? 0 : undefined}
+          tabIndex={isPageLong ? 0 : -1}
         >
           <MessageList />
-          <div id={PAGE_CONTENT_ID} className="page-content">
+          <div className="page-content">
             {isHydrating ? <p role="status">Loading settings…</p> : <Page />}
           </div>
         </main>

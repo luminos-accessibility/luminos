@@ -16,7 +16,6 @@ export async function findLayoutProblems(): Promise<string[]> {
   /** Edges lie between two pixels when the page is zoomed. */
   const TOLERANCE = 1;
 
-  const problems: string[] = [];
   const all = (selector: string): HTMLElement[] => [
     ...document.querySelectorAll<HTMLElement>(selector),
   ];
@@ -32,81 +31,104 @@ export async function findLayoutProblems(): Promise<string[]> {
 
   const panel = one('.panel');
   const page = one('.page');
+  const isPageLong = page.scrollHeight > page.clientHeight + TOLERANCE;
 
-  for (const scroller of [panel, page]) {
-    if (scroller.scrollWidth > scroller.clientWidth + TOLERANCE) {
-      problems.push(`${scroller.className} scrolls sideways`);
-    }
-  }
+  const findScrolling = (): string[] => {
+    const sideways = [panel, page]
+      .filter((scroller) => scroller.scrollWidth > scroller.clientWidth + TOLERANCE)
+      .map((scroller) => `${scroller.className} scrolls sideways`);
+    const isTabStop = page.tabIndex === 0;
+    return isPageLong === isTabStop
+      ? sideways
+      : [...sideways, `the page is ${isTabStop ? 'a' : 'no'} stop of the Tab key`];
+  };
 
-  const isLong = page.scrollHeight > page.clientHeight + TOLERANCE;
-  if (isLong !== (page.tabIndex === 0)) {
-    problems.push(`the page is ${isLong ? 'no' : 'a'} stop of the Tab key`);
-  }
+  /** Tab row, ribbon and page follow each other without a gap. */
+  const findGaps = (): string[] => {
+    const parts = ['.tab-row', '.ribbon', '.page'];
+    const edges = parts.map((part) => one(part).getBoundingClientRect());
+    return parts
+      .filter((_, index) => {
+        const above = edges[index - 1]?.bottom;
+        const top = edges[index]?.top;
+        return above !== undefined && top !== undefined && Math.abs(top - above) > TOLERANCE;
+      })
+      .map((part) => `${part} does not start where the part above it ends`);
+  };
 
-  const parts = [one('.tab-row'), one('.ribbon'), page].map((part) => part.getBoundingClientRect());
-  parts.forEach((part, index) => {
-    const above = parts[index - 1];
-    if (above !== undefined && Math.abs(part.top - above.bottom) > TOLERANCE) {
-      problems.push(`part ${index} does not start where the one above it ends`);
-    }
-  });
+  /** The last group of each row ends where the ribbon ends. */
+  const findShortRows = (): string[] => {
+    const ribbonEnd = one('.ribbon-groups').getBoundingClientRect().right;
+    const groups = all('.ribbon-group');
+    const tops = groups.map((group) => group.getBoundingClientRect().top);
+    return groups
+      .filter((_, index) => {
+        const next = tops[index + 1];
+        return next === undefined || next > (tops[index] ?? 0) + TOLERANCE;
+      })
+      .filter((group) => Math.abs(ribbonEnd - group.getBoundingClientRect().right) > TOLERANCE)
+      .map((group) => `the group ${describe(group)} leaves room at the end of its row`);
+  };
 
-  // The last group of each row ends where the ribbon ends.
-  const ribbonEnd = one('.ribbon-groups').getBoundingClientRect().right;
-  const groups = all('.ribbon-group');
-  groups.forEach((group, index) => {
-    const own = group.getBoundingClientRect();
-    const next = groups[index + 1]?.getBoundingClientRect();
-    const isLastInRow = next === undefined || next.top > own.top + TOLERANCE;
-    if (isLastInRow && Math.abs(ribbonEnd - own.right) > TOLERANCE) {
-      problems.push(`the group ${describe(group)} leaves room at the end of its row`);
-    }
-  });
+  const findUnevenSteps = (): string[] => {
+    const rows = new Set(
+      all('.zoom-step').map((step) => Math.round(step.getBoundingClientRect().top))
+    );
+    return rows.size === 0 || rows.size === 2 ? [] : ['the zoom steps do not stand in two rows'];
+  };
 
-  const steps = all('.zoom-step').map((step) => step.getBoundingClientRect().top);
-  if (steps.length > 0 && new Set(steps.map(Math.round)).size !== 2) {
-    problems.push('the zoom steps do not stand in two rows');
-  }
+  const findBadTargets = (): string[] =>
+    all('button, .tool, .zoom-step, input[type="range"]')
+      .map((target) => ({ target, box: target.getBoundingClientRect() }))
+      .filter(({ box }) => box.width > 0) // The others are folded away.
+      .flatMap(({ target, box }) => {
+        const isSmall = Math.min(box.width, box.height) < SMALLEST_TARGET - TOLERANCE;
+        const isOutside = box.left < -TOLERANCE || box.right > window.innerWidth + TOLERANCE;
+        return [
+          ...(isSmall ? [`${describe(target)} is only ${box.width} x ${box.height}`] : []),
+          ...(isOutside ? [`${describe(target)} sticks out of the window`] : []),
+        ];
+      });
 
-  for (const target of all('button, .tool, .zoom-step, input[type="range"]')) {
-    const { width, height, left, right } = target.getBoundingClientRect();
-    if (width === 0) {
-      continue; // Folded away.
-    }
-    if (Math.min(width, height) < SMALLEST_TARGET - TOLERANCE) {
-      problems.push(`${describe(target)} is only ${width} x ${height}`);
-    }
-    if (left < -TOLERANCE || right > window.innerWidth + TOLERANCE) {
-      problems.push(`${describe(target)} sticks out of the window`);
-    }
-  }
-
-  const before = document.activeElement;
-  for (const control of all('.panel button, .panel input')) {
-    const drawn = control.closest('label') ?? control;
-    const isVisible = (): boolean => {
-      const scroller =
-        page.contains(control) && page.scrollHeight > page.clientHeight ? page : panel;
+  /** Gives a control the focus and says whether all of it can be seen then. */
+  const isSeenWithFocus = async (control: HTMLElement, drawn: HTMLElement): Promise<boolean> => {
+    const scroller = page.contains(control) && isPageLong ? page : panel;
+    const isSeen = (): boolean => {
       const view = scroller.getBoundingClientRect();
       const { top, bottom } = drawn.getBoundingClientRect();
       return top >= view.top - TOLERANCE && bottom <= view.bottom + TOLERANCE;
     };
-    if (drawn.getBoundingClientRect().height === 0) {
-      continue; // Folded away.
-    }
     control.focus();
     // WebKit scrolls to it a moment later.
-    for (let tries = 0; tries < 20 && !isVisible(); tries += 1) {
+    for (let tries = 0; tries < 20 && !isSeen(); tries += 1) {
       await new Promise((done) => setTimeout(done, 25));
     }
-    if (!isVisible()) {
-      problems.push(`${describe(drawn)} has the focus but is not fully visible`);
+    return isSeen();
+  };
+
+  const findHiddenFocus = async (): Promise<string[]> => {
+    const problems: string[] = [];
+    for (const control of all('.panel button, .panel input')) {
+      const drawn = control.closest('label') ?? control;
+      const isThere = drawn.getBoundingClientRect().height > 0;
+      if (isThere && !(await isSeenWithFocus(control, drawn))) {
+        problems.push(`${describe(drawn)} has the focus but is not fully visible`);
+      }
     }
-  }
+    return problems;
+  };
+
+  const before = document.activeElement;
+  const problems = [
+    ...findScrolling(),
+    ...findGaps(),
+    ...findShortRows(),
+    ...findUnevenSteps(),
+    ...findBadTargets(),
+    ...(await findHiddenFocus()),
+  ];
   if (before instanceof HTMLElement) {
     before.focus();
   }
-
   return problems;
 }

@@ -5,7 +5,7 @@ export const TAB_ROW_ID = 'tab-row';
 export const TAB_PANEL_ID = 'tab-panel';
 export const RIBBON_ID = 'ribbon';
 export const MESSAGES_ID = 'messages';
-export const PAGE_CONTENT_ID = 'page-content';
+export const PAGE_ID = 'page';
 export const PAGE_HEADING_ID = 'page-heading';
 export const CANCEL_DEFAULTS_ID = 'cancel-defaults';
 

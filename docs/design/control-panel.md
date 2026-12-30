@@ -108,7 +108,8 @@ page and nothing is said.
 - `.panel` is a column as high as the window, and `.page` scrolls in what the ribbon leaves. One
   media query makes everything scroll together in a low window.
 - The page is a stop of the Tab key while it scrolls (`useOverflows`), or the arrow keys could not
-  reach it. WebKit rounds the heights when the page is zoomed, so one pixel does not count.
+  reach it. Otherwise it has `tabindex="-1"`: without one, a page with the focus would lose it when
+  the window grows. WebKit rounds the heights when the page is zoomed, so one pixel does not count.
 - The borders of the ribbon's groups overlap its edge by one line, which `overflow: clip` cuts off.
   That is how any number of groups in any number of rows gets lines between them only.
 - WebKitGTK reports GTK's high-contrast theme as `prefers-contrast: more`, and enlarges the
@@ -119,6 +120,7 @@ page and nothing is said.
   after an arrow key. `useInputKind` works around it.
 - WebKitGTK [ignores the size of the system's font](../known-issues/webkitgtk/font-size-ignored.md).
   `panel_window.rs` zooms the page with it, also when the user changes it while Luminos runs.
+  How small the window may become then follows too.
 - Vite must not turn the font into a `data:` address (`assetsInlineLimit`), which the content
   security policy blocks.
 
@@ -280,21 +282,21 @@ Worth knowing when you change the code:
   switch have a role of their own.
 - **The focus must never get lost.** Before a control disappears, move the focus to the heading of
   the page (`focusPageHeading`). `Panel` catches the case in which a tab takes it along.
-- A folded ribbon is `inert`, so nobody can tab into it.
+- A folded ribbon is `hidden`, so nobody can tab into it.
 - At its limit a zoom button is `aria-disabled`, not `disabled`, and says why.
 
 Open for A11Y-01: **no session with a screen reader is recorded.**
 
 ## 8. Tests
 
-| Level         | Tool                                         | Covers                                                                                                                                                                                   |
-| ------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Components    | Vitest, Testing Library, jsdom               | 165 tests in 20 files, all passing on 2026-12-30                                                                                                                                         |
-| Accessibility | jest-axe, `eslint-plugin-jsx-a11y`           | Every tab and state. Add new ones to `ui/src/accessibility.test.tsx`                                                                                                                     |
-| Colours       | Vitest                                       | The contrast of the tokens, dark and light                                                                                                                                               |
-| Commands      | `cargo nextest`                              | The inner functions, the event names, the capability file                                                                                                                                |
-| End to end    | WebdriverIO, `tauri-driver`, WebKitWebDriver | Slider, zoom step, zoom button and main switch, checked against the engine with `get_current_settings`, and a zoom level that survives a restart; CI only                                |
-| Layout        | The same                                     | `layout.e2e.ts`: five window sizes and both tabs. Nothing scrolls sideways or sticks out, targets are at least 44 px, groups fill the ribbon, and what has the focus is visible; CI only |
+| Level         | Tool                                         | Covers                                                                                                                                                                                  |
+| ------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Components    | Vitest, Testing Library, jsdom               | 168 tests in 20 files, all passing on 2026-12-30                                                                                                                                        |
+| Accessibility | jest-axe, `eslint-plugin-jsx-a11y`           | Every tab and state. Add new ones to `ui/src/accessibility.test.tsx`                                                                                                                    |
+| Colours       | Vitest                                       | The contrast of the tokens, dark and light                                                                                                                                              |
+| Commands      | `cargo nextest`                              | The inner functions, the event names, the capability file                                                                                                                               |
+| End to end    | WebdriverIO, `tauri-driver`, WebKitWebDriver | Slider, zoom step, zoom button and main switch, checked against the engine with `get_current_settings`, and a zoom level that survives a restart; CI only                               |
+| Layout        | The same                                     | `layout.e2e.ts`: six window sizes and both tabs. Nothing scrolls sideways or sticks out, targets are at least 44 px, groups fill the ribbon, and what has the focus is visible; CI only |
 
 - jsdom, because axe does not work with happy-dom.
 - jsdom does not move a slider with the arrow keys. Use `fireEvent.change`.

@@ -47,7 +47,7 @@ At 125%, a window of 768 px was laid out as if it had 614.
 `ui/src/styles/global.css` has no container query. Rows are flex boxes that wrap, and the one question
 about the size of the window is a media query, where rem is right at every text size.
 
-`layout_is_made_of_flex_boxes` and `layout_asks_for_the_size_of_the_window_in_rem` guard that.
+`layout_uses_no_grid_float_or_fixed_position` and `layout_asks_for_the_size_of_the_window_in_rem` guard that.
 
 ## References
 

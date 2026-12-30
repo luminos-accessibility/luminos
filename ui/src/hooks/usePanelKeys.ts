@@ -4,8 +4,8 @@ import {
   focusTab,
   hasFocusWithin,
   MESSAGES_ID,
-  PAGE_CONTENT_ID,
   PAGE_HEADING_ID,
+  PAGE_ID,
   RIBBON_ID,
   TAB_ROW_ID,
   tabElementId,
@@ -18,10 +18,16 @@ interface Region {
   readonly target: () => HTMLElement | null;
 }
 
+/** Of radio buttons it takes the chosen one, as the Tab key does. */
 const firstControl = (id: string): HTMLElement | null =>
-  document.getElementById(id)?.querySelector<HTMLElement>('button, input') ?? null;
+  document
+    .getElementById(id)
+    ?.querySelector<HTMLElement>('button, input:checked, input:not([type="radio"])') ?? null;
 
-/** In the order of F6. A region without a target, such as a folded ribbon, is left out. */
+/**
+ * In the order of F6. A region without a target, such as a folded ribbon, is left out. The
+ * messages are inside the page, so they come before it.
+ */
 const REGIONS: readonly Region[] = [
   {
     id: TAB_ROW_ID,
@@ -32,7 +38,7 @@ const REGIONS: readonly Region[] = [
     target: () => (useNavigationStore.getState().isRibbonOpen ? firstControl(RIBBON_ID) : null),
   },
   { id: MESSAGES_ID, target: () => firstControl(MESSAGES_ID) },
-  { id: PAGE_CONTENT_ID, target: () => document.getElementById(PAGE_HEADING_ID) },
+  { id: PAGE_ID, target: () => document.getElementById(PAGE_HEADING_ID) },
 ];
 
 const focusRegion = (by: 1 | -1): void => {

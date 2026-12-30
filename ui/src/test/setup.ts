@@ -27,4 +27,4 @@ class IdleResizeObserver implements ResizeObserver {
   unobserve(): void {}
   disconnect(): void {}
 }
-vi.stubGlobal('ResizeObserver', IdleResizeObserver);
+globalThis.ResizeObserver = IdleResizeObserver;

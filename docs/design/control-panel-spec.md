@@ -58,7 +58,8 @@ Three bands from top to bottom: the tab row, the ribbon and the page.
   so that a row of them reads as one group.
 - The groups fill the ribbon from side to side, and so do the lines between them.
 - The chosen tab and the ribbon have one background and touch.
-- Every tab has a ribbon of the same height, so that the page does not jump.
+- While its groups fit one row, the ribbon of every tab has the same height, so that the page does
+  not jump.
 
 Microsoft advises [three to five commands for most groups](https://learn.microsoft.com/en-us/windows/win32/uxguide/cmd-ribbons)
 and doubts that a ribbon is worth its weight for a few commands (page of 2025-04-15, read on

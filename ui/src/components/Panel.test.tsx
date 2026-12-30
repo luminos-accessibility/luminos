@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 vi.mock('../ipc/commands');
 vi.mock('../ipc/events');
@@ -22,7 +22,43 @@ const ribbon = (): HTMLElement => {
   return found;
 };
 
+interface Heights {
+  readonly content: number;
+  readonly visible: number;
+}
+
+/**
+ * jsdom lays nothing out. This says how high the page and its content are, and tells
+ * whoever observes the page.
+ */
+const stubPageHeights = (): ((heights: Heights) => void) => {
+  const observers = new Map<Element, () => void>();
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      readonly #callback: () => void;
+      constructor(callback: () => void) {
+        this.#callback = callback;
+      }
+      observe(element: Element): void {
+        observers.set(element, this.#callback);
+      }
+      disconnect(): void {}
+    }
+  );
+  return ({ content, visible }) => {
+    const page = screen.getByRole('main');
+    vi.spyOn(page, 'scrollHeight', 'get').mockReturnValue(content);
+    vi.spyOn(page, 'clientHeight', 'get').mockReturnValue(visible);
+    act(() => observers.get(page)?.());
+  };
+};
+
 describe('Panel', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   beforeEach(() => {
     startTestEngine();
     useSettingsStore.getState().hydrate(DEFAULT_SETTINGS);
@@ -148,29 +184,50 @@ describe('Panel', () => {
   });
 
   test('page_that_scrolls_is_a_stop_of_the_tab_key', () => {
-    let resize: () => void = () => {};
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(callback: () => void) {
-          resize = callback;
-        }
-        observe(): void {}
-        disconnect(): void {}
-      }
-    );
+    const setHeights = stubPageHeights();
     render(<Panel />);
     const page = screen.getByRole('main', { name: 'Full screen' });
-    act(resize);
-    expect(page).not.toHaveAttribute('tabindex');
-
-    vi.spyOn(page, 'clientHeight', 'get').mockReturnValue(400);
-    const height = vi.spyOn(page, 'scrollHeight', 'get').mockReturnValue(401);
-    act(resize);
-    expect(page, 'that is a rounded pixel').not.toHaveAttribute('tabindex');
-    height.mockReturnValue(900);
-    act(resize);
+    setHeights({ content: 400, visible: 400 });
+    // Not without one: a browser takes the focus from an element that loses it. jsdom does not.
+    expect(page).toHaveAttribute('tabindex', '-1');
+    setHeights({ content: 401, visible: 400 });
+    expect(page, 'that is a rounded pixel').toHaveAttribute('tabindex', '-1');
+    setHeights({ content: 900, visible: 400 });
     expect(page).toHaveAttribute('tabindex', '0');
+  });
+
+  test('page_with_the_focus_hands_it_to_the_heading_of_another_tab', async () => {
+    const setHeights = stubPageHeights();
+    render(<Panel />);
+    setHeights({ content: 900, visible: 400 });
+    screen.getByRole('main').focus();
+    await userEvent.setup().keyboard('{Control>}{PageDown}{/Control}');
+    expect(tab('General')).toHaveAttribute('aria-selected', 'true');
+    expect(heading()).toHaveFocus();
+  });
+
+  test('f6_from_the_page_itself_goes_to_the_parts_beside_it', async () => {
+    const user = userEvent.setup();
+    const setHeights = stubPageHeights();
+    render(<Panel />);
+    setHeights({ content: 900, visible: 400 });
+    screen.getByRole('main').focus();
+    await user.keyboard('{Shift>}{F6}{/Shift}');
+    expect(screen.getByRole('button', { name: 'Zoom out' })).toHaveFocus();
+    screen.getByRole('main').focus();
+    await user.keyboard('{F6}');
+    expect(tab('Magnification')).toHaveFocus();
+  });
+
+  test('f6_into_the_ribbon_goes_to_the_chosen_option', async () => {
+    const user = userEvent.setup();
+    useSettingsStore.setState((state) => ({
+      settings: { ...state.settings, minimize_to_tray: true },
+    }));
+    render(<Panel />);
+    await user.click(tab('General'));
+    await user.keyboard('{F6}');
+    expect(screen.getByRole('radio', { name: 'Keep in the tray' })).toHaveFocus();
   });
 
   test('input_kind_follows_the_last_input_for_the_focus_ring', async () => {

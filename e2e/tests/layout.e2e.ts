@@ -10,37 +10,58 @@
 import { switchToControlPanel } from '../support/ipc.js';
 import { findLayoutProblems } from '../support/layout.js';
 
-/** Small, narrow and tall, as it opens, and wide. In CSS pixels; no display is larger. */
-const WINDOWS = [
-  [480, 480],
-  [560, 800],
-  [700, 600],
-  [960, 560],
-  [1600, 900],
-] as const;
+type Size = readonly [width: number, height: number];
+
+/** The cards stand below each other here, so that the page is longer than its room. */
+const LONG_PAGE: Size = [800, 560];
+
+/** As large as the display of the tests allows. The page has more room than it needs. */
+const WIDE: Size = [1600, 900];
+
+/** Small, narrow and tall, as it opens, and wide. In CSS pixels. */
+const WINDOWS: readonly Size[] = [[480, 480], [560, 800], [700, 600], LONG_PAGE, [960, 560], WIDE];
 
 const TABS = ['Magnification', 'General'] as const;
+
+const resizeTo = async ([width, height]: Size): Promise<void> => {
+  await browser.setWindowSize(width, height);
+  // Not to the pixel: the window may have a frame.
+  await browser.waitUntil(
+    async () => Math.abs((await browser.execute(() => window.innerWidth)) - width) < 20,
+    { timeout: 15_000, timeoutMsg: `the window never became ${width} wide` }
+  );
+};
+
+const showTab = async (name: (typeof TABS)[number]): Promise<void> => {
+  const button = await $(`button[role="tab"]*=${name}`);
+  await button.click();
+  await expect(button).toHaveAttribute('aria-selected', 'true');
+};
 
 describe('Luminos control panel layout', () => {
   before(async () => {
     await switchToControlPanel();
   });
 
-  for (const [width, height] of WINDOWS) {
-    it(`fits a window of ${width} x ${height}`, async () => {
-      await browser.setWindowSize(width, height);
-      // Not to the pixel: the window may have a frame.
-      await browser.waitUntil(
-        async () => Math.abs((await browser.execute(() => window.innerWidth)) - width) < 20,
-        { timeout: 15_000, timeoutMsg: `the window never became ${width} wide` }
-      );
-
+  for (const size of WINDOWS) {
+    it(`fits a window of ${size.join(' x ')}`, async () => {
+      await resizeTo(size);
       for (const tab of TABS) {
-        const button = await $(`button[role="tab"]*=${tab}`);
-        await button.click();
-        await expect(button).toHaveAttribute('aria-selected', 'true');
+        await showTab(tab);
         expect(await browser.execute(findLayoutProblems)).toEqual([]);
       }
     });
   }
+
+  it('leaves the focus on a page that stops scrolling', async () => {
+    const page = await $('main');
+    await resizeTo(LONG_PAGE);
+    await showTab('Magnification');
+    await expect(page).toHaveAttribute('tabindex', '0');
+    await browser.execute(() => document.querySelector('main')?.focus());
+
+    await resizeTo(WIDE);
+    await expect(page).toHaveAttribute('tabindex', '-1');
+    expect(await browser.execute(() => document.activeElement?.tagName)).toBe('MAIN');
+  });
 });
