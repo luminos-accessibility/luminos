@@ -524,9 +524,10 @@ pixel or two:
 | Below 670 px        | Tabs in two rows                                   |
 | Below 585 px        | One group per row                                  |
 
-With today’s two tabs and two groups there is more room, and these limits are lower, except that for
-the cards. “General” will
-need 1090 px for the four groups of E9 in one row; at 960 px “Settings” goes to a second one.
+Today there are two tabs with two groups each. The cards go to one per row below 880 px as well,
+the groups of “Magnification” below 625 px and those of “General” below 443 px, and the switch above
+the tabs below 477 px. The tabs stay in one row down to 320 px. “General” will need 1090 px for the
+four groups of E9 in one row; at 960 px “Settings” goes to a second one.
 
 - All widths are what is left after the scale of the screen and the text size: a window of 960 px at
   125% counts as 768. Larger text moves the panel to the next layout by itself.
