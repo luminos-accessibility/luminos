@@ -70,9 +70,24 @@ button {
   outline-offset: 0.125rem;
 }
 
-.zoom-step input:focus-visible,
-.tool input:focus-visible {
-  outline: none;
+/* The room for that outline, for when the window scrolls to what gets the focus. */
+button,
+input {
+  scroll-margin: 0.5rem;
+}
+
+/*
+ * The real radio button of a label that is drawn as something else. It is as large as its label,
+ * because the window scrolls until the button can be seen, not the label.
+ */
+.option-input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  cursor: inherit;
+  opacity: 0;
 }
 
 .visually-hidden {
@@ -306,7 +321,7 @@ button {
 }
 
 .tool {
-  /* Keeps its hidden radio button in place, or focusing that would scroll the page. */
+  /* For .option-input. */
   position: relative;
   display: flex;
   flex-direction: column;

@@ -25,9 +25,10 @@ What changed for people who use Luminos. The format follows
 ### Known limitations
 
 - Magnification needs an X11 session. On Wayland the application starts, but its
-  magnification is limited until E8 (US-4.3.3). With some graphics drivers its window then
-  covers the whole screen, the control panel included.
+  magnification is limited until E8 (US-4.3.3). On the one system where this was tried, with an NVIDIA
+  driver, the window for the magnified picture covers the whole screen, the control panel included.
 - The magnified picture flickers (US-5.4).
-- Displays with a scaling factor, such as 150% or 200%, do not work.
+- Magnification does not work on displays with a scaling factor, such as 150% or 200%. The control
+  panel does.
 - Shortcuts and pointer tracking stop while another window is in use, and a held
   shortcut repeats (US-3.1, US-3.2).

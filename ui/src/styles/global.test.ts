@@ -9,7 +9,10 @@ const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
 test('layout_uses_no_grid_float_or_fixed_position', () => {
   expect(rules).not.toMatch(/\bgrid\b|\bfloat:/);
   const positioned = [...rules.matchAll(/([^{}]+)\{[^{}]*position: (?:absolute|fixed|sticky)/g)];
-  expect(positioned.map(([, selector]) => selector?.trim())).toEqual(['.visually-hidden']);
+  expect(positioned.map(([, selector]) => selector?.trim())).toEqual([
+    '.option-input',
+    '.visually-hidden',
+  ]);
 });
 
 /**

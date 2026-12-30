@@ -24,7 +24,7 @@ export const ClosingGroup = (): JSX.Element => {
           <label key={name} className="tool">
             <input
               type="radio"
-              className="visually-hidden"
+              className="option-input"
               name="closing"
               aria-label={name}
               aria-describedby={`${id}-${icon}`}

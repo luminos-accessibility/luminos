@@ -58,8 +58,8 @@ Three bands from top to bottom: the tab row, the ribbon and the page.
   so that a row of them reads as one group.
 - The groups fill the ribbon from side to side, and so do the lines between them.
 - The chosen tab and the ribbon have one background and touch.
-- While its groups fit one row, the ribbon of every tab has the same height, so that the page does
-  not jump.
+- As long as the groups of every tab fit one row, all ribbons have the same height, and the page does
+  not jump. In a narrow window a tab with more groups has a higher ribbon.
 
 Microsoft advises [three to five commands for most groups](https://learn.microsoft.com/en-us/windows/win32/uxguide/cmd-ribbons)
 and doubts that a ribbon is worth its weight for a few commands (page of 2025-04-15, read on
@@ -258,16 +258,16 @@ In the ribbon:
 
 On the page:
 
-| Control      | Values                                                                      | What it does                                                                                                | Setting               |
-| ------------ | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------- |
-| Full screen  | Nothing to set                                                              | The text says so: “The whole screen is magnified and moves with the pointer. There is nothing else to set.” |                       |
-| Lens: Shape  | Rectangle, Ellipse. Default: Rectangle                                      | Both have a smooth edge (US-5.2).                                                                           | `lens_shape`          |
-| Lens: Width  | 200 to 1600 px, by 50. Default: 600                                         | Never wider than the screen.                                                                                | `lens_width`          |
-| Lens: Height | 100 to 900 px, by 50. Default: 300                                          | Never higher than the screen.                                                                               | `lens_height`         |
-| Docked: Edge | Top, Bottom, Left, Right. Default: Top                                      | The strip moves at once (US-5.1).                                                                           | `docked_edge`         |
-| Docked: Size | 10 to 90%, by 5. Default: 35%                                               | Height of the strip at the top and bottom, width at the sides.                                              | `docked_size_percent` |
-| Follow       | Pointer, Keyboard focus, Text cursor, Whatever moved last. Default: Pointer | From E7, for every view (US-7.1). Until then it is not shown.                                               | `tracking_mode`       |
-| Shortcuts    | On and off, Zoom in, Back to 2x, Zoom out                                   | Text only. It shows the user’s own keys. An action without keys is left out.                                | `keybindings`         |
+| Control      | Values                                                                      | What it does                                                                                                    | Setting               |
+| ------------ | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------- |
+| Full screen  | Nothing to set                                                              | The text says so: “The whole screen is magnified and moves with the pointer. There is nothing else to set.”     |                       |
+| Lens: Shape  | Rectangle, Ellipse. Default: Rectangle                                      | Both have a smooth edge (US-5.2).                                                                               | `lens_shape`          |
+| Lens: Width  | 200 to 1600 px, by 50. Default: 600                                         | Never wider than the screen.                                                                                    | `lens_width`          |
+| Lens: Height | 100 to 900 px, by 50. Default: 300                                          | Never higher than the screen.                                                                                   | `lens_height`         |
+| Docked: Edge | Top, Bottom, Left, Right. Default: Top                                      | The strip moves at once (US-5.1).                                                                               | `docked_edge`         |
+| Docked: Size | 10 to 90%, by 5. Default: 35%                                               | Height of the strip at the top and bottom, width at the sides.                                                  | `docked_size_percent` |
+| Follow       | Pointer, Keyboard focus, Text cursor, Whatever moved last. Default: Pointer | From E7, for every view (US-7.1). Until then it is not shown.                                                   | `tracking_mode`       |
+| Shortcuts    | On and off, Zoom in, Back to 2x, Zoom out                                   | Text only. It shows the keys that are built in, and from E7 the user’s own. An action without keys is left out. | `keybindings`         |
 
 ### 7.2 Shortcuts
 
@@ -415,8 +415,8 @@ On the page:
 
 Tab row and ribbon stay in place while the page scrolls. In a low window everything scrolls
 together, or the ribbon would leave the page no room: below 34 rem of height, and below 46 rem
-when the window is also narrower than 40 rem, because the groups then need two rows. Nothing
-ever scrolls sideways.
+when the window is also narrower than 40 rem, because the groups then need two rows.
+Nothing scrolls sideways down to a width of 320 px, the least that WCAG asks for (1.4.10).
 
 ### Motion
 
@@ -512,7 +512,8 @@ decides when:
 - **One rule asks for the size of the window**, in rem: in a low window everything scrolls together
   (§8).
 
-What that gives with all five tabs and three groups, at normal text size:
+What that gives for “Magnification” with all five tabs and three groups, at normal text size, to a
+pixel or two:
 
 | Width of the window | What it looks like                                 |
 | ------------------- | -------------------------------------------------- |
@@ -523,7 +524,8 @@ What that gives with all five tabs and three groups, at normal text size:
 | Below 670 px        | Tabs in two rows                                   |
 | Below 585 px        | One group per row                                  |
 
-With today’s two tabs and two groups there is more room, and these limits are lower.
+With today’s two tabs and two groups there is more room, and these limits are lower. “General” will
+need 1090 px for the four groups of E9 in one row; at 960 px “Settings” goes to a second one.
 
 - All widths are what is left after the scale of the screen and the text size: a window of 960 px at
   125% counts as 768. Larger text moves the panel to the next layout by itself.
@@ -534,6 +536,9 @@ With today’s two tabs and two groups there is more room, and these limits are 
   ([known issue](../known-issues/webkitgtk/container-query-counts-text-size-twice.md)).
 - Lines and outlines may have a fixed width, in rem too.
 - Every control stays at least 44 × 44 px.
+- **What gets the focus scrolls into view as a whole**, with its outline, also when the window is
+  hardly higher than one button. So the real radio button of a drawn option is as large as the
+  option; a hidden dot in its middle would let the window stop halfway.
 
 **Open, for when the third tab arrives:** once the tabs need two rows, a chosen tab in the upper row
 does not touch the ribbon.
@@ -558,6 +563,9 @@ Everything works without a mouse (A11Y-01.2) and without seeing the screen (A11Y
    stop); on “General” the closing choice (one stop), Restore defaults
 5. Page: the page itself, but only when it scrolls, so that the arrow keys can move it; then
    messages, if there are any, and the settings from top to bottom
+
+In a narrow window switch and fold button stand above the tabs but keep their place in this order.
+They belong to every tab, so the tabs come first.
 
 ### Keys
 

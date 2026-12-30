@@ -15,6 +15,8 @@ export async function findLayoutProblems(): Promise<string[]> {
   const SMALLEST_TARGET = 44;
   /** Edges lie between two pixels when the page is zoomed. */
   const TOLERANCE = 1;
+  /** The outline of what has the focus reaches this far beyond it. */
+  const FOCUS_RING = 5;
 
   const all = (selector: string): HTMLElement[] => [
     ...document.querySelectorAll<HTMLElement>(selector),
@@ -90,13 +92,15 @@ export async function findLayoutProblems(): Promise<string[]> {
         ];
       });
 
-  /** Gives a control the focus and says whether all of it can be seen then. */
+  /** Gives a control the focus and says whether all of it can be seen then, with its outline. */
   const isSeenWithFocus = async (control: HTMLElement, drawn: HTMLElement): Promise<boolean> => {
     const scroller = page.contains(control) && isPageLong ? page : panel;
     const isSeen = (): boolean => {
       const view = scroller.getBoundingClientRect();
       const { top, bottom } = drawn.getBoundingClientRect();
-      return top >= view.top - TOLERANCE && bottom <= view.bottom + TOLERANCE;
+      return (
+        top - FOCUS_RING >= view.top - TOLERANCE && bottom + FOCUS_RING <= view.bottom + TOLERANCE
+      );
     };
     control.focus();
     // WebKit scrolls to it a moment later.

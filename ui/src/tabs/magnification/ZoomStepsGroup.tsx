@@ -17,7 +17,7 @@ export const ZoomStepsGroup = (): JSX.Element => {
           <label key={step} className="zoom-step">
             <input
               type="radio"
-              className="visually-hidden"
+              className="option-input"
               name="zoom-step"
               value={step}
               checked={zoom === step}

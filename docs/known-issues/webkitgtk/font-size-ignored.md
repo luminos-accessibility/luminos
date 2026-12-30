@@ -1,13 +1,13 @@
 # WebKitGTK ignores the size of the system's font
 
-| Field               | Value                                                                                                                                                                        |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fix belongs in      | WebKit                                                                                                                                                                       |
-| Affects             | WebKitGTK 2.54.3                                                                                                                                                             |
-| Who is hurt         | People with low vision who made the font of their desktop larger, as the settings of KDE Plasma offer. Every other window has large text, the web page has not               |
-| Upstream            | Declined. [WebKit 15378](https://bugs.webkit.org/show_bug.cgi?id=15378) asked for GTK's font by default and was closed in 2010 for the sake of web pages. Read on 2026-12-30 |
-| Evidence            | Seen in Luminos on 2026-12-30 under Xvfb: with "Noto Sans 10" and "Noto Sans 20" the control panel was the same, pixel for pixel. Not tried without Luminos                  |
-| Drop the workaround | When the page grows with `gtk-font-name` on its own                                                                                                                          |
+| Field               | Value                                                                                                                                                                                                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fix belongs in      | WebKit                                                                                                                                                                                                                                                              |
+| Affects             | WebKitGTK 2.54.3                                                                                                                                                                                                                                                    |
+| Who is hurt         | People with low vision who made the font of their desktop larger, as the settings of KDE Plasma offer. Every other window has large text, the web page has not                                                                                                      |
+| Upstream            | Declined. [WebKit 15378](https://bugs.webkit.org/show_bug.cgi?id=15378) asked for GTK's font by default. It was closed in 2010, for the sake of web pages and because its patch was out of date; a new report was welcome. We have written none. Read on 2026-12-30 |
+| Evidence            | Seen in Luminos on 2026-12-30 under Xvfb: with "Noto Sans 10" and "Noto Sans 20" the control panel was the same, pixel for pixel. Not tried without Luminos                                                                                                         |
+| Drop the workaround | When the page grows with `gtk-font-name` on its own                                                                                                                                                                                                                 |
 
 ## What goes wrong
 

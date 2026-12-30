@@ -38,6 +38,13 @@ const showTab = async (name: (typeof TABS)[number]): Promise<void> => {
   await expect(button).toHaveAttribute('aria-selected', 'true');
 };
 
+/** An empty text gives the panel the height of the window again. */
+const setPanelHeight = async (height: string): Promise<void> => {
+  await browser.execute((value: string) => {
+    document.querySelector<HTMLElement>('.panel')?.style.setProperty('block-size', value);
+  }, height);
+};
+
 describe('Luminos control panel layout', () => {
   before(async () => {
     await switchToControlPanel();
@@ -49,6 +56,20 @@ describe('Luminos control panel layout', () => {
       for (const tab of TABS) {
         await showTab(tab);
         expect(await browser.execute(findLayoutProblems)).toEqual([]);
+      }
+    });
+  }
+
+  // At 400%, or with a very large font, a window has no more height than this. No window here can
+  // be so low, but the panel can.
+  for (const height of [160, 200, 240, 280, 320]) {
+    it(`shows what has the focus in a height of ${height}`, async () => {
+      await resizeTo([480, 480]);
+      for (const tab of TABS) {
+        await showTab(tab);
+        await setPanelHeight(`${height}px`);
+        expect(await browser.execute(findLayoutProblems)).toEqual([]);
+        await setPanelHeight('');
       }
     });
   }

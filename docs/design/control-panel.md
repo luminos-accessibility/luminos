@@ -116,6 +116,8 @@ page and nothing is said.
   page with the dots per inch of the system, which under XWayland include the scale of the screen.
   `devicePixelRatio` tells by how much. Both were seen on 2026-12-24 with 2.54.3. The
   colours for `forced-colors` were checked in Chrome only.
+- The window scrolls to a radio button that gets the focus, not to its label. `.option-input` makes
+  it as large as the label, or the label would stay half outside a low window.
 - WebKitGTK [loses the focus ring of radio buttons](../known-issues/webkitgtk/focus-ring-lost-in-radio-groups.md)
   after an arrow key. `useInputKind` works around it.
 - WebKitGTK [ignores the size of the system's font](../known-issues/webkitgtk/font-size-ignored.md).
@@ -289,14 +291,14 @@ Open for A11Y-01: **no session with a screen reader is recorded.**
 
 ## 8. Tests
 
-| Level         | Tool                                         | Covers                                                                                                                                                                                  |
-| ------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Components    | Vitest, Testing Library, jsdom               | 168 tests in 20 files, all passing on 2026-12-30                                                                                                                                        |
-| Accessibility | jest-axe, `eslint-plugin-jsx-a11y`           | Every tab and state. Add new ones to `ui/src/accessibility.test.tsx`                                                                                                                    |
-| Colours       | Vitest                                       | The contrast of the tokens, dark and light                                                                                                                                              |
-| Commands      | `cargo nextest`                              | The inner functions, the event names, the capability file                                                                                                                               |
-| End to end    | WebdriverIO, `tauri-driver`, WebKitWebDriver | Slider, zoom step, zoom button and main switch, checked against the engine with `get_current_settings`, and a zoom level that survives a restart; CI only                               |
-| Layout        | The same                                     | `layout.e2e.ts`: six window sizes and both tabs. Nothing scrolls sideways or sticks out, targets are at least 44 px, groups fill the ribbon, and what has the focus is visible; CI only |
+| Level         | Tool                                         | Covers                                                                                                                                                                                                 |
+| ------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Components    | Vitest, Testing Library, jsdom               | 168 tests in 20 files, all passing on 2026-12-30                                                                                                                                                       |
+| Accessibility | jest-axe, `eslint-plugin-jsx-a11y`           | Every tab and state. Add new ones to `ui/src/accessibility.test.tsx`                                                                                                                                   |
+| Colours       | Vitest                                       | The contrast of the tokens, dark and light                                                                                                                                                             |
+| Commands      | `cargo nextest`                              | The inner functions, the event names, the capability file                                                                                                                                              |
+| End to end    | WebdriverIO, `tauri-driver`, WebKitWebDriver | Slider, zoom step, zoom button and main switch, checked against the engine with `get_current_settings`, and a zoom level that survives a restart; CI only                                              |
+| Layout        | The same                                     | `layout.e2e.ts`: six window sizes and five low ones, both tabs. Nothing scrolls sideways or sticks out, targets are at least 44 px, groups fill the ribbon, and what has the focus is visible; CI only |
 
 - jsdom, because axe does not work with happy-dom.
 - jsdom does not move a slider with the arrow keys. Use `fireEvent.change`.
