@@ -58,40 +58,43 @@ export const TabRow = (): JSX.Element => {
 
   return (
     <header id={TAB_ROW_ID} className="tab-row">
-      <Mark />
-      <div className="tabs" role="tablist" aria-label="Settings sections">
-        {TAB_IDS.map((tab) => (
-          <button
-            key={tab}
-            id={tabElementId(tab)}
-            type="button"
-            role="tab"
-            className="tab"
-            aria-selected={tab === activeTab}
-            aria-controls={TAB_PANEL_ID}
-            tabIndex={tab === activeTab ? 0 : -1}
-            onClick={() => setActiveTab(tab)}
-            onKeyDown={handleKeyDown}
-          >
-            <Icon name={tab} />
-            <span className="tab-name" data-name={TAB_LABELS[tab]}>
-              {TAB_LABELS[tab]}
-            </span>
-          </button>
-        ))}
+      <div className="tab-row-start">
+        <Mark />
+        <div className="tabs" role="tablist" aria-label="Settings sections">
+          {TAB_IDS.map((tab) => (
+            <button
+              key={tab}
+              id={tabElementId(tab)}
+              type="button"
+              role="tab"
+              className="tab"
+              aria-selected={tab === activeTab}
+              aria-controls={TAB_PANEL_ID}
+              tabIndex={tab === activeTab ? 0 : -1}
+              onClick={() => setActiveTab(tab)}
+              onKeyDown={handleKeyDown}
+            >
+              <span className="tab-name" data-name={TAB_LABELS[tab]}>
+                {TAB_LABELS[tab]}
+              </span>
+            </button>
+          ))}
+        </div>
       </div>
-      {/* Before the settings are known, the switch could only show a guess. */}
-      {!isHydrating && <MainSwitch />}
-      <button
-        type="button"
-        className="round-button fold"
-        aria-label="Ribbon"
-        aria-expanded={isRibbonOpen}
-        aria-controls={RIBBON_ID}
-        onClick={toggleRibbon}
-      >
-        <Icon name={isRibbonOpen ? 'up' : 'down'} />
-      </button>
+      <div className="tab-row-end">
+        {/* Before the settings are known, the switch could only show a guess. */}
+        {!isHydrating && <MainSwitch />}
+        <button
+          type="button"
+          className="round-button fold"
+          aria-label="Ribbon"
+          aria-expanded={isRibbonOpen}
+          aria-controls={RIBBON_ID}
+          onClick={toggleRibbon}
+        >
+          <Icon name={isRibbonOpen ? 'up' : 'down'} />
+        </button>
+      </div>
     </header>
   );
 };

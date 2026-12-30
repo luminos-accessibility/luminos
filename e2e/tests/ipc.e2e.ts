@@ -84,7 +84,7 @@ describe('Luminos control panel IPC', () => {
       timeoutMsg: 'engine zoom never reached the chosen step',
     });
 
-    const zoomIn = await $('button[aria-label="Zoom in"]');
+    const zoomIn = await $('button=Zoom in');
     await zoomIn.click();
     await browser.waitUntil(async () => (await getEngineZoom()) === 7, {
       timeout: 15_000,

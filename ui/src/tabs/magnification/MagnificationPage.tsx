@@ -9,8 +9,8 @@ import { ShortcutList } from './ShortcutList';
  * view that works so far, whatever `mode` says, and it has nothing to set.
  */
 export const MagnificationPage = (): JSX.Element => (
-  <div className="sheet">
-    <div className="view">
+  <>
+    <div className="card view">
       <ScreenPicture />
       <div className="view-settings">
         <PageHeading>Full screen</PageHeading>
@@ -20,5 +20,5 @@ export const MagnificationPage = (): JSX.Element => (
       </div>
     </div>
     <ShortcutList />
-  </div>
+  </>
 );

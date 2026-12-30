@@ -8,7 +8,7 @@ export const About = (): JSX.Element => {
   const headingId = useId();
 
   return (
-    <section className="page-section" aria-labelledby={headingId}>
+    <section className="card" aria-labelledby={headingId}>
       <h2 id={headingId}>About</h2>
       <p>Luminos {APP_VERSION}</p>
       <p className="quiet">Licence: GNU General Public License, version 3 only (GPL-3.0-only)</p>

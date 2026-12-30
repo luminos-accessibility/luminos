@@ -20,3 +20,11 @@ expect.extend(toHaveNoViolations);
 afterEach(() => {
   clearMocks();
 });
+
+// jsdom has no ResizeObserver. Nothing changes its size there.
+class IdleResizeObserver implements ResizeObserver {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+}
+vi.stubGlobal('ResizeObserver', IdleResizeObserver);

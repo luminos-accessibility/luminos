@@ -76,19 +76,21 @@ describe('Panel', () => {
     const user = userEvent.setup();
     render(<Panel />);
     act(() => useMessageStore.getState().show('problem', 'Something went wrong'));
-    const names: (string | null)[] = [];
+    const names: (string | null | undefined)[] = [];
     for (let i = 0; i < 8; i += 1) {
-      names.push(document.activeElement?.getAttribute('aria-label') ?? null);
+      const element = document.activeElement;
+      const text = (element?.closest('label') ?? element)?.textContent;
+      names.push(element?.getAttribute('aria-label') ?? text);
       await user.tab();
     }
     expect(names).toEqual([
-      null, // The tab, named by its text.
-      'Magnification',
+      'Magnification', // The tab.
+      'Magnification', // The main switch.
       'Ribbon',
       'Zoom out',
       'Zoom in',
       'Zoom level',
-      null, // The chosen zoom step, named by its label.
+      '2x',
       'Dismiss message',
     ]);
   });
@@ -112,9 +114,9 @@ describe('Panel', () => {
     await user.click(fold);
     expect(fold).toHaveAttribute('aria-expanded', 'false');
     expect(fold).toHaveFocus();
-    expect(ribbon()).toHaveAttribute('inert');
+    expect(ribbon()).not.toBeVisible();
     await user.click(fold);
-    expect(ribbon()).not.toHaveAttribute('inert');
+    expect(ribbon()).toBeVisible();
   });
 
   test('ribbon_folded_while_it_has_the_focus_hands_it_to_the_page', () => {
@@ -122,7 +124,7 @@ describe('Panel', () => {
     screen.getByRole('slider').focus();
     // A screen reader can press a button without moving the focus to it.
     fireEvent.click(screen.getByRole('button', { name: 'Ribbon' }));
-    expect(ribbon()).toHaveAttribute('inert');
+    expect(ribbon()).not.toBeVisible();
     expect(heading()).toHaveFocus();
   });
 
@@ -143,6 +145,32 @@ describe('Panel', () => {
     await user.click(screen.getByRole('button', { name: 'Ribbon' }));
     await user.keyboard('{F6}');
     expect(screen.getByRole('button', { name: 'Dismiss message' })).toHaveFocus();
+  });
+
+  test('page_that_scrolls_is_a_stop_of_the_tab_key', () => {
+    let resize: () => void = () => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resize = callback;
+        }
+        observe(): void {}
+        disconnect(): void {}
+      }
+    );
+    render(<Panel />);
+    const page = screen.getByRole('main', { name: 'Full screen' });
+    act(resize);
+    expect(page).not.toHaveAttribute('tabindex');
+
+    vi.spyOn(page, 'clientHeight', 'get').mockReturnValue(400);
+    const height = vi.spyOn(page, 'scrollHeight', 'get').mockReturnValue(401);
+    act(resize);
+    expect(page, 'that is a rounded pixel').not.toHaveAttribute('tabindex');
+    height.mockReturnValue(900);
+    act(resize);
+    expect(page).toHaveAttribute('tabindex', '0');
   });
 
   test('input_kind_follows_the_last_input_for_the_focus_ring', async () => {

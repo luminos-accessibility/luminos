@@ -15,8 +15,8 @@ import type { ZoomDirection } from '../../lib/zoom';
 const SLIDER_STEP = 0.5;
 
 const STEP_BUTTONS = {
-  out: { name: 'Zoom out', icon: 'minus', limit: 'This is the lowest zoom' },
-  in: { name: 'Zoom in', icon: 'plus', limit: 'This is the highest zoom' },
+  out: { name: 'Zoom out', icon: 'zoomOut', limit: 'This is the lowest zoom' },
+  in: { name: 'Zoom in', icon: 'zoomIn', limit: 'This is the highest zoom' },
 } as const;
 
 /**
@@ -34,13 +34,13 @@ const StepButton = ({ direction }: { readonly direction: ZoomDirection }): JSX.E
     <>
       <button
         type="button"
-        className="round-button"
-        aria-label={name}
+        className="tool"
         aria-disabled={isAtLimit}
         aria-describedby={isAtLimit ? reasonId : undefined}
         onClick={() => void stepZoomAloud(direction)}
       >
-        <Icon name={icon} />
+        <Icon name={icon} size={2} />
+        {name}
       </button>
       <span id={reasonId} hidden>
         {limit}
@@ -49,7 +49,7 @@ const StepButton = ({ direction }: { readonly direction: ZoomDirection }): JSX.E
   );
 };
 
-/** The zoom level: a step down, the value, a step up, and the slider (US-4.1.1). */
+/** The zoom level: a step down, a step up, and the value with its slider (US-4.1.1). */
 export const ZoomGroup = (): JSX.Element => {
   const zoom = useSettingsStore((state) => state.settings.magnification.zoom_level);
   const holdZoom = useSettingsStore((state) => state.holdZoom);
@@ -65,23 +65,25 @@ export const ZoomGroup = (): JSX.Element => {
 
   return (
     <RibbonGroup name="Zoom">
-      <div className="zoom-row">
+      <div className="tools">
         <StepButton direction="out" />
-        <span className="zoom-value">{formatZoom(zoom)}</span>
         <StepButton direction="in" />
       </div>
-      <Slider
-        label="Zoom level"
-        valueText={formatZoom(zoom)}
-        min={MIN_ZOOM}
-        max={MAX_ZOOM}
-        step={SLIDER_STEP}
-        value={zoom}
-        onChange={(level) => void changeZoom(level)}
-        onHold={holdZoom}
-        onRelease={releaseZoom}
-        onKeyDown={handleKeyDown}
-      />
+      <div className="zoom-level">
+        <span className="zoom-value">{formatZoom(zoom)}</span>
+        <Slider
+          label="Zoom level"
+          valueText={formatZoom(zoom)}
+          min={MIN_ZOOM}
+          max={MAX_ZOOM}
+          step={SLIDER_STEP}
+          value={zoom}
+          onChange={(level) => void changeZoom(level)}
+          onHold={holdZoom}
+          onRelease={releaseZoom}
+          onKeyDown={handleKeyDown}
+        />
+      </div>
     </RibbonGroup>
   );
 };

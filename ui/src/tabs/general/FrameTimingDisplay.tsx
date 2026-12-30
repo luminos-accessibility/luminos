@@ -53,7 +53,7 @@ export const FrameTimingDisplay = (): JSX.Element | null => {
   }
 
   return (
-    <section aria-label="Frame timing diagnostics" className="page-section">
+    <section aria-label="Frame timing diagnostics" className="card">
       <h2>Frame timing</h2>
       {summary === null ? (
         <p role="status">Collecting frame timings…</p>

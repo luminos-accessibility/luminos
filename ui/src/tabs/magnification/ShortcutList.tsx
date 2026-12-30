@@ -20,7 +20,7 @@ export const ShortcutList = (): JSX.Element => {
   const headingId = useId();
 
   return (
-    <section className="page-section" aria-labelledby={headingId}>
+    <section className="card" aria-labelledby={headingId}>
       <h2 id={headingId}>Shortcuts that work anywhere</h2>
       <dl className="shortcuts">
         {SHORTCUTS.map(({ action, keys }) => (

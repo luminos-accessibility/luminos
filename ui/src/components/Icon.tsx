@@ -2,8 +2,18 @@ import type { JSX } from 'react';
 
 /** The drawings, as strokes on a square of 24 by 24. */
 const DRAWINGS = {
-  minus: <path d="M5 12h14" />,
-  plus: <path d="M5 12h14M12 5v14" />,
+  zoomOut: (
+    <>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="M15.4 15.4 21 21M7.7 10.5h5.6" />
+    </>
+  ),
+  zoomIn: (
+    <>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="M15.4 15.4 21 21M10.5 7.7v5.6M7.7 10.5h5.6" />
+    </>
+  ),
   up: <path d="M6 14.5l6-6 6 6" />,
   down: <path d="M6 9.5l6 6 6-6" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
@@ -25,17 +35,11 @@ const DRAWINGS = {
       <path d="M4.5 4.7v5h5" />
     </>
   ),
-  magnification: (
+  quit: <path d="M12 3.5v8M7.2 6.3a7.5 7.5 0 1 0 9.6 0" />,
+  tray: (
     <>
-      <circle cx="10.5" cy="10.5" r="6.5" />
-      <path d="M15.4 15.4 21 21M10.5 7.7v5.6M7.7 10.5h5.6" />
-    </>
-  ),
-  general: (
-    <>
-      <path d="M4 7h8.5M17.5 7H20M4 17h2.5M11.5 17H20" />
-      <circle cx="15" cy="7" r="2.3" />
-      <circle cx="9" cy="17" r="2.3" />
+      <rect x="3" y="4.5" width="18" height="13" rx="1.8" />
+      <path d="M8.5 21h7M12 7.5v5M9.6 10.4 12 12.9l2.4-2.5" />
     </>
   ),
 } as const;

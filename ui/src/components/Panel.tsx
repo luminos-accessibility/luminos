@@ -4,12 +4,14 @@ import type { JSX } from 'react';
 import { useInputKind } from '../hooks/useInputKind';
 import { useNavigationStore } from '../hooks/useNavigationStore';
 import type { TabId } from '../hooks/useNavigationStore';
+import { useOverflows } from '../hooks/useOverflows';
 import { usePanelKeys } from '../hooks/usePanelKeys';
 import { useSettingsStore } from '../hooks/useSettingsStore';
 import {
   focusPageHeading,
   focusTab,
   PAGE_CONTENT_ID,
+  PAGE_HEADING_ID,
   RIBBON_ID,
   TAB_PANEL_ID,
   tabElementId,
@@ -41,6 +43,8 @@ export const Panel = (): JSX.Element => {
   const isRibbonOpen = useNavigationStore((state) => state.isRibbonOpen);
   const isHydrating = useSettingsStore((state) => state.isHydrating);
   const shownTab = useRef<TabId | null>(null);
+  const pageRef = useRef<HTMLElement>(null);
+  const isPageLong = useOverflows(pageRef);
   usePanelKeys();
   useInputKind();
 
@@ -57,27 +61,32 @@ export const Panel = (): JSX.Element => {
   const { Ribbon, Page } = TABS[activeTab];
 
   return (
-    <div className="window">
-      <div className="panel">
-        <TabRow />
-        <div
-          id={TAB_PANEL_ID}
-          className="tab-panel"
-          role="tabpanel"
-          aria-labelledby={tabElementId(activeTab)}
-        >
-          <div id={RIBBON_ID} className="ribbon" data-open={isRibbonOpen} inert={!isRibbonOpen}>
-            <div className="ribbon-groups">{!isHydrating && <Ribbon />}</div>
-          </div>
-          <main className="page">
-            <MessageList />
-            <div id={PAGE_CONTENT_ID} className="page-content">
-              {isHydrating ? <p role="status">Loading settings…</p> : <Page />}
-            </div>
-          </main>
+    <div className="panel">
+      <TabRow />
+      <div
+        id={TAB_PANEL_ID}
+        className="tab-panel"
+        role="tabpanel"
+        aria-labelledby={tabElementId(activeTab)}
+      >
+        <div id={RIBBON_ID} className="ribbon" hidden={!isRibbonOpen}>
+          <div className="ribbon-groups">{!isHydrating && <Ribbon />}</div>
         </div>
-        <Announcer />
+        {/* A page that scrolls is a stop of the Tab key, so that the arrow keys reach it. */}
+        <main
+          className="page"
+          ref={pageRef}
+          aria-labelledby={PAGE_HEADING_ID}
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- see above
+          tabIndex={isPageLong ? 0 : undefined}
+        >
+          <MessageList />
+          <div id={PAGE_CONTENT_ID} className="page-content">
+            {isHydrating ? <p role="status">Loading settings…</p> : <Page />}
+          </div>
+        </main>
       </div>
+      <Announcer />
     </div>
   );
 };

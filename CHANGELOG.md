@@ -13,8 +13,8 @@ What changed for people who use Luminos. The format follows
 - Global shortcuts to zoom in and out in steps from 1.5x to 20x, turn magnification on and off, and return to
   the default zoom (US-3.2).
 - A control panel with a ribbon: a switch for on and off, the zoom, fixed zoom steps, and the
-  shortcuts to look up. It has a dark and a light look, opens at a size that fits the scale of
-  the screen, works in small windows and with large text, and says in plain words when a setting could not be changed, read or saved
+  shortcuts to look up. It has a dark and a light look, follows the scale of the screen and the
+  size of the system’s font, works in small windows and with large text, and says in plain words when a setting could not be changed, read or saved
   (US-4.1, A11Y-01, A11Y-04.2).
 - A tray icon, the choice to keep running in the tray when the control panel is closed, and
   a way back to the default settings (US-4.3).

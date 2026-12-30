@@ -32,12 +32,15 @@ describe('General tab', () => {
     const user = userEvent.setup();
     render(<GeneralTab />);
     const quit = screen.getByRole('radio', { name: 'Quit Luminos' });
-    const tray = screen.getByRole('radio', { name: 'Keep running in the tray' });
+    const tray = screen.getByRole('radio', { name: 'Keep in the tray' });
     expect(quit).toBeChecked();
     expect(tray).toHaveAccessibleDescription(/start Luminos again to get this window back/);
+    expect(screen.getByText(/^Luminos quits/, { selector: 'p' })).toBeVisible();
     await user.click(tray);
     expect(setMinimizeToTray).toHaveBeenCalledWith(true);
     expect(tray).toBeChecked();
+    expect(screen.getByText(/^Luminos keeps running/, { selector: 'p' })).toBeVisible();
+    expect(screen.getByText(/^If you see no tray icon/, { selector: 'p' })).toBeVisible();
     await user.click(quit);
     expect(setMinimizeToTray).toHaveBeenLastCalledWith(false);
   });
@@ -45,7 +48,7 @@ describe('General tab', () => {
   test('defaults_ask_first_with_the_focus_on_cancel', async () => {
     const user = userEvent.setup();
     render(<GeneralTab />);
-    await user.click(screen.getByRole('button', { name: 'Defaults' }));
+    await user.click(screen.getByRole('button', { name: 'Restore defaults' }));
     expect(
       screen.getByRole('group', { name: /^Put all settings back to their defaults\?/ })
     ).toBeInTheDocument();
@@ -59,15 +62,15 @@ describe('General tab', () => {
   test('defaults_pressed_again_returns_to_the_open_question', async () => {
     const user = userEvent.setup();
     render(<GeneralTab />);
-    await user.click(screen.getByRole('button', { name: 'Defaults' }));
-    await user.click(screen.getByRole('button', { name: 'Defaults' }));
+    await user.click(screen.getByRole('button', { name: 'Restore defaults' }));
+    await user.click(screen.getByRole('button', { name: 'Restore defaults' }));
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
   });
 
   test('defaults_question_is_cancelled_with_escape', async () => {
     const user = userEvent.setup();
     render(<GeneralTab />);
-    await user.click(screen.getByRole('button', { name: 'Defaults' }));
+    await user.click(screen.getByRole('button', { name: 'Restore defaults' }));
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('button', { name: 'Restore' })).not.toBeInTheDocument();
     expect(heading()).toHaveFocus();
@@ -77,7 +80,7 @@ describe('General tab', () => {
     const user = userEvent.setup();
     useSettingsStore.getState().setMinimizeToTray(true);
     render(<GeneralTab />);
-    await user.click(screen.getByRole('button', { name: 'Defaults' }));
+    await user.click(screen.getByRole('button', { name: 'Restore defaults' }));
     await user.click(screen.getByRole('button', { name: 'Restore' }));
     expect(resetSettings).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('radio', { name: 'Quit Luminos' })).toBeChecked();

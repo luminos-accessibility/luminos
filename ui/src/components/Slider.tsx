@@ -1,4 +1,4 @@
-import type { JSX, KeyboardEvent } from 'react';
+import type { CSSProperties, JSX, KeyboardEvent } from 'react';
 
 interface SliderProps {
   readonly label: string;
@@ -20,8 +20,8 @@ interface SliderProps {
 const RELEASE_EVENTS = ['pointerup', 'pointercancel', 'mouseup', 'blur'] as const;
 
 /**
- * A range input with our own drawing under it. The groove and its filled part are extra
- * elements, because WebKit cannot fill the track of a range input.
+ * A range input. WebKit cannot fill the part of its groove before the handle, so the styles
+ * draw that as a gradient, up to the `--fraction` given here.
  */
 export const Slider = ({
   label,
@@ -48,26 +48,22 @@ export const Slider = ({
     }
   };
 
-  // The middle of the handle: it stays half its width away from both ends.
   const fraction = (value - min) / (max - min);
-  const filled = `calc(var(--handle) / 2 + ${fraction} * (100% - var(--handle)))`;
 
   return (
-    <span className="slider">
-      <span className="slider-groove" />
-      <span className="slider-fill" style={{ inlineSize: filled }} />
-      <input
-        type="range"
-        aria-label={label}
-        aria-valuetext={valueText}
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(event) => onChange(event.target.valueAsNumber)}
-        onPointerDown={handleHold}
-        onKeyDown={onKeyDown}
-      />
-    </span>
+    <input
+      type="range"
+      className="slider"
+      style={{ '--fraction': fraction } as CSSProperties}
+      aria-label={label}
+      aria-valuetext={valueText}
+      min={min}
+      max={max}
+      step={step}
+      value={value}
+      onChange={(event) => onChange(event.target.valueAsNumber)}
+      onPointerDown={handleHold}
+      onKeyDown={onKeyDown}
+    />
   );
 };

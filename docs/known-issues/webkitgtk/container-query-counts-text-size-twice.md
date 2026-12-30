@@ -7,7 +7,7 @@
 | Who is hurt         | Everyone with a scaled screen under XWayland, or with larger text in the system settings: they get the layout for a small window                                                                                        |
 | Upstream            | Not reported. [WebKit 319197](https://bugs.webkit.org/show_bug.cgi?id=319197), "Convert media/container queries to use unzoomed lengths", was fixed on 2026-07-13. That change is part of 2.54.3 and does not cure this |
 | Evidence            | Measured on 2026-12-28 with a small GTK program, without Luminos                                                                                                                                                        |
-| Drop the workaround | When 20rem in a container query is 320 px at a text size of 125%                                                                                                                                                        |
+| Drop the workaround | Nothing to drop. Container queries can be used when 20rem in one is 320 px at a text size of 125%                                                                                                                       |
 
 ## What goes wrong
 
@@ -44,10 +44,10 @@ At 125%, a window of 768 px was laid out as if it had 614.
 
 ## Our workaround
 
-The container queries in `ui/src/styles/global.css` count in px, which is right at every text size. Most
-of the layout needs no query: rows are flex boxes that wrap.
+`ui/src/styles/global.css` has no container query. Rows are flex boxes that wrap, and the one question
+about the size of the window is a media query, where rem is right at every text size.
 
-`layouts_count_the_width_of_the_window_in_px` guards the unit.
+`layout_is_made_of_flex_boxes` and `layout_asks_for_the_size_of_the_window_in_rem` guard that.
 
 ## References
 

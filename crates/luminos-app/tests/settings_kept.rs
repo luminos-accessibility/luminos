@@ -144,7 +144,7 @@ fn settings_kept_after_a_change_in_the_panel_and_a_kill() {
     }
     // The slider lies here in a panel of the default size, which a display without a
     // window manager puts into its corner. The page needs a moment to appear.
-    let click_slider = ["mousemove", "400", "159", "click", "1"];
+    let click_slider = ["mousemove", "400", "130", "click", "1"];
     let has_changed = || xdotool(&display, &click_slider) && !home.read_settings().is_empty();
     assert!(
         wait_until(has_changed),

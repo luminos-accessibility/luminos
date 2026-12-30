@@ -2,7 +2,7 @@
 
 | Field        | Value                                                                                      |
 | ------------ | ------------------------------------------------------------------------------------------ |
-| Last updated | 2026-12-24                                                                                 |
+| Last updated | 2026-12-30                                                                                 |
 | Covers       | The settings window, its IPC, the tray, and what later epics add to them                   |
 | Built        | E4 and ST-14: two tabs, eight commands, four events, the tray. Everything in §9 is planned |
 
@@ -18,7 +18,7 @@ loop ([event loop](../research/event-loop.md)).
 
 | Label           | Content                                 | Notes                                                                                                                                                                                                            |
 | --------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `control-panel` | `ui/index.html`, the React application  | 960 x 720, at least 480 x 480, declared in `crates/luminos-app/tauri.conf.json`. Starts hidden; `panel_window.rs` multiplies the size with the text size of the system, keeps it within the screen, and shows it |
+| `control-panel` | `ui/index.html`, the React application  | 960 x 560, at least 480 x 480, declared in `crates/luminos-app/tauri.conf.json`. Starts hidden; `panel_window.rs` multiplies the size with the text size of the system, keeps it within the screen, and shows it |
 | `overlay`       | `ui/public/overlay.html`, an empty page | Created in Rust. The webview only provides the window handle for the wgpu surface; it paints nothing                                                                                                             |
 
 The interface is embedded in the binary through the default feature
@@ -53,7 +53,7 @@ main.tsx
 - **Magnification.** The zoom, its steps, a picture of the screen and the shortcuts. Lens and
   Docked are not offered until they work, and the page always says "Full screen", because
   that is what the engine draws, whatever `mode` says.
-- **General.** What closing does, the way back to the defaults, the version. Served by Vite in
+- **General.** What closing does and the way back to the defaults, both in the ribbon; the version. Served by Vite in
   development, it also shows the frame times, once a second.
 
 ### Loading the settings
@@ -101,19 +101,24 @@ page and nothing is said.
 
 - `styles/tokens.css` has the colours, `styles/global.css` everything else.
   `tokens.test.ts` checks the contrast of the pairs that occur.
-- Rows are flex boxes that wrap, so the content decides what fits. The few container queries count
-  in px, because WebKitGTK [counts the text size twice for rem](../known-issues/webkitgtk/container-query-counts-text-size-twice.md)
-  there. `.panel` is the only thing that scrolls, so that arrow keys and Page Down scroll it from
-  wherever the focus is.
+- **Everything is a flex box**, with sizes in rem. Parts share the width through `flex-grow` and wrap
+  when they reach their smallest width, so the content decides what fits. No grid, no float, no
+  container query; `global.test.ts` checks that. A container query would
+  [count the text size twice for rem](../known-issues/webkitgtk/container-query-counts-text-size-twice.md).
+- `.panel` is a column as high as the window, and `.page` scrolls in what the ribbon leaves. One
+  media query makes everything scroll together in a low window.
+- The page is a stop of the Tab key while it scrolls (`useOverflows`), or the arrow keys could not
+  reach it. WebKit rounds the heights when the page is zoomed, so one pixel does not count.
+- The borders of the ribbon's groups overlap its edge by one line, which `overflow: clip` cuts off.
+  That is how any number of groups in any number of rows gets lines between them only.
 - WebKitGTK reports GTK's high-contrast theme as `prefers-contrast: more`, and enlarges the
-  page with the text size of the system, which under XWayland includes the scale of the screen.
+  page with the dots per inch of the system, which under XWayland include the scale of the screen.
   `devicePixelRatio` tells by how much. Both were seen on 2026-12-24 with 2.54.3. The
   colours for `forced-colors` were checked in Chrome only.
 - WebKitGTK [loses the focus ring of radio buttons](../known-issues/webkitgtk/focus-ring-lost-in-radio-groups.md)
   after an arrow key. `useInputKind` works around it.
-- The room kept free above a focused control (`scroll-padding`) assumes one row of groups. A third
-  group makes two rows below 936 px, so it has to grow with E5. So do the widths at which the tabs
-  change, with every new tab.
+- WebKitGTK [ignores the size of the system's font](../known-issues/webkitgtk/font-size-ignored.md).
+  `panel_window.rs` zooms the page with it, also when the user changes it while Luminos runs.
 - Vite must not turn the font into a `data:` address (`assetsInlineLimit`), which the content
   security policy blocks.
 
@@ -282,17 +287,18 @@ Open for A11Y-01: **no session with a screen reader is recorded.**
 
 ## 8. Tests
 
-| Level         | Tool                                         | Covers                                                                                                                                                    |
-| ------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Components    | Vitest, Testing Library, jsdom               | 163 tests in 20 files, all passing on 2026-12-28                                                                                                          |
-| Accessibility | jest-axe, `eslint-plugin-jsx-a11y`           | Every tab and state. Add new ones to `ui/src/accessibility.test.tsx`                                                                                      |
-| Colours       | Vitest                                       | The contrast of the tokens, dark and light                                                                                                                |
-| Commands      | `cargo nextest`                              | The inner functions, the event names, the capability file                                                                                                 |
-| End to end    | WebdriverIO, `tauri-driver`, WebKitWebDriver | Slider, zoom step, zoom button and main switch, checked against the engine with `get_current_settings`, and a zoom level that survives a restart; CI only |
+| Level         | Tool                                         | Covers                                                                                                                                                                                   |
+| ------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Components    | Vitest, Testing Library, jsdom               | 165 tests in 20 files, all passing on 2026-12-30                                                                                                                                         |
+| Accessibility | jest-axe, `eslint-plugin-jsx-a11y`           | Every tab and state. Add new ones to `ui/src/accessibility.test.tsx`                                                                                                                     |
+| Colours       | Vitest                                       | The contrast of the tokens, dark and light                                                                                                                                               |
+| Commands      | `cargo nextest`                              | The inner functions, the event names, the capability file                                                                                                                                |
+| End to end    | WebdriverIO, `tauri-driver`, WebKitWebDriver | Slider, zoom step, zoom button and main switch, checked against the engine with `get_current_settings`, and a zoom level that survives a restart; CI only                                |
+| Layout        | The same                                     | `layout.e2e.ts`: five window sizes and both tabs. Nothing scrolls sideways or sticks out, targets are at least 44 px, groups fill the ribbon, and what has the focus is visible; CI only |
 
 - jsdom, because axe does not work with happy-dom.
 - jsdom does not move a slider with the arrow keys. Use `fireEvent.change`.
-- **jsdom draws nothing.** Layout, focus rings and the ribbon folding away have to be looked at
+- **jsdom draws nothing.** Colours, focus rings and the look of the ribbon have to be looked at
   in the real webview.
 - WebKitWebDriver refuses to type into a range input. The end-to-end test sets the
   value through the native setter and sends an `input` event.

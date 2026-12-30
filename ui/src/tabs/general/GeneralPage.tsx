@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 
 import { useNavigationStore } from '../../hooks/useNavigationStore';
 import { About } from './About';
-import { ClosingChoice } from './ClosingChoice';
+import { ClosingText } from './ClosingText';
 import { DefaultsQuestion } from './DefaultsQuestion';
 import { FrameTimingDisplay } from './FrameTimingDisplay';
 
@@ -13,11 +13,9 @@ export const GeneralPage = (): JSX.Element => {
   return (
     <>
       {isAskingForDefaults && <DefaultsQuestion />}
-      <div className="sheet">
-        <ClosingChoice />
-        <About />
-        <FrameTimingDisplay />
-      </div>
+      <ClosingText />
+      <About />
+      <FrameTimingDisplay />
     </>
   );
 };
