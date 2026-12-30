@@ -5,6 +5,7 @@
 //! font it ignores, so the page is zoomed here. The window grows with both. Otherwise it
 //! would have room for the layout of a small window only.
 
+use tauri::utils::config::WindowConfig;
 use tauri::{LogicalSize, Manager as _, WebviewWindow};
 
 /// Label of the control panel in `tauri.conf.json`, which also has its size at 100%.
@@ -22,6 +23,12 @@ struct TextScale {
     font: f64,
 }
 
+impl TextScale {
+    fn total(self) -> f64 {
+        self.dpi * self.font
+    }
+}
+
 /// Sizes the control panel for the text size of the system and shows it.
 ///
 /// It is hidden until then, so that nobody sees it change. A size that cannot be set is
@@ -35,26 +42,18 @@ pub(crate) fn open(app: &tauri::App) -> tauri::Result<()> {
         return Err(tauri::Error::WindowNotFound);
     };
     let text = text_scale();
-    zoom_page(&panel, text.font);
-    follow_font(&panel);
+    fit_to_text(&panel, text);
+    follow_text_scale(&panel);
 
-    let config = app.config().app.windows.iter().find(|w| w.label == LABEL);
-    if let Some(config) = config {
-        let scale = text.dpi * text.font;
-        let room = room_for_window(app, text.dpi);
-        let smallest = (
-            config.min_width.unwrap_or_default(),
-            config.min_height.unwrap_or_default(),
-        );
-        let size = scaled((config.width, config.height), scale, room);
-        let resized = panel
-            .set_min_size(Some(scaled(smallest, scale, room)))
-            .and_then(|()| panel.set_size(size));
-        match resized {
+    if let Some(config) = window_config(&panel) {
+        let room = room_for_window(&panel, text.dpi);
+        let size = scaled((config.width, config.height), text.total(), room);
+        match panel.set_size(size) {
             Ok(()) => log::info!(
-                "control panel opens at '{}x{}' for text at '{scale}'",
+                "control panel opens at '{}x{}' for text at '{}'",
                 size.width,
-                size.height
+                size.height,
+                text.total()
             ),
             Err(e) => log::warn!("cannot size the control panel: '{e}'"),
         }
@@ -62,11 +61,27 @@ pub(crate) fn open(app: &tauri::App) -> tauri::Result<()> {
     panel.show()
 }
 
-/// Zooms the page. Without it the text is too small, but the panel works.
-fn zoom_page(panel: &WebviewWindow, scale: f64) {
-    if let Err(e) = panel.set_zoom(scale) {
-        log::warn!("cannot zoom the control panel to '{scale}': '{e}'");
+/// Zooms the page and sets how small the window may become. Without it the text is too
+/// small, but the panel works.
+fn fit_to_text(panel: &WebviewWindow, text: TextScale) {
+    let zoomed = panel.set_zoom(text.font);
+    let limited = window_config(panel).map_or(Ok(()), |config| {
+        let smallest = (
+            config.min_width.unwrap_or_default(),
+            config.min_height.unwrap_or_default(),
+        );
+        let room = room_for_window(panel, text.dpi);
+        panel.set_min_size(Some(scaled(smallest, text.total(), room)))
+    });
+    if let Err(e) = zoomed.and(limited) {
+        log::warn!("cannot fit the control panel to text at '{text:?}': '{e}'");
     }
+}
+
+/// What `tauri.conf.json` says about the control panel.
+fn window_config(panel: &WebviewWindow) -> Option<&WindowConfig> {
+    let windows = &panel.config().app.windows;
+    windows.iter().find(|window| window.label == LABEL)
 }
 
 /// A size at 100% as it is at `scale`, but never larger than the `room` on the screen.
@@ -79,8 +94,8 @@ fn scaled(size: (f64, f64), scale: f64, room: Option<(f64, f64)>) -> LogicalSize
 }
 
 /// The part of the primary screen that panels leave free, less a title bar.
-fn room_for_window(app: &tauri::App, dpi_scale: f64) -> Option<(f64, f64)> {
-    let monitor = app.primary_monitor().ok().flatten()?;
+fn room_for_window(panel: &WebviewWindow, dpi_scale: f64) -> Option<(f64, f64)> {
+    let monitor = panel.primary_monitor().ok().flatten()?;
     let area = monitor
         .work_area()
         .size
@@ -111,19 +126,23 @@ fn text_scale() -> TextScale {
     }
 }
 
-/// Zooms the page again when the user chooses another font.
+/// Fits the panel again when the user changes the size of text. The window keeps its size,
+/// which is the user's by then.
 #[cfg(target_os = "linux")]
-fn follow_font(panel: &WebviewWindow) {
+fn follow_text_scale(panel: &WebviewWindow) {
     use gtk::prelude::GtkSettingsExt as _;
 
-    if let Some(settings) = gtk::Settings::default() {
-        let panel = panel.clone();
-        settings.connect_gtk_font_name_notify(move |_| zoom_page(&panel, text_scale().font));
-    }
+    let Some(settings) = gtk::Settings::default() else {
+        return;
+    };
+    let on_font = panel.clone();
+    settings.connect_gtk_font_name_notify(move |_| fit_to_text(&on_font, text_scale()));
+    let on_dpi = panel.clone();
+    settings.connect_gtk_xft_dpi_notify(move |_| fit_to_text(&on_dpi, text_scale()));
 }
 
 #[cfg(not(target_os = "linux"))]
-fn follow_font(_panel: &WebviewWindow) {}
+fn follow_text_scale(_panel: &WebviewWindow) {}
 
 /// GTK gives 1024 times the dots per inch, of which 96 are 100%, or -1 for "not set".
 #[cfg(target_os = "linux")]

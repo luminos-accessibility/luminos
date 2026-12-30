@@ -31,13 +31,15 @@ panel has not.
 
 `crates/luminos-app/src/panel_window.rs` reads the size of the font and sets the zoom of the page
 through Tauri's `set_zoom`. WebKit multiplies that with its own zoom for the dots per inch. The size
-of the window grows by both. A change of the font while Luminos runs is followed.
+of the window grows by both. When the font changes while Luminos runs, the page and the smallest
+size of the window follow.
 
 10 points, the default of KDE, and 11, that of GNOME, both count as 100%. A smaller font does not
 make the panel smaller.
 
-`panel_window_scale_follows_the_size_of_the_font` guards the calculation. No test guards the zoom
-itself. It was seen on 2026-12-30.
+`panel_window_scale_follows_the_size_of_the_font` guards the calculation, and
+`panel_is_twice_as_large_with_a_font_of_twice_the_size` the zoom. The second starts the real
+application and does not run in CI.
 
 ## References
 

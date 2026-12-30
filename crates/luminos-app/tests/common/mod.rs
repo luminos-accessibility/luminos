@@ -232,6 +232,14 @@ impl AppHome {
         Ok(home)
     }
 
+    /// Makes the font of the system this one, for an application started afterwards.
+    pub fn set_system_font(&self, font: &str) -> std::io::Result<()> {
+        let directory = self.dir.path().join("config/gtk-3.0");
+        std::fs::create_dir_all(&directory)?;
+        let settings = format!("[Settings]\ngtk-font-name={font}\n");
+        std::fs::write(directory.join("settings.ini"), settings)
+    }
+
     /// Where the application keeps its settings.
     pub fn settings_path(&self) -> PathBuf {
         self.dir.path().join("config/luminos/config.toml")
@@ -267,6 +275,26 @@ impl Drop for AppHome {
             std::thread::sleep(Duration::from_millis(100));
         }
     }
+}
+
+/// Runs xdotool. Returns `false` where it is missing.
+pub fn xdotool(display: &TestDisplay, args: &[&str]) -> bool {
+    Command::new("xdotool")
+        .env("DISPLAY", &display.display)
+        .args(args)
+        .status()
+        .is_ok_and(|status| status.success())
+}
+
+/// Waits until a condition holds, for up to five seconds.
+pub fn wait_until(condition: impl Fn() -> bool) -> bool {
+    (0..100).any(|_| {
+        let holds = condition();
+        if !holds {
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        holds
+    })
 }
 
 /// A spawned `luminos-app` process with captured stdout+stderr.

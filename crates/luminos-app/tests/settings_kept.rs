@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use common::{
     AppHome, RunningApp, TestDisplay, find_control_panel, is_minimized, minimize,
-    root_window_property, send_wm_delete,
+    root_window_property, send_wm_delete, wait_until, xdotool,
 };
 use x11rb::connection::Connection as _;
 use x11rb::protocol::xproto::{ConnectionExt as _, CreateWindowAux, WindowClass};
@@ -29,26 +29,6 @@ fn spawn_ready(home: &Arc<AppHome>, display: &TestDisplay) -> Option<RunningApp>
     }
     eprintln!("the application did not start; log:\n{}", app.read_log());
     None
-}
-
-/// Runs xdotool. Returns `false` where it is missing.
-fn xdotool(display: &TestDisplay, args: &[&str]) -> bool {
-    std::process::Command::new("xdotool")
-        .env("DISPLAY", &display.display)
-        .args(args)
-        .status()
-        .is_ok_and(|status| status.success())
-}
-
-/// Waits until a condition holds, for up to five seconds.
-fn wait_until(condition: impl Fn() -> bool) -> bool {
-    (0..100).any(|_| {
-        let holds = condition();
-        if !holds {
-            std::thread::sleep(Duration::from_millis(50));
-        }
-        holds
-    })
 }
 
 /// Waits until the control panel is mapped, or is not. Returns its window.

@@ -192,7 +192,7 @@ you change it, change this section too.
 - The zoom steps and limits come to the panel from Rust, through the bindings.
 - A new setting needs a default, a range in `AppSettings::limited_to_ranges` and a field in
   the Zod schema. Only `StateManager` changes settings; that is what has them saved.
-- 25 tests that start the real app are `#[ignore]`d because they start too slowly on
+- 26 tests that start the real app are `#[ignore]`d because they start too slowly on
   CI's runners. Run them with `--run-ignored all`. Don't un-ignore them before the
   conditions in `docs/verification/README.md` are met.
 - jsdom draws nothing. After changing the styles of the control panel, look at the real one:
