@@ -45,6 +45,26 @@ const setPanelHeight = async (height: string): Promise<void> => {
   }, height);
 };
 
+/**
+ * The panel measures its page after it is drawn, and becomes a stop of the Tab key only then. So
+ * a problem counts when it stays.
+ */
+const expectNoLayoutProblems = async (): Promise<void> => {
+  let problems = ['the check did not run'];
+  try {
+    await browser.waitUntil(
+      async () => {
+        problems = await browser.execute(findLayoutProblems);
+        return problems.length === 0;
+      },
+      { timeout: 5_000, interval: 250 }
+    );
+  } catch {
+    // The problems say more than that the time is up.
+  }
+  expect(problems).toEqual([]);
+};
+
 describe('Luminos control panel layout', () => {
   before(async () => {
     await switchToControlPanel();
@@ -55,7 +75,7 @@ describe('Luminos control panel layout', () => {
       await resizeTo(size);
       for (const tab of TABS) {
         await showTab(tab);
-        expect(await browser.execute(findLayoutProblems)).toEqual([]);
+        await expectNoLayoutProblems();
       }
     });
   }
@@ -68,7 +88,7 @@ describe('Luminos control panel layout', () => {
       for (const tab of TABS) {
         await showTab(tab);
         await setPanelHeight(`${height}px`);
-        expect(await browser.execute(findLayoutProblems)).toEqual([]);
+        await expectNoLayoutProblems();
         await setPanelHeight('');
       }
     });
