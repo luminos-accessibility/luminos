@@ -1,10 +1,10 @@
 # Control panel: the design
 
-| Field        | Value                                                                                                                                   |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Last updated | 2026-12-24                                                                                                                              |
-| Covers       | How the control panel looks and behaves, for every epic that adds to it                                                                 |
-| Status       | The north star, approved by the owner on 2026-12-24. What is built, and how it works inside, is in [control-panel.md](control-panel.md) |
+| Field        | Value                                                                                                                                                                                    |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Last updated | 2026-12-30                                                                                                                                                                               |
+| Covers       | How the control panel looks and behaves, for every epic that adds to it                                                                                                                  |
+| Status       | The north star, approved by the owner on 2026-12-24 and, with a new ribbon and layout, on 2026-12-30. What is built, and how it works inside, is in [control-panel.md](control-panel.md) |
 
 The control panel has a ribbon on top and a page below it. This document says how both
 look and behave. Follow it when you build or change the panel. Where the code differs,
@@ -22,11 +22,13 @@ rem is 16 px. Names in square brackets are placeholders.
    they chose in the ribbon.
 2. Every change works at once. There is no OK, Apply or Save.
 3. Nothing is hidden, cut off or shrunk to save space. What does not fit goes to a new
-   row. One exception: in the smallest window the other tabs show only their icon.
+   row.
 4. Choosing something never moves its neighbours.
-5. What is chosen is never shown by colour alone. It also gets a thicker border or
-   heavier text.
+5. What is chosen is never shown by colour alone. It also gets heavier text, and a border or
+   a filled background. What is not chosen never looks filled.
 6. A tab or a button appears when it works, not before.
+7. The layout balances itself. It is made of flex boxes that share the width and wrap, with
+   sizes in rem (§10).
 
 ## 2. Parts of the window
 
@@ -42,76 +44,88 @@ Three bands from top to bottom: the tab row, the ribbon and the page.
 | 4   | Main switch | Turns magnification on and off. It is visible on every tab.                                                                                                  |
 | 5   | Fold button | Hides or shows the ribbon. The tabs stay.                                                                                                                    |
 | 6   | Ribbon      | The commands of the chosen tab, in groups.                                                                                                                   |
-| 7   | Group       | Two to eight controls that belong together. A line separates groups.                                                                                         |
-| 8   | Group name  | Below its controls; above them in a small window.                                                                                                            |
-| 9   | Page        | Scrolls when it is longer than the window. Messages appear at its top.                                                                                       |
-| 10  | Sheet       | The content of the page, as one panel.                                                                                                                       |
+| 7   | Group       | Controls that belong together. Groups share the width of the ribbon. A line from top to bottom separates them.                                               |
+| 8   | Group name  | Below its controls, in the middle.                                                                                                                           |
+| 9   | Page        | Scrolls when it is longer than the room below the ribbon. Messages appear at its top.                                                                        |
+| 10  | Card        | One topic of the page. Cards share the width, two in a row when there is room.                                                                               |
 | 11  | Picture     | The user’s screen, with the magnified part filled in. It follows every setting at once and keeps the true proportions of the screen, the strip and the lens. |
 | 12  | Settings    | Only those of the chosen view.                                                                                                                               |
 | 13  | Shortcuts   | The keys that work in every application, with the keys the user has set.                                                                                     |
 
+### What makes it a ribbon
+
+- Commands are large: an icon with the name below it. They have no border until they are chosen,
+  so that a row of them reads as one group.
+- The groups fill the ribbon from side to side, and so do the lines between them.
+- The chosen tab and the ribbon have one background and touch.
+- Every tab has a ribbon of the same height, so that the page does not jump.
+
+Microsoft advises [three to five commands for most groups](https://learn.microsoft.com/en-us/windows/win32/uxguide/cmd-ribbons)
+and doubts that a ribbon is worth its weight for a few commands (page of 2025-04-15, read on
+2026-12-30). Ours starts with few, because a command appears only when it works, and grows with
+the epics. Until then the groups spread over the width and leave no empty corner.
+
 ## 3. Sizes
 
-Measured on the design at 960 px. Write every size in rem, so that it grows with the
-text.
+Every size is in rem, so that it grows with the text; px are for normal text. A width is a
+limit or a wish, not a fixed measure: §10 says how the parts share the room.
 
-![The tab row is 56 px high, the ribbon 145 px; its three groups are 265, 307 and 352 px wide](control-panel-spec/sizes.png)
-
-| Part             | px        | rem         | Notes                                                                                                                                            |
-| ---------------- | --------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Window           | 960 × 720 | 60 × 45     | When it first opens, times the text size of the system: 1200 × 900 at 125%. Never larger than the screen. At least 480 × 480 px, times the same. |
-| Tab row          | 56 high   | 3.5         | 8 px above the tabs, 16 px at the sides, 10 px between mark, tabs, switch and fold button.                                                       |
-| Tab              | 48 high   | 3           | As wide as its bold text plus 16 px on each side. Top corners 8 px.                                                                              |
-| Chosen tab       | 3 line    | 0.1875      | Accent line inside its top edge.                                                                                                                 |
-| Ribbon           | 145 high  | 9.0625      | The same on every tab that fits one row. 12 px above the groups, 10 px below, 6 px at the sides, a 1 px line at the bottom.                      |
-| Group            | 122 high  | 7.625       | 94 px for controls, 8 px gap, 20 px for the name. 16 px at the sides, a 1 px line at its end.                                                    |
-| Round button     | 44 × 44   | 2.75 × 2.75 | For −, +, close and fold. Corners 8 px.                                                                                                          |
-| Zoom step        | 64 × 44   | 4 × 2.75    | Four in a row, 6 px apart.                                                                                                                       |
-| View button      | 104 × 92  | 6.5 × 5.75  | At least. It grows with its text. 4 px apart. Picture 54 px wide, 8 px above the text.                                                           |
-| Slider           | 232 × 44  | 14.5 × 2.75 | In the ribbon. On the page it takes the free width. Groove 8 px, handle 26 px.                                                                   |
-| Main switch      | 60 × 32   | 3.75 × 2    | The word On or Off stands before it, 12 px away. The whole is 44 px high.                                                                        |
-| Page             | 20 and 24 | 1.25, 1.5   | Space above and at the sides. 16 px between a message and the sheet.                                                                             |
-| Sheet            | 24 and 28 | 1.5, 1.75   | Space inside, above and at the sides. Corners 12 px, a 1 px line around it.                                                                      |
-| Picture          | 272 × 153 | 17 × 9.56   | The width is fixed, the height follows the shape of the user’s screen. 28 px to the settings.                                                    |
-| Row of a setting | 44 high   | 2.75        | Name 62 px, control, value 78 px, with 12 px between them. 8 px between rows. The name column grows with the longest name.                       |
-| Row in a list    | 52 high   | 3.25        | At least. 16 px at the sides.                                                                                                                    |
+| Part             | px        | rem          | Notes                                                                                                                                                     |
+| ---------------- | --------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Window           | 960 × 560 | 60 × 35      | When it first opens, times the text size of the system: 1200 × 700 at 125%. Never larger than the screen. At least 480 × 480 px, times the same.          |
+| Tab row          | 56 high   | 3.5          | 8 px above the tabs, 16 px at the sides, 10 px between mark, tabs, switch and fold button.                                                                |
+| Tab              | 48 high   | 3            | As wide as its bold text plus 16 px on each side. Top corners 8 px.                                                                                       |
+| Chosen tab       | 3 line    | 0.1875       | Accent line inside its top edge.                                                                                                                          |
+| Ribbon           | 136 high  | 8.5          | With one row of groups. A 1 px line below it.                                                                                                             |
+| Group            | 136 high  | 8.5          | At least as wide as its controls. 10 px above, 12 px at the sides, 8 px below. 94 px for controls, 4 px gap, 20 px for the name. A 1 px line to the next. |
+| Round button     | 44 × 44   | 2.75 × 2.75  | For close and fold. Corners 8 px.                                                                                                                         |
+| Zoom step        | 56 × 44   | 3.5 × 2.75   | At least. Four in a row, 6 px apart, sharing the width of the group.                                                                                      |
+| Large button     | 92 × 94   | 5.75 × 5.875 | At least. It grows with its text. 4 px apart. Icon 32 px, picture of a view 54 px wide, 8 px above the text.                                              |
+| Slider           | 128 × 44  | 8 × 2.75     | At least. It takes the free width, in the ribbon and on the page. Groove 8 px, handle 26 px.                                                              |
+| Main switch      | 60 × 32   | 3.75 × 2     | The word On or Off stands before it, 12 px away. The whole is 44 px high.                                                                                 |
+| Page             | 16        | 1            | Space around it, and between messages and cards.                                                                                                          |
+| Card             | 416 wide  | 26           | Below that it goes to a row of its own. 20 px above and below, 24 px at the sides. Corners 12 px, a 1 px line around it.                                  |
+| Picture          | 176 high  | 11           | At most, and at least 192 px wide if there is room. The shape is that of the user’s screen. 28 px to the settings.                                        |
+| Row of a setting | 44 high   | 2.75         | Name 62 px, control, value 78 px, with 12 px between them. 8 px between rows. The name column grows with the longest name.                                |
+| Content          | 1552 wide | 97           | At most. On a wider window tab row, groups and cards stay in the middle, with the same edges.                                                             |
+| Row in a list    | 52 high   | 3.25         | At least. 16 px at the sides.                                                                                                                             |
 
 ## 4. Colours
 
 The panel follows the system’s dark or light mode. There is no switch of our own. Use
 the token names in code, never the values.
 
-| Token              | Dark      | Light     | Used for                                           |
-| ------------------ | --------- | --------- | -------------------------------------------------- |
-| `--surface-page`   | `#12161b` | `#f3f5f7` | Page behind the sheet                              |
-| `--surface-tabs`   | `#0c1014` | `#e6ebef` | Tab row                                            |
-| `--surface-raised` | `#1b2128` | `#ffffff` | Ribbon, sheet, buttons                             |
-| `--line`           | `#323d49` | `#d0d8df` | Lines between parts                                |
-| `--text`           | `#f2f5f8` | `#12181f` | Text, icons, focus outline                         |
-| `--text-quiet`     | `#b2bdc9` | `#4a5663` | Group names, hints, other tabs                     |
-| `--control-line`   | `#8a97a6` | `#76828f` | Borders of controls; text of what is not available |
-| `--groove`         | `#667585` | `#84909c` | Empty part of a slider                             |
-| `--accent`         | `#7cc4f0` | `#0b5a8f` | Chosen, on, filled part of a slider                |
-| `--on-accent`      | `#0d1319` | `#ffffff` | Text on the accent                                 |
-| `--accent-soft`    | `#1d3547` | `#d5e7f4` | Behind a chosen view or list row                   |
-| `--problem`        | `#ff9b9b` | `#a01c26` | Border and icon of a problem                       |
-| `--problem-soft`   | `#3a1f24` | `#fbe6e7` | Behind a problem                                   |
+| Token              | Dark      | Light     | Used for                                                                |
+| ------------------ | --------- | --------- | ----------------------------------------------------------------------- |
+| `--surface-page`   | `#12161b` | `#f3f5f7` | Page behind the cards                                                   |
+| `--surface-tabs`   | `#0c1014` | `#e6ebef` | Tab row                                                                 |
+| `--surface-raised` | `#1b2128` | `#ffffff` | Ribbon, chosen tab, cards, buttons                                      |
+| `--line`           | `#323d49` | `#d0d8df` | Lines around cards and between rows                                     |
+| `--text`           | `#f2f5f8` | `#12181f` | Text, icons, focus outline                                              |
+| `--text-quiet`     | `#b2bdc9` | `#4a5663` | Group names, hints, other tabs                                          |
+| `--control-line`   | `#8a97a6` | `#76828f` | Borders of controls; lines of the ribbon; text of what is not available |
+| `--groove`         | `#667585` | `#84909c` | Empty part of a slider                                                  |
+| `--accent`         | `#7cc4f0` | `#0b5a8f` | Chosen, on, filled part of a slider                                     |
+| `--on-accent`      | `#0d1319` | `#ffffff` | Text on the accent                                                      |
+| `--accent-soft`    | `#1d3547` | `#d5e7f4` | Behind a chosen large button or list row                                |
+| `--problem`        | `#ff9b9b` | `#a01c26` | Border and icon of a problem                                            |
+| `--problem-soft`   | `#3a1f24` | `#fbe6e7` | Behind a problem                                                        |
 
 ### Contrast
 
-| Pair                           | Needed  | Dark     | Light    |
-| ------------------------------ | ------- | -------- | -------- |
-| Text on page                   | 4.5 : 1 | 16.6 : 1 | 16.3 : 1 |
-| Text on ribbon and sheet       | 4.5 : 1 | 14.8 : 1 | 17.9 : 1 |
-| Quiet text on tab row          | 4.5 : 1 | 10.0 : 1 | 6.2 : 1  |
-| Quiet text on ribbon and sheet | 4.5 : 1 | 8.5 : 1  | 7.5 : 1  |
-| Text on the accent             | 4.5 : 1 | 9.8 : 1  | 7.3 : 1  |
-| Text on a chosen view          | 4.5 : 1 | 11.6 : 1 | 14.1 : 1 |
-| Text in a problem              | 4.5 : 1 | 13.7 : 1 | 14.9 : 1 |
-| Border of a control on sheet   | 3 : 1   | 5.5 : 1  | 3.9 : 1  |
-| Accent on ribbon and sheet     | 3 : 1   | 8.5 : 1  | 7.3 : 1  |
-| Groove on ribbon and sheet     | 3 : 1   | 3.4 : 1  | 3.3 : 1  |
-| Problem border on page         | 3 : 1   | 9.0 : 1  | 7.1 : 1  |
+| Pair                                  | Needed  | Dark     | Light    |
+| ------------------------------------- | ------- | -------- | -------- |
+| Text on page                          | 4.5 : 1 | 16.6 : 1 | 16.3 : 1 |
+| Text on ribbon and card               | 4.5 : 1 | 14.8 : 1 | 17.9 : 1 |
+| Quiet text on tab row                 | 4.5 : 1 | 10.0 : 1 | 6.2 : 1  |
+| Quiet text on ribbon and card         | 4.5 : 1 | 8.5 : 1  | 7.5 : 1  |
+| Text on the accent                    | 4.5 : 1 | 9.8 : 1  | 7.3 : 1  |
+| Text on a chosen large button         | 4.5 : 1 | 11.6 : 1 | 14.1 : 1 |
+| Text in a problem                     | 4.5 : 1 | 13.7 : 1 | 14.9 : 1 |
+| Border of a control on ribbon or card | 3 : 1   | 5.5 : 1  | 3.9 : 1  |
+| Accent on ribbon and card             | 3 : 1   | 8.5 : 1  | 7.3 : 1  |
+| Groove on ribbon and card             | 3 : 1   | 3.4 : 1  | 3.3 : 1  |
+| Problem border on page                | 3 : 1   | 9.0 : 1  | 7.1 : 1  |
 
 Needed by WCAG 2.2 AA (A11Y-01.1). The filled part of a slider and its handle show the
 value; the groove shows where the slider ends.
@@ -123,6 +137,7 @@ When the system asks for more contrast:
 - `--line` becomes `--control-line`.
 - `--text-quiet` becomes `--text`.
 - Borders of controls are 2 px, the focus outline is 4 px.
+- Large buttons have a border also when they are not chosen.
 
 In high-contrast mode (forced colours):
 
@@ -158,20 +173,24 @@ One font in two weights. Nothing is smaller than 15 px.
 
 ### Icons
 
-![The 24 icons with their meaning: zoom out, zoom in, fold, unfold, dismiss, problem, information, change keys, remove, restore, larger pointer, crosshairs, halo, read here, try or read, stop, download, save, and one for each tab](control-panel-spec/icons.png)
+![The icons with their meaning, among them zoom out, zoom in, quit, keep in the tray and restore; in the last row the pictures of the three views as outlines, and the lens once more as it looks when it is chosen, with its middle filled](control-panel-spec/icons.png)
 
 - Drawn as inline SVG on a 24 px square, line 1.8 px, round ends, in the colour of the
   text.
+- Outlines, never filled areas. A filled icon looks switched on. Only the picture of the chosen
+  view or edge has its magnified part filled.
+- An icon of the ribbon takes the accent colour when its button is chosen or on.
 - 32 px above a text, 24 px inside a round button, 28 px in a message.
-- An icon always comes with a word. The exceptions are −, +, fold and close, which have
-  a name for the screen reader.
+- An icon always comes with a word. The exceptions are fold and close, which have a name for
+  the screen reader. Tabs have no icon.
 - The pictures of the views are 44 × 30 px, drawn 54 px wide in the ribbon and 30 px
   wide on the page.
 
 ### Spacing
 
-Gaps and padding are 4, 6, 8, 10, 12, 16, 20, 24 or 28 px, nothing else. Corners are 5
-px for keys, 8 px for controls and tabs, and 12 px for the sheet and messages.
+Gaps and padding are 4, 6, 8, 10, 12, 16, 20, 24 or 28 px, nothing else, in rem. Corners are 5
+px for keys, 8 px for controls and tabs, 10 px for the picture, and 12 px for cards and
+messages.
 
 ## 6. Controls and their states
 
@@ -180,10 +199,22 @@ of them.
 
 ![Every control in its states: normal, pointer over, keyboard focus, pressed, chosen or on, not available](control-panel-spec/controls.png)
 
+How the user sees what is chosen or on:
+
+| Control                                                       | Not chosen, off                                                    | Chosen, on                                                                                                               |
+| ------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Large button that holds a state: view, closing choice, on/off | Outlined icon and normal text in the colour of the text, no border | 2 px border and icon in the accent colour, `--accent-soft` behind it, bold text. In a view, the magnified part is filled |
+| Zoom step; choice on the page                                 | Border of a control, normal text                                   | Filled with the accent colour, bold text                                                                                 |
+| Tab                                                           | Quiet text on the tab row                                          | Bold text on the background of the ribbon, accent line on top                                                            |
+| Main switch                                                   | The word “Off”, knob at the start, grey                            | The word “On”, knob at the end, filled with the accent colour                                                            |
+
+A command such as “Zoom in” or “Restore defaults” holds no state and never looks chosen.
+
 - Every control is at least 44 × 44 px to click or touch.
 - Focus is a 3 px line in the colour of the text, 2 px away from the control. It shows
   for the keyboard only.
-- Pointer over changes the border, or the background of a row in a list, never the size.
+- Pointer over shows the border in the accent colour, or changes the background of a row in a
+  list, never the size.
 - A control that is not available has a dashed border. It stays reachable with Tab and
   tells the screen reader why: “Zoom in, not available, this is the highest zoom”. Use
   `aria-disabled`, not `disabled`, or the focus is lost.
@@ -205,21 +236,24 @@ A tab appears with the first epic that puts something on it.
 
 Their order in the tab row is Magnification, Shortcuts, Colours & pointer, Speech, General.
 
+The pictures of Shortcuts, Colours & pointer and Speech are older than the ribbon of
+2026-12-30. They show what is on the tab; sections 2 to 6 say how it looks.
+
 ### 7.1 Magnification
 
 The first tab, and the one that is open when Luminos starts. While full screen is the
 only view that works, the group “Magnified view” is not shown.
 
-![The Magnification tab: groups for zoom, zoom steps and the magnified view; below, the settings of the lens and of the docked strip](control-panel-spec/tab-magnification.png)
+![The Magnification tab with the lens chosen: groups for zoom, zoom steps and the magnified view; below, a card with the settings of the lens and one with the shortcuts](control-panel-spec/tab-magnification.png)
 
 In the ribbon:
 
-| Control        | Values                                | What it does                                                                                        | Setting      |
-| -------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------ |
-| − and +        | The next step down or up              | The same as the shortcuts. Not available at 1.5x and at 20x.                                        | `zoom_level` |
-| Zoom slider    | 1.5x to 20x, by 0.5                   | The magnified picture follows while the handle moves (US-4.1.1).                                    | `zoom_level` |
-| Zoom steps     | 1.5x, 2x, 3x, 4.5x, 7x, 10x, 15x, 20x | Goes straight to that zoom. One is chosen only when the zoom is exactly that value.                 | `zoom_level` |
-| Magnified view | Full screen, Lens, Docked             | Changes the view and the page below. Each view keeps its own settings, and the zoom stays (US-5.3). | `mode`       |
+| Control           | Values                                | What it does                                                                                        | Setting      |
+| ----------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------ |
+| Zoom out, Zoom in | The next step down or up              | The same as the shortcuts. Not available at 1.5x and at 20x.                                        | `zoom_level` |
+| Zoom slider       | 1.5x to 20x, by 0.5                   | The magnified picture follows while the handle moves (US-4.1.1).                                    | `zoom_level` |
+| Zoom steps        | 1.5x, 2x, 3x, 4.5x, 7x, 10x, 15x, 20x | Goes straight to that zoom. One is chosen only when the zoom is exactly that value.                 | `zoom_level` |
+| Magnified view    | Full screen, Lens, Docked             | Changes the view and the page below. Each view keeps its own settings, and the zoom stays (US-5.3). | `mode`       |
 
 On the page:
 
@@ -334,30 +368,30 @@ On the page:
 
 ### 7.5 General
 
-Starts small with E5 and grows with E9 and E16. The epics in the picture are notes, not
-part of the names.
+Starts small with E5 and grows with E9 and E16.
 
-![The General tab: groups for profiles, for what happens at login and for the settings; below, the choice between quitting and keeping Luminos in the tray](control-panel-spec/tab-general.png)
+![The General tab: groups for profiles, for what happens at login, for closing this window, where “Quit Luminos” is chosen, and for the settings; below, a card that says what closing does and one about Luminos](control-panel-spec/tab-general.png)
 
 In the ribbon:
 
-| Control       | Values                       | What it does                                                                                                         | Setting                  |
-| ------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| Profile       | Saved profiles               | Switches all settings at once (US-9.2).                                                                              | New in E9                |
-| Save as       | A name of 1 to 40 characters | Asks for the name on the page. If the name exists already, the page says so before saving.                           | New in E9                |
-| Delete        |                              | Asks first. Not available for the profile in use.                                                                    | New in E9                |
-| Start Luminos | On, off. Default: off        | At login (US-9.4).                                                                                                   | `start_on_login`         |
-| Magnify       | On, off. Default: off        | Whether magnification is on after login. Not available while “Start Luminos” is off.                                 | New in E9                |
-| Defaults      |                              | Asks first: “Put all settings back to their defaults? Magnification stays as it is.” Buttons “Restore” and “Cancel”. | Command `reset_settings` |
+| Control             | Values                                                | What it does                                                                                                         | Setting                  |
+| ------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| Profile             | Saved profiles                                        | Switches all settings at once (US-9.2).                                                                              | New in E9                |
+| Save as             | A name of 1 to 40 characters                          | Asks for the name on the page. If the name exists already, the page says so before saving.                           | New in E9                |
+| Delete              |                                                       | Asks first. Not available for the profile in use.                                                                    | New in E9                |
+| Start Luminos       | On, off. Default: off                                 | At login (US-9.4).                                                                                                   | `start_on_login`         |
+| Magnify             | On, off. Default: off                                 | Whether magnification is on after login. Not available while “Start Luminos” is off.                                 | New in E9                |
+| Closing this window | Quit Luminos, Keep in the tray. Default: Quit Luminos | What closing the panel does (US-4.3.2).                                                                              | `minimize_to_tray`       |
+| Restore defaults    |                                                       | Asks first: “Put all settings back to their defaults? Magnification stays as it is.” Buttons “Restore” and “Cancel”. | Command `reset_settings` |
 
 On the page:
 
-| Control             | Values                                                | What it does                                                                                         | Setting             |
-| ------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------- |
-| Closing this window | Quit Luminos, Keep running in the tray. Default: Quit | US-4.3.2. The hint must stay: some desktops show no tray icon and Luminos cannot tell.               | `minimize_to_tray`  |
-| New versions (E9)   | On, off. Default: off                                 | “Tell me when there is a new version.” Says which address it asks. Nothing installs itself (US-9.3). | New in E9           |
-| About               | Version, licence                                      | As text that can be copied. The panel cannot open links (SEC-04).                                    |                     |
-| Diagnostics (E16)   | Frame times, system                                   | With a button “Copy”. It holds no screen content (US-16.6).                                          | `get_frame_timings` |
+| Control             | Values                | What it does                                                                                                                                | Setting             |
+| ------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| Closing this window | Text only             | What the chosen way of closing means. With “Keep in the tray” the hint must stay: some desktops show no tray icon, and Luminos cannot tell. |                     |
+| New versions (E9)   | On, off. Default: off | “Tell me when there is a new version.” Says which address it asks. Nothing installs itself (US-9.3).                                        | New in E9           |
+| About               | Version, licence      | As text that can be copied. The panel cannot open links (SEC-04).                                                                           |                     |
+| Diagnostics (E16)   | Frame times, system   | With a button “Copy”. It holds no screen content (US-16.6).                                                                                 | `get_frame_timings` |
 
 ## 8. Behaviour
 
@@ -372,21 +406,22 @@ On the page:
 | The user moves a slider       | Until they let go, values from the engine are ignored. A late one would pull the handle back.                                                                                |
 | The user chooses another view | The page below changes. Ribbon and focus stay.                                                                                                                               |
 | Magnification is off          | Everything stays usable and counts when it is turned on again.                                                                                                               |
-| The user folds the ribbon     | Only the tab row stays. Choosing a tab leaves it folded. At the next start it is open again.                                                                                 |
+| The user folds the ribbon     | Only the tab row stays, and the page gets the room, both at once. Choosing a tab leaves it folded. At the next start it is open again.                                       |
 | A question needs an answer    | It appears on the page, not in a window of its own. The focus goes to “Cancel”.                                                                                              |
 | The focused control goes away | The focus moves to the heading of the page, never to nowhere.                                                                                                                |
 
 ### Scrolling
 
-Tab row and ribbon stay in place while the page scrolls, if the window is at least 640 ×
-560 px, that is 40 × 35 rem. In a smaller window everything scrolls together, or the
-ribbon would fill it. Nothing ever scrolls sideways.
+Tab row and ribbon stay in place while the page scrolls. In a low window everything scrolls
+together, or the ribbon would leave the page no room: below 34 rem of height, and below 46 rem
+when the window is also narrower than 40 rem, because the groups then need two rows. Nothing
+ever scrolls sideways.
 
 ### Motion
 
 | What moves               | How                        | With reduced motion |
 | ------------------------ | -------------------------- | ------------------- |
-| Ribbon folds and unfolds | Height, 150 ms, ease-out   | At once             |
+| Ribbon folds and unfolds | At once                    | The same            |
 | Knob of a switch         | Position, 120 ms, ease-out | At once             |
 | Border under the pointer | Colour, 100 ms, linear     | At once             |
 | Everything else          | Does not move              | The same            |
@@ -409,7 +444,7 @@ Ramakrishnan, ASSETS 2020](https://doi.org/10.1145/3373625.3418049)). So:
 ## 9. Messages
 
 A message says what happened and what the user can do (A11Y-04.2). It appears at the top
-of the page, above the sheet.
+of the page, above the cards.
 
 ![Two messages: a problem with a red border and a warning sign, and an information with a blue border and an i](control-panel-spec/messages.png)
 
@@ -420,7 +455,7 @@ of the page, above the sheet.
   to the top and is read again.
 - After dismissing, the focus goes to the next message, or else to the heading of the
   page.
-- A message pushes the sheet down. It never covers a control.
+- A message pushes the cards down. It never covers a control.
 - Paths wrap. They are never cut.
 
 | Kind        | Title                                                          | Text                                                                                                                                                                                    |
@@ -460,34 +495,47 @@ not be copied, so Luminos leaves it alone, and your changes are lost when it qui
 A small window, 400% zoom and very large system text are the same case: less room for
 the same controls. Nothing is left out (A11Y-01.4).
 
-![Left, a window 700 px wide: tabs in a row of their own, groups in two rows. Right, 320 px wide as at 400% zoom: one group per row, and tabs as icons except for the chosen one](control-panel-spec/small-windows.png)
+![Left, a window 560 px wide: the switch above the tabs, one group per row. Right, 341 px wide as at 400% zoom: the same, with the slider below its buttons and the settings below the picture](control-panel-spec/small-windows.png)
 
-Rows are flex boxes. What does not fit goes to the next row, so the content decides:
+No list of window sizes decides the layout. Every row is a flex box that wraps, and the content
+decides when:
 
-- Groups of the ribbon keep their size and go to a second row.
-- The settings go below the picture when they have less than 20 rem beside it.
-- Shortcuts stand in two columns, or in one when a column would be narrower than 17 rem.
-- On a wide window the page is at most 64 rem wide and stays at the start side, under the ribbon.
-  Name and value then stay close together, also for someone who sees only a part of the screen.
+- **Parts share the width.** Groups of the ribbon, zoom steps, cards, picture and settings grow
+  until the row is full. A part that would get less than its smallest width goes to a new row and
+  shares that one.
+- **Switch and fold button** go to a row above the tabs, so that the tabs still stand on the
+  ribbon.
+- **The page** gets the height that tab row and ribbon leave.
+- **On a very wide window** the content stops growing at 97 rem and stays in the middle, or name
+  and value would drift apart. The backgrounds of tab row and ribbon still go from side to side.
+- **One rule asks for the size of the window**, in rem: in a low window everything scrolls together
+  (§8).
 
-Three things change at a fixed width of the window:
+What that gives with all five tabs and three groups, at normal text size:
 
-| Width                              | What changes                                                                                                                                                    |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Below 592 px                       | Mark, switch and fold button on top, tabs below, 104 px high. One group per row, name above the controls, buttons share the width. Less space around everything |
-| Below 352 px                       | Only the chosen tab shows its name. The others show their icon                                                                                                  |
-| From 592 px, and at least 560 high | Tab row and ribbon stay in place while the page scrolls                                                                                                         |
+| Width of the window | What it looks like                                 |
+| ------------------- | -------------------------------------------------- |
+| From 943 px         | Everything in one row each, as when it first opens |
+| Below 943 px        | “Magnified view” in a second row of the ribbon     |
+| Below 880 px        | One card per row                                   |
+| Below 843 px        | Switch and fold button above the tabs              |
+| Below 670 px        | Tabs in two rows                                   |
+| Below 585 px        | One group per row                                  |
 
-- These widths fit two tabs and two groups. With all five tabs, the tabs need a row of their own
-  below 840 px and their icons below 640 px, as in the pictures. A new tab moves the limits.
+With today’s two tabs and two groups there is more room, and these limits are lower.
+
 - All widths are what is left after the scale of the screen and the text size: a window of 960 px at
   125% counts as 768. Larger text moves the panel to the next layout by itself.
-- Write the limits in px. WebKitGTK counts rem twice there
+- **The page follows the text size of the system** up to its largest step (A11Y-06.1), whether the
+  user asks for it with the scale of the screen, more dots per inch or a larger font.
+- Sizes and queries count in rem. Use media queries for the size of the window, never container
+  queries, where WebKitGTK counts rem twice
   ([known issue](../known-issues/webkitgtk/container-query-counts-text-size-twice.md)).
-- At 320 px nothing scrolls sideways.
-- A tab that shows only its icon keeps its name for the screen reader.
+- Lines and outlines may have a fixed width, in rem too.
 - Every control stays at least 44 × 44 px.
-- The page follows the system’s text size up to its largest step (A11Y-06.1).
+
+**Open, for when the third tab arrives:** once the tabs need two rows, a chosen tab in the upper row
+does not touch the ribbon.
 
 ### Longer texts and other languages
 
@@ -506,22 +554,23 @@ Everything works without a mouse (A11Y-01.2) and without seeing the screen (A11Y
 2. Main switch
 3. Fold button
 4. Ribbon, group by group: Zoom out, Zoom in, slider, zoom steps (one stop), views (one
-   stop)
-5. Messages, if there are any
-6. Page: the settings from top to bottom
+   stop); on “General” the closing choice (one stop), Restore defaults
+5. Page: the page itself, but only when it scrolls, so that the arrow keys can move it; then
+   messages, if there are any, and the settings from top to bottom
 
 ### Keys
 
-| Key                          | Where                                 | What it does                                               |
-| ---------------------------- | ------------------------------------- | ---------------------------------------------------------- |
-| F6, Shift+F6                 | Everywhere                            | To the next or previous of: tab row, ribbon, message, page |
-| Ctrl+Page Up, Ctrl+Page Down | Everywhere                            | Previous or next tab                                       |
-| Arrow keys                   | Tabs, steps, views, choices           | Moves and chooses at once                                  |
-| Arrow keys                   | Sliders                               | One step of the slider: 0.5x for zoom                      |
-| Page Up, Page Down           | Zoom slider                           | Next zoom step up or down                                  |
-| Home, End                    | Sliders                               | Lowest or highest value                                    |
-| Space, Enter                 | Buttons and switches                  | Presses it                                                 |
-| Escape                       | While waiting for keys; in a question | Cancels                                                    |
+| Key                            | Where                                 | What it does                                               |
+| ------------------------------ | ------------------------------------- | ---------------------------------------------------------- |
+| F6, Shift+F6                   | Everywhere                            | To the next or previous of: tab row, ribbon, message, page |
+| Ctrl+Page Up, Ctrl+Page Down   | Everywhere                            | Previous or next tab                                       |
+| Arrow keys                     | Tabs, steps, views, choices           | Moves and chooses at once                                  |
+| Arrow keys, Page Up, Page Down | The page                              | Scrolls it                                                 |
+| Arrow keys                     | Sliders                               | One step of the slider: 0.5x for zoom                      |
+| Page Up, Page Down             | Zoom slider                           | Next zoom step up or down                                  |
+| Home, End                      | Sliders                               | Lowest or highest value                                    |
+| Space, Enter                   | Buttons and switches                  | Presses it                                                 |
+| Escape                         | While waiting for keys; in a question | Cancels                                                    |
 
 These work only inside the window. They are not global shortcuts and are not in the list
 of the tab “Shortcuts”.
@@ -532,20 +581,20 @@ takes it for its desktops ([keymap](keymap.md)).
 
 ### What the screen reader gets
 
-| Part              | Role                              | Name                                 | State or value                                                                                                                          |
-| ----------------- | --------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Tabs              | `tablist`, `tab`                  | “Settings sections”; “Magnification” | selected or not                                                                                                                         |
-| Ribbon and page   | one `tabpanel`                    | The name of the tab                  |                                                                                                                                         |
-| Group             | `group`                           | “Zoom”, “Zoom steps”                 |                                                                                                                                         |
-| Main switch       | `switch`                          | “Magnification”                      | on or off                                                                                                                               |
-| Fold button       | `button`                          | “Ribbon”                             | expanded or collapsed. The name never changes                                                                                           |
-| − and +           | `button`                          | “Zoom out”, “Zoom in”                | not available at the limit, with the reason                                                                                             |
-| Zoom slider       | `slider`                          | “Zoom level”                         | “3.0x”                                                                                                                                  |
-| Zoom steps, views | `radiogroup`, `radio`             | “Zoom steps”; “3x”                   | checked or not. None is checked between two steps                                                                                       |
-| On/off button     | `button`                          | “Halo”                               | pressed or not                                                                                                                          |
-| Picture           | hidden                            |                                      | The text beside it says the same                                                                                                        |
-| Page              | `main`, `h1`                      | The view or the topic                |                                                                                                                                         |
-| Messages          | `region`; a problem is an `alert` | “Notifications”                      | Information is read through the region for announcements, which is always in the page. Together with its region, a text may not be read |
+| Part                              | Role                              | Name                                 | State or value                                                                                                                          |
+| --------------------------------- | --------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Tabs                              | `tablist`, `tab`                  | “Settings sections”; “Magnification” | selected or not                                                                                                                         |
+| Ribbon and page                   | one `tabpanel`                    | The name of the tab                  |                                                                                                                                         |
+| Group                             | `group`                           | “Zoom”, “Zoom steps”                 |                                                                                                                                         |
+| Main switch                       | `switch`                          | “Magnification”                      | on or off                                                                                                                               |
+| Fold button                       | `button`                          | “Ribbon”                             | expanded or collapsed. The name never changes                                                                                           |
+| Zoom out, Zoom in                 | `button`                          | “Zoom out”, “Zoom in”                | not available at the limit, with the reason                                                                                             |
+| Zoom slider                       | `slider`                          | “Zoom level”                         | “3.0x”                                                                                                                                  |
+| Zoom steps, views, closing choice | `radiogroup`, `radio`             | “Zoom steps”; “3x”                   | checked or not. None is checked between two zoom steps. A closing choice also has a description: what it means                          |
+| On/off button                     | `button`                          | “Halo”                               | pressed or not                                                                                                                          |
+| Picture                           | hidden                            |                                      | The text beside it says the same                                                                                                        |
+| Page                              | `main`, `h1`                      | The view or the topic                |                                                                                                                                         |
+| Messages                          | `region`; a problem is an `alert` | “Notifications”                      | Information is read through the region for announcements, which is always in the page. Together with its region, a text may not be read |
 
 ### What is announced
 

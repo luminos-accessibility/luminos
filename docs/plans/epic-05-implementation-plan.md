@@ -70,6 +70,7 @@ What is missing:
 | P-19 | Decided by the owner on 2026-12-24. Zooming goes through one list of steps, 1.5, 2, 3, 4.5, 7, 10, 15 and 20x, for the shortcuts and the control panel alike, and US-3.2.1 is reworded. Multiplying by 1.5 left the round values as soon as a limit was reached: 1.5, 2.25, 3.38.                                                                                                      |
 | P-20 | Decided by the owner on 2026-12-24. The tab “General” comes with ST-14 instead of E9, as the choice to stay in the tray and the way back to the defaults need a place.                                                                                                                                                                                                                 |
 | P-21 | Decided by the owner on 2026-12-24. A lens is 200 to 1600 px wide and 100 to 900 px high. The engine limits it (SEC-04).                                                                                                                                                                                                                                                               |
+| P-22 | Decided by the owner on 2026-12-30. The ribbon and the layout of ST-14 are redone: large commands without a border, groups over the whole width, everything in flex boxes that balance themselves, sizes in rem. The closing choice moves from the page into the ribbon, and the window opens at 960 × 560. Rejected: parts with fixed sizes, which left the ribbon half empty.        |
 
 ## 3. Design
 
@@ -285,22 +286,22 @@ If S2 finds that only a docked strip works on some desktops, ST-4 and ST-5 move 
 to ST-8 build on it, in order. ST-9 fits anywhere. ST-10 comes last, but its measuring tool
 helps S1, so it is started first if S1 needs it.
 
-| Story | Depends on       | Status                                                       |
-| ----- | ---------------- | ------------------------------------------------------------ |
-| ST-1  | —                | Built on 2026-12-23; seen on a real desktop with ST-3        |
-| ST-2  | —                | After E8                                                     |
-| ST-3  | —                | After E8                                                     |
-| ST-4  | —                | After E8                                                     |
-| ST-5  | ST-4             | After E8                                                     |
-| ST-6  | ST-5             | After E8                                                     |
-| ST-7  | ST-4             | After E8                                                     |
-| ST-8  | ST-7             | After E8                                                     |
-| ST-9  | —                | After E8                                                     |
-| ST-10 | ST-3, ST-6, ST-7 | After E8                                                     |
-| ST-11 | —                | Done on 2026-12-23                                           |
-| ST-12 | ST-1             | After E8                                                     |
-| ST-13 | —                | Done on 2026-12-23                                           |
-| ST-14 | —                | Built on 2026-12-24; Orca, and a person using it, with ST-10 |
+| Story | Depends on       | Status                                                                                              |
+| ----- | ---------------- | --------------------------------------------------------------------------------------------------- |
+| ST-1  | —                | Built on 2026-12-23; seen on a real desktop with ST-3                                               |
+| ST-2  | —                | After E8                                                                                            |
+| ST-3  | —                | After E8                                                                                            |
+| ST-4  | —                | After E8                                                                                            |
+| ST-5  | ST-4             | After E8                                                                                            |
+| ST-6  | ST-5             | After E8                                                                                            |
+| ST-7  | ST-4             | After E8                                                                                            |
+| ST-8  | ST-7             | After E8                                                                                            |
+| ST-9  | —                | After E8                                                                                            |
+| ST-10 | ST-3, ST-6, ST-7 | After E8                                                                                            |
+| ST-11 | —                | Done on 2026-12-23                                                                                  |
+| ST-12 | ST-1             | After E8                                                                                            |
+| ST-13 | —                | Done on 2026-12-23                                                                                  |
+| ST-14 | —                | Built on 2026-12-24, its layout again on 2026-12-30 (P-22); Orca, and a person using it, with ST-10 |
 
 ## 6. Verification
 
