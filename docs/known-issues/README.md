@@ -44,13 +44,14 @@ Upstream states were checked on 2026-12-23, 24, 28 and 30. We have reported none
 
 ### WebKitGTK, which draws the control panel
 
-| Issue                                                                                                           | Area          | Platform | State                |
-| --------------------------------------------------------------------------------------------------------------- | ------------- | -------- | -------------------- |
-| [WebKitGTK ends the program with "Error 71" on Wayland with an NVIDIA GPU](webkitgtk/wayland-protocol-error.md) | Start-up      | Linux    | Fixed, newer version |
-| [A window stays blank under Xvfb with software rendering](webkitgtk/blank-under-software-rendering.md)          | Drawing       | Linux    | Open, in part        |
-| [A radio button chosen with an arrow key loses its focus ring](webkitgtk/focus-ring-lost-in-radio-groups.md)    | Accessibility | Linux    | Not reported         |
-| [A container query in rem counts the text size twice](webkitgtk/container-query-counts-text-size-twice.md)      | Layout        | Linux    | Not reported         |
-| [WebKitGTK ignores the size of the system's font](webkitgtk/font-size-ignored.md)                               | Accessibility | Linux    | Declined             |
+| Issue                                                                                                                 | Area          | Platform | State                |
+| --------------------------------------------------------------------------------------------------------------------- | ------------- | -------- | -------------------- |
+| [WebKitGTK ends the program with "Error 71" on Wayland with an NVIDIA GPU](webkitgtk/wayland-protocol-error.md)       | Start-up      | Linux    | Fixed, newer version |
+| [A window stays blank under Xvfb with software rendering](webkitgtk/blank-under-software-rendering.md)                | Drawing       | Linux    | Open, in part        |
+| [A radio button chosen with an arrow key loses its focus ring](webkitgtk/focus-ring-lost-in-radio-groups.md)          | Accessibility | Linux    | Not reported         |
+| [An arrow key leaves the next radio button half outside the window](webkitgtk/arrow-key-leaves-option-half-hidden.md) | Accessibility | Linux    | Not reported         |
+| [A container query in rem counts the text size twice](webkitgtk/container-query-counts-text-size-twice.md)            | Layout        | Linux    | Not reported         |
+| [WebKitGTK ignores the size of the system's font](webkitgtk/font-size-ignored.md)                                     | Accessibility | Linux    | Declined             |
 
 ### xcap, which captures the screen
 

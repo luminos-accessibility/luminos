@@ -50,7 +50,7 @@ Three bands from top to bottom: the tab row, the ribbon and the page.
 | 10  | Card        | One topic of the page. Cards share the width, two in a row when there is room.                                                                               |
 | 11  | Picture     | The user’s screen, with the magnified part filled in. It follows every setting at once and keeps the true proportions of the screen, the strip and the lens. |
 | 12  | Settings    | Only those of the chosen view.                                                                                                                               |
-| 13  | Shortcuts   | The keys that work in every application, with the keys the user has set.                                                                                     |
+| 13  | Shortcuts   | The keys that work in every application, with the keys that are built in, and from E7 those the user has set.                                                |
 
 ### What makes it a ribbon
 
@@ -59,7 +59,7 @@ Three bands from top to bottom: the tab row, the ribbon and the page.
 - The groups fill the ribbon from side to side, and so do the lines between them.
 - The chosen tab and the ribbon have one background and touch.
 - As long as the groups of every tab fit one row, all ribbons have the same height, and the page does
-  not jump. In a narrow window a tab with more groups has a higher ribbon.
+  not jump. In a narrow window a tab with wider groups has a higher ribbon.
 
 Microsoft advises [three to five commands for most groups](https://learn.microsoft.com/en-us/windows/win32/uxguide/cmd-ribbons)
 and doubts that a ribbon is worth its weight for a few commands (page of 2025-04-15, read on
@@ -524,7 +524,8 @@ pixel or two:
 | Below 670 px        | Tabs in two rows                                   |
 | Below 585 px        | One group per row                                  |
 
-With today’s two tabs and two groups there is more room, and these limits are lower. “General” will
+With today’s two tabs and two groups there is more room, and these limits are lower, except that for
+the cards. “General” will
 need 1090 px for the four groups of E9 in one row; at 960 px “Settings” goes to a second one.
 
 - All widths are what is left after the scale of the screen and the text size: a window of 960 px at

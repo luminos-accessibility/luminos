@@ -4,6 +4,7 @@ import type { JSX } from 'react';
 import { useInputKind } from '../hooks/useInputKind';
 import { useNavigationStore } from '../hooks/useNavigationStore';
 import type { TabId } from '../hooks/useNavigationStore';
+import { useOptionInView } from '../hooks/useOptionInView';
 import { useOverflows } from '../hooks/useOverflows';
 import { usePanelKeys } from '../hooks/usePanelKeys';
 import { useSettingsStore } from '../hooks/useSettingsStore';
@@ -47,6 +48,7 @@ export const Panel = (): JSX.Element => {
   const isPageLong = useOverflows(pageRef);
   usePanelKeys();
   useInputKind();
+  useOptionInView();
 
   useEffect(() => {
     if (shownTab.current === null) {

@@ -28,3 +28,6 @@ class IdleResizeObserver implements ResizeObserver {
   disconnect(): void {}
 }
 globalThis.ResizeObserver = IdleResizeObserver;
+
+// Nor can it scroll.
+Element.prototype.scrollIntoView = (): void => {};

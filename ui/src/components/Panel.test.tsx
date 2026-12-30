@@ -239,6 +239,20 @@ describe('Panel', () => {
     expect(document.documentElement).toHaveAttribute('data-input', 'pointer');
   });
 
+  test('option_chosen_with_an_arrow_key_is_scrolled_to_but_not_one_that_is_clicked', async () => {
+    const user = userEvent.setup();
+    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
+    render(<Panel />);
+    await user.click(screen.getByRole('radio', { name: '3x' }));
+    expect(scroll).not.toHaveBeenCalled();
+
+    await user.keyboard('{ArrowRight}');
+    const next = screen.getByRole('radio', { name: '4.5x' });
+    expect(next).toHaveFocus();
+    expect(scroll.mock.contexts).toEqual([next]);
+    expect(scroll).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
+  });
+
   test('ctrl_page_keys_change_the_tab_and_never_lose_the_focus', async () => {
     const user = userEvent.setup();
     render(<Panel />);

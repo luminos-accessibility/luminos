@@ -72,7 +72,8 @@ button {
 
 /* The room for that outline, for when the window scrolls to what gets the focus. */
 button,
-input {
+input,
+h1 {
   scroll-margin: 0.5rem;
 }
 

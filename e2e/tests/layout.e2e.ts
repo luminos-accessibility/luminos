@@ -8,7 +8,7 @@
  */
 
 import { switchToControlPanel } from '../support/ipc.js';
-import { findLayoutProblems } from '../support/layout.js';
+import { findLayoutProblems, isFocusSeen } from '../support/layout.js';
 
 type Size = readonly [width: number, height: number];
 
@@ -20,6 +20,12 @@ const WIDE: Size = [1600, 900];
 
 /** Small, narrow and tall, as it opens, and wide. In CSS pixels. */
 const WINDOWS: readonly Size[] = [[480, 480], [560, 800], [700, 600], LONG_PAGE, [960, 560], WIDE];
+
+/**
+ * At 400%, or with a very large font, a window has no more height than this. No window here can
+ * be so low, but the panel can.
+ */
+const LOW = [160, 200, 240, 280, 320] as const;
 
 const TABS = ['Magnification', 'General'] as const;
 
@@ -80,15 +86,35 @@ describe('Luminos control panel layout', () => {
     });
   }
 
-  // At 400%, or with a very large font, a window has no more height than this. No window here can
-  // be so low, but the panel can.
-  for (const height of [160, 200, 240, 280, 320]) {
+  for (const height of LOW) {
     it(`shows what has the focus in a height of ${height}`, async () => {
       await resizeTo([480, 480]);
       for (const tab of TABS) {
         await showTab(tab);
         await setPanelHeight(`${height}px`);
         await expectNoLayoutProblems();
+        await setPanelHeight('');
+      }
+    });
+  }
+
+  for (const height of LOW) {
+    it(`shows the option that an arrow key chooses in a height of ${height}`, async () => {
+      await resizeTo([480, 480]);
+      for (const tab of TABS) {
+        await showTab(tab);
+        await setPanelHeight(`${height}px`);
+        const options = await browser.execute(() => {
+          document.querySelector<HTMLElement>('.ribbon input:checked')?.focus();
+          return document.querySelectorAll('.ribbon input[type="radio"]').length;
+        });
+        for (let press = 1; press <= options; press += 1) {
+          await browser.keys('ArrowRight');
+          await browser.waitUntil(() => browser.execute(isFocusSeen), {
+            timeout: 5_000,
+            timeoutMsg: `the option after ${press} presses on '${tab}' is not fully visible`,
+          });
+        }
         await setPanelHeight('');
       }
     });
